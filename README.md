@@ -18,6 +18,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Zone de minage : dans la fiche d'un mineur, deux coins à toucher ; il vide la zone puis reprend au hasard.
 - Chaque bâtiment a son personnage (le cuisinier sort de la carte et revient).
 
+- On commence avec un mineur ; le 2e arrive à la couche 3, le 3e à la couche 6.
+
 ## Idées pour plus tard
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.
