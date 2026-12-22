@@ -9,6 +9,8 @@
 <meta name="apple-mobile-web-app-title" content="SUBZERO : ABYSS">
 <meta name="application-name" content="SUBZERO : ABYSS">
 <title>SUBZERO : ABYSS</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0a1a'/%3E%3Cpath d='M12 14h40L32 54z' fill='none' stroke='%23a66bff' stroke-width='5'/%3E%3Cpath d='M22 22h20L32 42z' fill='%237fe7ff'/%3E%3C/svg%3E">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
@@ -628,7 +630,14 @@ function stockHTML(){
   const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p>${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
   return head("Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows;
 }
+const installed = ()=>matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
+let installPrompt = null;
+addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installPrompt=e; });
+addEventListener("appinstalled",()=>{ installPrompt=null; toast("Jeu installé : l'icône est sur votre écran d'accueil."); });
+if("serviceWorker" in navigator && location.protocol.startsWith("http"))
+  navigator.serviceWorker.register("service-worker.js").catch(()=>{});
 const menuHTML = ()=>head("Menu")+
+  (installed() ? "" : opt("install","📲 Installer le jeu","Icône sur l'écran d'accueil, plein écran, jouable hors-ligne"))+
   `<p>Sauvegarde automatique toutes les 10 s sur cet appareil.</p>`+
   opt("export","Exporter la partie","Code Base64 à coller sur un autre appareil")+
   `<textarea id="code" placeholder="Collez un code ici pour importer" spellcheck="false" autocapitalize="off"></textarea>`+
@@ -649,6 +658,10 @@ function assign(k,i){
 function act(btn){
   const a=btn.dataset.act;
   if(a==="close") return closePanel();
+  if(a==="install"){
+    if(!installPrompt) return toast("Ouvrez le menu du navigateur (⋮ ou Partager) puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",8000);
+    installPrompt.prompt(); installPrompt=null; return;
+  }
   const i = panel.type==="cell" ? panel.i : null;
   const b = i!==null && S.b[i];
   if(a==="assign"){

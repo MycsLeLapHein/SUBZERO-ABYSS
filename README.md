@@ -6,4 +6,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Sauvegarde automatique toutes les 10 s (localStorage), export/import Base64 dans le menu.
 - Hors-ligne : aucune production, l'équipe se repose (100 % en 30 min).
 - Images Nanobanana 3 : renseignez les chemins dans l'objet `ASSETS` en haut du script.
-- Étape 2 : `manifest.json` et `service-worker.js`.
+- Installable depuis le navigateur (manifest.json + service-worker.js), jouable hors-ligne.
