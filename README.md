@@ -28,6 +28,12 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Stocks : toucher une ressource montre ce que les bâtiments en font.
 - Trois commandes par jour (pastille 📋 en haut), avec récompenses.
 
+- Minerais : chaque niveau de pioche coûte des alliages, de la roche et un minerai précis, de plus en plus profond. Améliorer un bâtiment demande le minerai de sa couche.
+- Pioche exigée : niveau 5 à la couche 11, puis 2 de plus par couche (niveau 23 à la couche 20).
+- La Raffinerie et la Centrale laissent 30 de chaque minerai en stock.
+- Un 4e mineur (120 alliages, couche 6) et un 5e (350 alliages, couche 10) se recrutent à l'Atelier ; pour le bois, affectez-en un à un arbre.
+- Écran maintenu allumé (réglable dans Options), trois objectifs au début de la partie.
+
 ## Idées pour plus tard
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.
