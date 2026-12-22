@@ -1092,7 +1092,7 @@ function backHTML({away,gain,log}){
 }
 /* ============ OPTIONS ============ */
 const OPT_KEY="subzero-abyss-options";
-const OPTS={music:false, track:0, vol:.5, sky:"auto", t0:Date.now()};
+const OPTS={music:false, vol:.5, sky:"auto", t0:Date.now()};
 try{ Object.assign(OPTS, JSON.parse(localStorage.getItem(OPT_KEY))||{}); }catch(e){}
 const saveOpts = ()=>{ try{ localStorage.setItem(OPT_KEY,JSON.stringify(OPTS)); }catch(e){} };
 saveOpts();
@@ -1118,32 +1118,39 @@ function renderSky(){
   a.style.left=(6+88*x)+"%"; const sc=$("#scene"); a.style.top=(sc.offsetTop+sc.offsetHeight*(.5-.3*Math.sin(Math.PI*x)))+"px";
 }
 
-/* ============ MUSIQUE DE MINEURS (composée en direct, aucun fichier) ============ */
-const TRACKS=[
-  { name:"Chant de la mine", bpm:96, wave:"square", clink:4,
-    melody:[57,0,60,62, 64,0,62,60, 57,0,55,57, 60,0,0,0,  57,0,60,62, 64,0,67,64, 62,60,57,55, 57,0,0,0],
-    bass:[45,45,41,43, 45,48,43,45] },
-  { name:"Profondeurs", bpm:64, wave:"triangle", clink:8,
-    melody:[69,0,0,0, 72,0,71,0, 67,0,0,0, 64,0,0,0,  65,0,0,0, 69,0,67,0, 64,0,62,0, 64,0,0,0],
-    bass:[33,36,29,31, 29,33,31,28] }
-];
-let audio=null, master=null, musicTimer=null, beat=0, nextAt=0;
-const freq = m=>440*Math.pow(2,(m-69)/12);
-function note(f,at,dur,type,gain){
-  const o=audio.createOscillator(), g=audio.createGain();
-  o.type=type; o.frequency.value=f;
-  g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(gain,at+.015); g.gain.exponentialRampToValueAtTime(.001,at+dur);
-  o.connect(g).connect(master); o.start(at); o.stop(at+dur+.05);
+/* ============ MUSIQUE (une piste de jour, une piste de nuit) ============ */
+const MUSIC={day:"assets/music_day.mp3", night:"assets/music_night.mp3"};
+const XFADE=3; // secondes de fondu : bouclage et passage jour/nuit
+let audio=null, master=null, musicTimer=null, voice=null, loading=false, retryAt=0;
+const buffers={};
+function playLoop(buf,mood){
+  const t=audio.currentTime, end=t+buf.duration, src=audio.createBufferSource();
+  const env=audio.createGain(), out=audio.createGain(); // env : fondus de la boucle, out : changement de piste
+  src.buffer=buf;
+  env.gain.setValueAtTime(0,t); env.gain.linearRampToValueAtTime(1,t+XFADE);
+  env.gain.setValueAtTime(1,end-XFADE); env.gain.linearRampToValueAtTime(0,end);
+  src.connect(env).connect(out).connect(master); src.start(t);
+  return {mood,src,out,end};
 }
-function schedule(){
-  const tr=TRACKS[OPTS.track]||TRACKS[0], step=60/tr.bpm/2;
-  while(nextAt<audio.currentTime+.4){
-    const k=beat%tr.melody.length;
-    if(tr.melody[k]) note(freq(tr.melody[k]),nextAt,step*1.8,tr.wave,tr.wave==="square"?.07:.2);
-    if(k%4===0){ note(freq(tr.bass[(k/4)%tr.bass.length]),nextAt,step*3.5,"triangle",.3); note(70,nextAt,.16,"sine",.5); }
-    if(k%tr.clink===tr.clink/2){ note(2350,nextAt,.09,"triangle",.12); note(3520,nextAt,.06,"sine",.08); } // coup de pioche
-    beat++; nextAt+=step;
-  }
+function fadeOut(v){
+  const t=audio.currentTime;
+  v.out.gain.setValueAtTime(1,t); v.out.gain.linearRampToValueAtTime(0,t+XFADE); v.src.stop(t+XFADE);
+}
+async function musicStep(){
+  if(loading || Date.now()<retryAt) return;
+  const mood=skyState().night?"night":"day";
+  if(voice && voice.mood===mood && audio.currentTime<voice.end-XFADE) return;
+  loading=true;
+  try{
+    if(!buffers[mood]){
+      const r=await fetch(MUSIC[mood]); if(!r.ok) throw new Error(r.status);
+      buffers[mood]=await audio.decodeAudioData(await r.arrayBuffer());
+    }
+    if(voice && voice.mood!==mood) fadeOut(voice);
+    voice=playLoop(buffers[mood],mood);
+    for(const k in buffers) if(k!==mood) delete buffers[k]; // une seule piste décodée en mémoire
+  }catch(e){ retryAt=Date.now()+10000; }
+  loading=false;
 }
 function syncMusic(){
   const want=OPTS.music && !document.hidden;
@@ -1152,7 +1159,8 @@ function syncMusic(){
   if(!audio){ audio=new AC(); master=audio.createGain(); master.connect(audio.destination); }
   master.gain.value=OPTS.vol;
   audio.resume();
-  if(!musicTimer){ nextAt=audio.currentTime+.05; musicTimer=setInterval(schedule,120); }
+  if(!musicTimer) musicTimer=setInterval(musicStep,500);
+  musicStep();
 }
 // les navigateurs n'autorisent le son qu'après un premier toucher
 document.addEventListener("pointerup",()=>{ if(OPTS.music && (!audio||audio.state!=="running")) syncMusic(); });
@@ -1180,9 +1188,9 @@ function installHTML(){
 }
 const choice=(act,val,cur,label)=>`<button data-act="${act}" data-v="${val}" class="${String(cur)===String(val)?"on":""}">${label}</button>`;
 const menuHTML = ()=>head("Options")+installHTML()+
-  `<h3>MUSIQUE DE MINEURS</h3><div class="seg">${choice("music",1,OPTS.music?1:0,"Activée")}${choice("music",0,OPTS.music?1:0,"Coupée")}</div>`+
-  `<div class="seg">${TRACKS.map((t,k)=>choice("track",k,OPTS.track,t.name)).join("")}</div>`+
+  `<h3>MUSIQUE</h3><div class="seg">${choice("music",1,OPTS.music?1:0,"Activée")}${choice("music",0,OPTS.music?1:0,"Coupée")}</div>`+
   `<label>Volume<input id="vol" type="range" min="0" max="1" step="0.05"></label>`+
+  `<p><small>La musique change avec le jour et la nuit.</small></p>`+
   `<h3>JOUR ET NUIT</h3><div class="seg">${choice("sky","auto",OPTS.sky,"Cycle")}${choice("sky","day",OPTS.sky,"Jour")}${choice("sky","night",OPTS.sky,"Nuit")}</div>`+
   `<p><small>Cycle : 12 min de jour, 8 min de nuit, visible en surface.</small></p>`+
   `<h3>SAUVEGARDE</h3><p>Automatique toutes les 10 s sur cet appareil.</p>`+
@@ -1254,9 +1262,8 @@ function act(btn){
     if(!installPrompt){ installHelp=true; return renderSheet(); }
     installPrompt.prompt(); installPrompt=null; return;
   }
-  if(a==="music"||a==="track"||a==="sky"){
+  if(a==="music"||a==="sky"){
     if(a==="music") OPTS.music=btn.dataset.v==="1";
-    if(a==="track"){ OPTS.track=+btn.dataset.v; OPTS.music=true; beat=0; }
     if(a==="sky") OPTS.sky=btn.dataset.v;
     saveOpts(); syncMusic(); return render();
   }
