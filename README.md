@@ -28,6 +28,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Stocks : toucher une ressource montre ce que les bâtiments en font.
 - Trois commandes par jour (pastille 📋 en haut), avec récompenses.
 
+- Onglet Musée : les 12 fossiles exposés ; bonus à 3, 6, 9 et 12.
+
 ## Idées pour plus tard
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.
