@@ -7,3 +7,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Hors-ligne : aucune production, l'équipe se repose (100 % en 30 min).
 - Images Nanobanana 3 : renseignez les chemins dans l'objet `ASSETS` en haut du script.
 - Installable depuis le navigateur (manifest.json + service-worker.js), jouable hors-ligne.
+- Options : installation, musique de mineurs (générée en direct), cycle jour/nuit (12 min / 8 min).

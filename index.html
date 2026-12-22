@@ -38,8 +38,15 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 .cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--k);overflow:visible;min-width:0}
 .cell.dirt{background-image:radial-gradient(circle at 30% 28%,#fff5 0 8%,#fff0 26%),radial-gradient(circle at 72% 70%,#0006 0 18%,#0000 36%),radial-gradient(circle at 74% 24%,#fff2 0 14%,#0000 28%),radial-gradient(circle at 24% 76%,#0004 0 16%,#0000 32%);box-shadow:inset 0 0 0 1px #0005}
 .cell.dug{background:#140d06 radial-gradient(circle at 35% 40%,#3a270f 0 14%,#0000 16%) 0 0/50% 50%}
-.cell.sky{background:#4f9fd6}
-.cell.ground{background:linear-gradient(#4f9fd6 0 70%,#4c8a3a 70%)}
+.cell.sky{background:var(--sky,#4f9fd6)}
+.cell.ground{background:linear-gradient(var(--sky,#4f9fd6) 0 70%,var(--grass,#4c8a3a) 70%)}
+#surface{position:relative}
+#astre{position:absolute;font-size:22px;line-height:1;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
+#stars{position:absolute;left:0;right:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff 99%,#0000),radial-gradient(1px 1px at 31% 65%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 47% 22%,#fff 99%,#0000),radial-gradient(1px 1px at 63% 55%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 78% 35%,#fff 99%,#0000),radial-gradient(1px 1px at 91% 70%,#fff 99%,#0000),radial-gradient(1px 1px at 5% 75%,#fff 99%,#0000)}
+.seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
+#sheet h3{font-size:13px;margin-top:14px;color:#7fe7ff;letter-spacing:1px}
+#sheet input[type=range]{padding:0;margin-top:10px;accent-color:#a66bff}
+#sheet .help{background:#23213f;border-radius:10px;padding:8px 10px;margin-top:8px}
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
 .cell.boulder .deco{inset:6%;border-radius:45%;background:radial-gradient(circle at 35% 30%,#ddd,#8a8a8a 45%,#3d3d3d)}
 .cell.gem .deco{background:linear-gradient(160deg,#fff 0 22%,var(--g) 40% 70%,#0006);clip-path:polygon(25% 8%,75% 8%,100% 36%,50% 100%,0 36%)}
@@ -71,6 +78,7 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
+nav button{white-space:nowrap;padding:8px 2px}
 #veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #veil.show{display:flex}
 #sheet{width:100%;max-width:560px;max-height:78dvh;overflow-y:auto;background:#17152f;border-radius:18px 18px 0 0;border-top:2px solid #a66bff;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
@@ -94,9 +102,9 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
   <main id="mine"></main>
   <nav>
     <button data-nav="front">⛏ Front</button>
-    <button data-nav="up">⚙ Atelier</button>
+    <button data-nav="up">🔧 Atelier</button>
     <button data-nav="stock">📦 Stocks</button>
-    <button data-nav="menu">☰ Menu</button>
+    <button data-nav="menu">⚙ Options</button>
   </nav>
 </div>
 <div id="veil"><div id="sheet"></div></div>
@@ -507,6 +515,7 @@ function buildMine(){
       b.innerHTML='<div class="deco"></div><div class="miners"></div><div class="pg"><i></i></div>';
       sec.lastChild.appendChild(b); cellEls[i]=b;
     });
+    if(!L){ sec.id="surface"; sec.insertAdjacentHTML("beforeend",'<div id="stars"></div><div id="astre"></div>'); }
     mine.appendChild(sec); layerEls[L]=sec;
   });
   minerEls = CREW.map(([,c])=>{
@@ -549,7 +558,7 @@ function render(){
     sec.hidden = L>open;
     if(sec.hidden) return;
     const why=blocked(L);
-    let head = why ? "🔒 "+why : covered(L) ? (L?"O2 ✓":"Air libre") : "⚠ Sans O2";
+    let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : covered(L) ? "O2 ✓" : "⚠ Sans O2";
     if(L===open && L<20 && !why) head+=" · touchez le fond ↓";
     const span=sec.firstChild.lastChild; if(span.textContent!==head) span.textContent=head;
     cellsOf(L).forEach(i=>{
@@ -584,6 +593,7 @@ function render(){
     card.children[3].firstChild.style.width=w.e+"%";
     card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
   });
+  renderSky();
   renderSheet();
 }
 
@@ -644,15 +654,103 @@ function stockHTML(){
   const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p>${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
   return head("Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows;
 }
+/* ============ OPTIONS ============ */
+const OPT_KEY="subzero-abyss-options";
+const OPTS={music:false, track:0, vol:.5, sky:"auto", t0:Date.now()};
+try{ Object.assign(OPTS, JSON.parse(localStorage.getItem(OPT_KEY))||{}); }catch(e){}
+const saveOpts = ()=>{ try{ localStorage.setItem(OPT_KEY,JSON.stringify(OPTS)); }catch(e){} };
+saveOpts();
+
+/* ============ JOUR / NUIT : 12 min de jour, 8 min de nuit ============ */
+const DAY=720, NIGHT=480, FADE=60;
+function skyState(){
+  if(OPTS.sky==="day") return {light:1, night:false, x:.5};
+  if(OPTS.sky==="night") return {light:0, night:true, x:.5};
+  const t=((Date.now()-OPTS.t0)/1000)%(DAY+NIGHT), night=t>=DAY;
+  // aube et crépuscule progressifs (1 min de chaque côté)
+  const light = night ? Math.max(0,1-(t-DAY)/FADE, 1-(DAY+NIGHT-t)/FADE)*.5 : Math.min(1, .5+t/FADE/2, .5+(DAY-t)/FADE/2);
+  return {light, night, x: night?(t-DAY)/NIGHT : t/DAY};
+}
+const mix=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`;
+function renderSky(){
+  const {light,night,x}=skyState(), sec=layerEls[0];
+  sec.style.setProperty("--sky", mix([14,16,48],[79,159,214],light));
+  sec.style.setProperty("--grass", mix([28,58,40],[76,138,58],light));
+  const rows=sec.querySelectorAll(".row"), sky=rows[0], h=sky.offsetHeight, top=sky.offsetTop;
+  const a=$("#astre"), st=$("#stars");
+  const icon=night?"🌙":"☀️"; if(a.textContent!==icon) a.textContent=icon;
+  a.style.left=(6+88*x)+"%"; a.style.top=(top+h*(.75-.45*Math.sin(Math.PI*x)))+"px";
+  st.style.top=top+"px"; st.style.height=h+"px"; st.style.opacity=1-light;
+}
+
+/* ============ MUSIQUE DE MINEURS (composée en direct, aucun fichier) ============ */
+const TRACKS=[
+  { name:"Chant de la mine", bpm:96, wave:"square", clink:4,
+    melody:[57,0,60,62, 64,0,62,60, 57,0,55,57, 60,0,0,0,  57,0,60,62, 64,0,67,64, 62,60,57,55, 57,0,0,0],
+    bass:[45,45,41,43, 45,48,43,45] },
+  { name:"Profondeurs", bpm:64, wave:"triangle", clink:8,
+    melody:[69,0,0,0, 72,0,71,0, 67,0,0,0, 64,0,0,0,  65,0,0,0, 69,0,67,0, 64,0,62,0, 64,0,0,0],
+    bass:[33,36,29,31, 29,33,31,28] }
+];
+let audio=null, master=null, musicTimer=null, beat=0, nextAt=0;
+const freq = m=>440*Math.pow(2,(m-69)/12);
+function note(f,at,dur,type,gain){
+  const o=audio.createOscillator(), g=audio.createGain();
+  o.type=type; o.frequency.value=f;
+  g.gain.setValueAtTime(0,at); g.gain.linearRampToValueAtTime(gain,at+.015); g.gain.exponentialRampToValueAtTime(.001,at+dur);
+  o.connect(g).connect(master); o.start(at); o.stop(at+dur+.05);
+}
+function schedule(){
+  const tr=TRACKS[OPTS.track]||TRACKS[0], step=60/tr.bpm/2;
+  while(nextAt<audio.currentTime+.4){
+    const k=beat%tr.melody.length;
+    if(tr.melody[k]) note(freq(tr.melody[k]),nextAt,step*1.8,tr.wave,tr.wave==="square"?.07:.2);
+    if(k%4===0){ note(freq(tr.bass[(k/4)%tr.bass.length]),nextAt,step*3.5,"triangle",.3); note(70,nextAt,.16,"sine",.5); }
+    if(k%tr.clink===tr.clink/2){ note(2350,nextAt,.09,"triangle",.12); note(3520,nextAt,.06,"sine",.08); } // coup de pioche
+    beat++; nextAt+=step;
+  }
+}
+function syncMusic(){
+  const want=OPTS.music && !document.hidden;
+  if(!want){ clearInterval(musicTimer); musicTimer=null; if(audio) audio.suspend(); return; }
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  if(!audio){ audio=new AC(); master=audio.createGain(); master.connect(audio.destination); }
+  master.gain.value=OPTS.vol;
+  audio.resume();
+  if(!musicTimer){ nextAt=audio.currentTime+.05; musicTimer=setInterval(schedule,120); }
+}
+// les navigateurs n'autorisent le son qu'après un premier toucher
+document.addEventListener("pointerup",()=>{ if(OPTS.music && (!audio||audio.state!=="running")) syncMusic(); });
+document.addEventListener("visibilitychange",syncMusic);
+
+/* ============ INSTALLATION ============ */
 const installed = ()=>matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
-let installPrompt = null;
+let installPrompt = null, installHelp = false;
 addEventListener("beforeinstallprompt",e=>{ e.preventDefault(); installPrompt=e; });
-addEventListener("appinstalled",()=>{ installPrompt=null; toast("Jeu installé : l'icône est sur votre écran d'accueil."); });
+addEventListener("appinstalled",()=>{ installPrompt=null; toast("Jeu installé : cherchez « ABYSS » dans vos applications."); });
 if("serviceWorker" in navigator && location.protocol.startsWith("http"))
   navigator.serviceWorker.register("service-worker.js").catch(()=>{});
-const menuHTML = ()=>head("Menu")+
-  (installed() ? "" : opt("install","📲 Installer le jeu","Icône sur l'écran d'accueil, plein écran, jouable hors-ligne"))+
-  `<p>Sauvegarde automatique toutes les 10 s sur cet appareil.</p>`+
+const chromeLink = ()=>`intent://${location.host}${location.pathname}#Intent;scheme=https;package=com.android.chrome;end`;
+function installHTML(){
+  if(installed()) return "<p>✅ Le jeu est installé.</p>";
+  let h=opt("install","📲 Installer le jeu","Icône sur l'écran d'accueil, plein écran, jouable hors-ligne");
+  if(installHelp) h+=`<div class="help"><p><b>Votre navigateur n'a pas proposé l'installation.</b></p>
+    <p>1. Le jeu doit être ouvert dans Chrome lui-même, pas dans la fenêtre d'une autre application.</p>
+    <p>2. Dans Chrome : ⋮ puis « Ajouter à l'écran d'accueil » ou « Installer l'application ».</p>
+    <p>3. Xiaomi : Paramètres › Applications › Chrome › Autorisations › autoriser « Raccourcis sur l'écran d'accueil ».</p>
+    <p>4. S'il est déjà installé, cherchez « ABYSS » dans la liste des applications.</p>
+    ${/Android/i.test(navigator.userAgent)&&location.protocol==="https:"?`<p><a href="${chromeLink()}" style="color:#7fe7ff">➜ Ouvrir dans Chrome</a></p>`:""}
+    <p><small>Attention : un autre navigateur a sa propre sauvegarde. Pour garder la partie, utilisez « Exporter la partie » ci-dessous.</small></p></div>`;
+  return h;
+}
+const choice=(act,val,cur,label)=>`<button data-act="${act}" data-v="${val}" class="${String(cur)===String(val)?"on":""}">${label}</button>`;
+const menuHTML = ()=>head("Options")+installHTML()+
+  `<h3>MUSIQUE DE MINEURS</h3><div class="seg">${choice("music",1,OPTS.music?1:0,"Activée")}${choice("music",0,OPTS.music?1:0,"Coupée")}</div>`+
+  `<div class="seg">${TRACKS.map((t,k)=>choice("track",k,OPTS.track,t.name)).join("")}</div>`+
+  `<label>Volume<input id="vol" type="range" min="0" max="1" step="0.05"></label>`+
+  `<h3>JOUR ET NUIT</h3><div class="seg">${choice("sky","auto",OPTS.sky,"Cycle")}${choice("sky","day",OPTS.sky,"Jour")}${choice("sky","night",OPTS.sky,"Nuit")}</div>`+
+  `<p><small>Cycle : 12 min de jour, 8 min de nuit, visible en surface.</small></p>`+
+  `<h3>SAUVEGARDE</h3><p>Automatique toutes les 10 s sur cet appareil.</p>`+
   opt("export","Exporter la partie","Code Base64 à coller sur un autre appareil")+
   `<textarea id="code" placeholder="Collez un code ici pour importer" spellcheck="false" autocapitalize="off"></textarea>`+
   opt("import","Importer ce code","Remplace la partie de cet appareil")+
@@ -695,7 +793,8 @@ function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
   const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : menuHTML();
-  setHTML($("#sheet"),h);
+  const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
+  if(changed && panel.type==="menu") $("#vol").value=OPTS.vol;
 }
 
 function assign(k,i){
@@ -706,6 +805,19 @@ function assign(k,i){
 function act(btn){
   const a=btn.dataset.act;
   if(a==="close") return closePanel();
+  if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
+  if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
+  if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; save(); return render(); }
+  if(a==="install"){
+    if(!installPrompt){ installHelp=true; return renderSheet(); }
+    installPrompt.prompt(); installPrompt=null; return;
+  }
+  if(a==="music"||a==="track"||a==="sky"){
+    if(a==="music") OPTS.music=btn.dataset.v==="1";
+    if(a==="track"){ OPTS.track=+btn.dataset.v; OPTS.music=true; beat=0; }
+    if(a==="sky") OPTS.sky=btn.dataset.v;
+    saveOpts(); syncMusic(); return render();
+  }
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
   if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; save(); return render(); }
@@ -765,6 +877,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.crew!==undefined) return openPanel({type:"miner",k:+b.dataset.crew});
 });
 document.addEventListener("input",e=>{
+  if(e.target.id==="vol"){ OPTS.vol=+e.target.value; if(master) master.gain.value=OPTS.vol; return saveOpts(); }
   if(e.target.id!=="mname") return;
   const k=+e.target.dataset.k;
   S.workers[k].name=e.target.value.trim().slice(0,12)||CREW[k][0];
