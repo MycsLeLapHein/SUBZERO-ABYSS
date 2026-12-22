@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1">
+<meta name="theme-color" content="#0b0a1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SUBZERO : ABYSS">
+<meta name="application-name" content="SUBZERO : ABYSS">
+<title>SUBZERO : ABYSS</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0a1a'/%3E%3Cpath d='M12 14h40L32 54z' fill='none' stroke='%23a66bff' stroke-width='5'/%3E%3Cpath d='M22 22h20L32 42z' fill='%237fe7ff'/%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0a1a;color:#eef2ff;font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;background:#23213f;border:1px solid #4a4680;border-radius:10px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+button:disabled{opacity:.4;cursor:default}
+button.on{background:#4b2f8f;border-color:#a66bff}
+#app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:560px;margin:0 auto}
+header{padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#12102a;border-bottom:1px solid #322e5c}
+h1{font-size:15px;letter-spacing:3px;text-align:center;color:#7fe7ff;text-shadow:0 0 8px #a66bff}
+#chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 0}
+.chip{flex:none;background:#1d1b38;border-radius:20px;padding:2px 9px;font-size:12px;white-space:nowrap}
+.chip.bad{background:#7a1f35}
+#crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.card{background:#1d1b38;border-radius:10px;padding:5px 7px;font-size:11px;min-width:0;text-align:left;border:1px solid transparent}
+.card b{font-size:12px}
+.card .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;width:0}
+.bar.o i{background:#7fe7ff}.bar.e i{background:#ffd166}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.layer{padding:5px 8px 8px;background-size:cover;border-bottom:2px solid #0008}
+.lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;margin-bottom:4px;text-shadow:0 1px 2px #000;color:#fff}
+.row{display:grid;grid-template-columns:repeat(5,1fr);gap:5px}
+.slot{position:relative;aspect-ratio:1/1.05;border-radius:8px;padding:0;overflow:hidden;background-size:cover}
+.slot.rock{background-color:#0003;border:2px solid #0006;box-shadow:inset 0 -8px 0 #0004,inset 0 3px 0 #fff2}
+.slot.hole{background-color:#0009;border:1px dashed #fff4}
+.slot.build{background-color:#111027dd;border:2px solid var(--c)}
+.slot.no{filter:grayscale(.7) brightness(.6)}
+.slot .ico{position:absolute;inset:6px 0 auto;text-align:center;font-weight:700;font-size:12px;pointer-events:none}
+.slot .shape{width:44%;aspect-ratio:1;margin:0 auto 1px;background:var(--c);box-shadow:0 0 9px var(--c)}
+.pg{position:absolute;left:4px;right:4px;bottom:3px;height:4px;background:#000b;border-radius:2px;pointer-events:none}
+.pg i{display:block;height:100%;width:0;background:#a6ff7a}
+.miners{position:absolute;left:0;right:0;bottom:8px;display:flex;justify-content:center;gap:1px;pointer-events:none}
+.miner{position:relative;width:15px;height:23px;background-size:contain;background-repeat:no-repeat;background-position:bottom}
+.miner .h{position:absolute;left:3px;top:0;width:9px;height:9px;border-radius:50%;background:#ffd9b0;border-top:4px solid var(--m)}
+.miner .b{position:absolute;left:2px;top:9px;width:11px;height:14px;border-radius:4px 4px 2px 2px;background:var(--m)}
+.miner .p{position:absolute;left:9px;top:8px;width:10px;height:3px;background:#ddd;transform-origin:left;display:none}
+.miner.dig .p{display:block;animation:swing .5s infinite alternate}
+.miner.walk{animation:walk .35s infinite alternate}
+.miner.sleep{transform:rotate(-90deg)}
+.miner.sleep::after{content:"z";position:absolute;right:-5px;top:-9px;font:700 11px sans-serif;transform:rotate(90deg);color:#fff}
+.miner.img .h,.miner.img .b,.miner.img .p{display:none}
+@keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
+@keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
+nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
+#veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
+#veil.show{display:flex}
+#sheet{width:100%;max-width:560px;max-height:78dvh;overflow-y:auto;background:#17152f;border-radius:18px 18px 0 0;border-top:2px solid #a66bff;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+#sheet h2{font-size:16px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#sheet p{margin:5px 0;opacity:.85}
+#sheet .warn{color:#ff9aa8;opacity:1}
+#sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}
+#sheet .opt small{display:block;opacity:.75}
+#sheet .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
+textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #4a4680;border-radius:8px;padding:6px;font:11px monospace;margin-top:6px}
+#toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);width:min(90%,420px);background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9;display:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>SUBZERO : ABYSS</h1>
+    <div id="chips"></div>
+    <div id="crew"></div>
+  </header>
+  <main id="mine"></main>
+  <nav>
+    <button data-nav="front">⛏ Front</button>
+    <button data-nav="up">⚙ Atelier</button>
+    <button data-nav="stock">📦 Stocks</button>
+    <button data-nav="menu">☰ Menu</button>
+  </nav>
+</div>
+<div id="veil"><div id="sheet"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ============ ASSETS (Nanobanana 3) ============
+   Remplacer null par un chemin d'image, ex. "assets/mineur_creuse.png". */
+const ASSETS = {
+  miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
+  layer: {},                                    // textures seamless : {0:"...",1:"...", ... 20:"..."}
+  building: {}                                  // {o2:"...",food:"...",ref:"...",power:"..."}
+};
+
+/* ============ DONNÉES (cahier des charges) ============ */
+// nom, ressources, difficulté, couleur, règle affichée
+const LAYERS = [
+ ["Surface (Camp de base)",["Bois"],0,"#4f9fd6","Oxygène illimité"],
+ ["Terre & Racines",["Terre","Cailloux"],1.0,"#7a4a2a","Oxygène requis"],
+ ["Terre & Argile",["Argile","Fer"],1.2,"#8a5a22","Débloque la Raffinerie"],
+ ["Roche Calcaire",["Calcaire","Fer"],1.5,"#85858c","Portée O2 Niv.3 atteinte"],
+ ["Grès & Fossiles",["Charbon","Fossiles"],1.9,"#9a7340","Nouveau Générateur O2 requis"],
+ ["Schiste & Cavernes",["Cuivre","Eau"],2.4,"#47657a","Débloque la Centrale Énergétique"],
+ ["Granit Brut",["Granit","Argent"],3.0,"#4a4a50","Usure pioche modérée (+10 % de temps)"],
+ ["Veine de Quartz",["Quartz","Cristaux"],3.7,"#7fa9b4","Énergie requise pour forer"],
+ ["Basalte Froid",["Basalte","Titane"],4.5,"#17233d","Froid : nourriture ×1,5"],
+ ["Grotte Bioluminescente",["Spores","Lumière"],5.4,"#0f6b4a","O2 très sollicité (×2)"],
+ ["Faille Tectonique",["Or","Soufre"],6.4,"#8a6d12","Palier mi-parcours : améliorations +50 %"],
+ ["Roche Souterraine Dense",["Platine","Cobalt"],7.5,"#1c2350","Pioche renforcée requise (Niv.5)"],
+ ["Géode d'Améthyste",["Améthyste","Éther"],8.8,"#6a4a9c","Aura : fatigue ÷2"],
+ ["Couche Géothermique",["Soufre pur","Vapeur"],10.2,"#8d5526","Chaleur : O2 ×1,5"],
+ ["Obsidienne",["Obsidienne"],11.8,"#16121f","Très haute dureté"],
+ ["Magma Refroidi",["Cendre","Tungstène"],13.5,"#5a1414","Usure pioche élevée (+35 % de temps)"],
+ ["Mer de Lave",["Noyau Magmatique"],15.4,"#c2540a","Énergie critique pour refroidir"],
+ ["Croûte du Noyau",["Adamantium","Feu"],17.5,"#c98a4b","Condition extrême : tout ×1,5"],
+ ["Faille Gravitationnelle",["Matière Noire"],20,"#140a24","Transition vers l'inconnu"],
+ ["L'Abysse Silencieux",["Fragments du Vide"],23,"#1b1250","Creusage massif"],
+ ["Le Néant",["Essence du Néant"],28,"#050008","Couche ultime : objectif final"]
+].map(([name,res,diff,color,rule])=>({name,res,diff,color,rule}));
+
+// catégorie de chaque ressource et valeur au raffinage
+const ROCK = ["Terre","Cailloux","Argile","Calcaire","Fossiles","Eau","Granit","Basalte","Obsidienne","Cendre","Vapeur"];
+const FUEL = ["Charbon","Cristaux"];
+const RES = {};
+LAYERS.forEach((l,L)=>l.res.forEach(r=>{
+  if(!RES[r]) RES[r] = { cat: r==="Bois"?"bois": ROCK.includes(r)?"roche": r==="Charbon"?"charbon":"minerai", val: 1+Math.floor(L/5) };
+}));
+const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie" };
+
+const BUILD = {
+  o2:   { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", min:1, unlock:1,
+          cost:[{roche:20},{alliage:6,energie:10},{alliage:12,energie:20}],
+          desc:l=>`Couvre ${l} couche(s) à partir d'ici · 4 unités d'O2` },
+  food: { name:"Serre / Cantine", icon:"FOOD", color:"#6dff8a", min:0, unlock:0,
+          cost:[{bois:20},{bois:30,roche:20},{roche:60,alliage:8}],
+          desc:l=>`+${(0.7*l).toFixed(1)} nourriture/s · stock +${50*l}` },
+  ref:  { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", min:0, unlock:2,
+          cost:[{roche:40},{roche:60,alliage:10},{roche:120,alliage:30}],
+          desc:l=>`${l} alliage(s) toutes les 5 s (minerais bruts)` },
+  power:{ name:"Centrale Énergétique", icon:"NRJ", color:"#33f0ff", min:0, unlock:5,
+          cost:[{roche:40,alliage:15},{roche:80,alliage:35},{roche:150,alliage:70}],
+          desc:l=>`+${(2.5*l).toFixed(1)} énergie/s · brûle charbon, cristaux ou minerais` }
+};
+const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"]];
+const ENERGY_LAYERS = {7:.5, 16:1.5, 20:1};
+const SAVE_KEY = "subzero-abyss-v1";
+const SLEEP_FULL = 1800; // secondes d'absence pour 100 % de repos
+
+/* ============ ÉTAT ============ */
+function newState(){
+  return {
+    v:1, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
+    slots: LAYERS.map((_,L)=>Array.from({length:5},()=>({d:L===0?1:0,p:0,b:null,l:0}))),
+    workers: CREW.map(()=>({e:100,o:100,man:null,at:[0,2],goal:null,walk:0,state:"idle"}))
+  };
+}
+let S = newState();
+
+/* ============ RÈGLES ============ */
+const slot = ([L,i])=>S.slots[L][i];
+const same = (a,b)=>a&&b&&a[0]===b[0]&&a[1]===b[1];
+const clamp = (v,a=0,b=100)=>Math.min(b,Math.max(a,v));
+function maxOpen(){
+  let L = 1;
+  while(L<20 && S.slots[L].filter(s=>s.d).length>=3) L++;
+  return L;
+}
+const buildings = type=>{
+  const out=[];
+  S.slots.forEach((row,L)=>row.forEach((s,i)=>{ if(s.b===type) out.push({L,i,l:s.l}); }));
+  return out;
+};
+const sumLevels = type=>buildings(type).reduce((a,b)=>a+b.l,0);
+const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.15*S.logi));
+const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.15*S.logi));
+const covered  = L=>L===0 || buildings("o2").some(g=>L>=g.L && L<g.L+g.l);
+const o2Mult   = L=>(L===9?2:L===13?1.5:L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
+const foodMult = L=>(L===8||L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
+const tired    = L=>L===12?.5:L===17?1.5:1;
+const wear     = L=>L===6?1.1:L===15?1.35:1;
+const pickSpeed= ()=>1+.35*(S.pick-1);
+/** Temps d'un bloc pour UN mineur, en secondes. */
+const digTime  = L=>30*(L?LAYERS[L].diff:.5)*wear(L)/pickSpeed();
+
+/** Raison qui empêche de travailler sur une couche, ou null. */
+function blocked(L){
+  if(L>maxOpen()) return "Couche verrouillée (3 blocs à creuser au-dessus)";
+  if(L>=11 && S.pick<5) return "Pioche renforcée requise (Niv.5)";
+  if(ENERGY_LAYERS[L]){
+    if(!buildings("power").length) return "Centrale Énergétique requise";
+    if(S.energie<=0) return "Plus d'énergie";
+  }
+  return null;
+}
+/** Une cible est travaillable : bloc à creuser, ou galerie vide à exploiter. */
+const workable = t=>!slot(t).b && !blocked(t[0]);
+
+/* Attribution automatique : blocs les moins profonds, oxygénés d'abord, un mineur par bloc si possible. */
+function autoTarget(w){
+  if(w.goal && !slot(w.goal).d && workable(w.goal)) return w.goal;
+  const list=[];
+  for(let L=1;L<=maxOpen();L++) if(!blocked(L))
+    S.slots[L].forEach((s,i)=>{ if(!s.d) list.push([L,i]); });
+  if(list.length){
+    const load = t=>S.workers.filter(o=>o!==w && same(o.goal,t)).length;
+    list.sort((a,b)=>load(a)-load(b) || covered(b[0])-covered(a[0]) || a[0]-b[0] || a[1]-b[1]);
+    return list[0];
+  }
+  // plus rien à creuser : exploiter la galerie libre la plus profonde et oxygénée
+  for(let L=maxOpen();L>=0;L--) if(!blocked(L) && covered(L)){
+    const i = S.slots[L].findIndex(s=>s.d && !s.b);
+    if(i>=0) return [L,i];
+  }
+  return null;
+}
+
+function retarget(w){
+  if(w.man && (slot(w.man).b || (w.man.dig && slot(w.man.t||w.man).d))) w.man=null;
+  const goal = w.man && workable(w.man) ? [w.man[0],w.man[1]] : autoTarget(w);
+  if(!same(goal,w.goal)){
+    w.goal = goal;
+    if(goal) w.walk = same(goal,w.at) ? 0 : .8+.25*Math.abs(goal[0]-w.at[0]);
+  }
+}
+
+function addRes(name,q){ S.res[name]=(S.res[name]||0)+q; }
+function complete(t){
+  const [L] = t, s = slot(t), first = !s.d;
+  const names = LAYERS[L].res, total = first ? 12+2*L : 8+L;
+  names.forEach(n=>addRes(n, Math.ceil(total/names.length)));
+  s.p = 0;
+  if(first){
+    s.d = 1;
+    S.workers.forEach(w=>{ if(same(w.man,t)) w.man=null; if(same(w.goal,t)) w.goal=null; });
+    if(L<20 && S.slots[L].filter(x=>x.d).length===3 && maxOpen()===L+1){
+      toast(`Nouvelle couche : ${L+1} · ${LAYERS[L+1].name}<br><small>${LAYERS[L+1].rule}</small>`);
+    }
+    if(L===20 && !S.won && S.slots[20].every(x=>x.d)){
+      S.won = true; toast("🌌 Vous avez atteint le cœur du Néant. Victoire !",8000);
+    }
+  }
+}
+
+/* ---------- ressources par catégorie ---------- */
+const have = cat=>cat==="alliage"?S.alliage : cat==="energie"?S.energie :
+  Object.entries(S.res).reduce((a,[n,q])=>a+(RES[n].cat===cat?q:0),0);
+/** Retire q unités d'une catégorie, en puisant dans le stock le plus fourni. */
+function take(cat,q){
+  if(cat==="alliage"){ S.alliage-=q; return; }
+  if(cat==="energie"){ S.energie-=q; return; }
+  while(q>0){
+    const best = Object.keys(S.res).filter(n=>RES[n].cat===cat && S.res[n]>0).sort((a,b)=>S.res[b]-S.res[a])[0];
+    if(!best) return;
+    const n = Math.min(q,S.res[best]); S.res[best]-=n; q-=n;
+  }
+}
+const affordable = cost=>Object.entries(cost).every(([c,q])=>have(c)>=q);
+function pay(cost){
+  if(!affordable(cost)) return false;
+  Object.entries(cost).forEach(([c,q])=>take(c,q)); return true;
+}
+const costTxt = cost=>Object.entries(cost).map(([c,q])=>`${q} ${CATS[c]}`).join(" · ");
+const mid = ()=>maxOpen()>=10?1.5:1;
+const scale = c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,Math.round(v*mid())]));
+const pickCost = ()=>scale({alliage:Math.round(5*Math.pow(S.pick,1.5))});
+const logiCost = ()=>scale({alliage:8*(S.logi+1), energie:8*(S.logi+1)});
+
+/* ============ SIMULATION ============ */
+let timers = { ref:0, power:0 };
+function tick(dt){
+  // bâtiments
+  const farms = sumLevels("food");
+  S.food = clamp(S.food + .7*farms*dt, 0, foodCap());
+
+  timers.ref += dt;
+  if(timers.ref>=5){
+    timers.ref -= 5;
+    for(let n=sumLevels("ref"); n>0; n--){
+      // 2 points de valeur = 1 alliage ; le charbon reste réservé à la Centrale
+      let need = 2;
+      const ores = Object.keys(S.res).filter(r=>RES[r].cat==="minerai" && S.res[r]>0);
+      if(ores.reduce((a,r)=>a+S.res[r]*RES[r].val,0) < need) break;
+      ores.sort((a,b)=>S.res[b]-S.res[a]);
+      for(const r of ores){
+        while(need>0 && S.res[r]>0){ S.res[r]--; need-=RES[r].val; }
+      }
+      S.alliage += 1 + Math.floor(-need/2);
+    }
+  }
+  timers.power += dt;
+  if(timers.power>=4){
+    timers.power -= 4;
+    for(let n=sumLevels("power"); n>0 && S.energie<=powerCap()-10; n--){
+      const fuel = FUEL.find(f=>S.res[f]>0) ||
+        Object.keys(S.res).filter(r=>RES[r].cat==="minerai" && S.res[r]>0).sort((a,b)=>S.res[b]-S.res[a])[0];
+      if(!fuel) break;
+      S.res[fuel]--; S.energie += 10;
+    }
+  }
+
+  // oxygène : chaque générateur fournit 4 unités aux couches qu'il couvre
+  const gens = buildings("o2").map(g=>({...g,cap:4}));
+  S.workers.forEach(w=>{
+    const L = w.state==="sleep" ? 0 : w.at[0];
+    let ratio = 1;
+    if(L>0){
+      const demand = o2Mult(L); let got = 0;
+      gens.forEach(g=>{
+        if(L>=g.L && L<g.L+g.l && got<demand){ const u=Math.min(g.cap,demand-got); g.cap-=u; got+=u; }
+      });
+      ratio = got/demand;
+    }
+    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Mult(L)*(1-ratio))*dt);
+  });
+
+  S.workers.forEach(w=>{
+    const starving = S.food<=0;
+    if(w.state==="sleep"){
+      w.e = clamp(w.e + 4*(1+.1*S.logi)*(starving?.5:1)*dt);
+      if(w.e<90) return;
+      w.state="idle";
+    }
+    if(w.e<=0){ w.state="sleep"; w.at=[0,w.at[1]]; w.goal=null; return; }
+    retarget(w);
+    if(!w.goal){ w.state="idle"; w.e=clamp(w.e+dt); return; }
+
+    const L = w.goal[0];
+    const exhausted = starving || (w.o<=0 && L>0);
+    S.food = clamp(S.food - .2*foodMult(L)*dt, 0, foodCap());
+    w.e = clamp(w.e - .4*tired(L)*(exhausted?5:1)*dt);
+
+    if(w.walk>0){ w.state="walk"; w.walk -= dt*(exhausted?.35:1); w.at=[...w.goal]; return; }
+    w.at=[...w.goal]; w.state="dig";
+    if(ENERGY_LAYERS[L]) S.energie = Math.max(0, S.energie - ENERGY_LAYERS[L]*dt);
+    const t = w.goal, s = slot(t);
+    s.p += dt*(exhausted?.25:1)/digTime(L);
+    if(s.p>=1){ complete(t); w.goal=null; }
+  });
+}
+
+/* ============ SOMMEIL HORS-LIGNE (0 farm, repos via Date.now) ============ */
+function sleepOffline(){
+  const away = Math.max(0,(Date.now()-S.last)/1000);
+  S.last = Date.now();
+  if(away<5) return;
+  const gain = 100*away/SLEEP_FULL;
+  S.workers.forEach(w=>{
+    w.e = clamp(w.e+gain); w.o = 100;
+    if(w.state==="sleep" && w.e>=90) w.state="idle";
+  });
+  if(away>=60) toast(`💤 Absence : ${fmt(away)}. Aucune production, votre équipe s'est reposée (+${Math.min(100,Math.round(gain))} % d'endurance).`,6000);
+}
+
+/* ============ SAUVEGARDE ============ */
+function save(){
+  S.last = Date.now();
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; }catch(e){ return false; }
+}
+/** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
+function hydrate(d){
+  if(!d || d.v!==1 || !Array.isArray(d.slots) || d.slots.length!==21) throw new Error("format");
+  const n = (v,def=0)=>Number.isFinite(v)&&v>=0?v:def;
+  const pos = p=>Array.isArray(p)&&Number.isInteger(p[0])&&Number.isInteger(p[1])&&p[0]>=0&&p[0]<=20&&p[1]>=0&&p[1]<5?[p[0],p[1]]:null;
+  const o = newState();
+  o.last = Math.min(Date.now(), n(d.last,Date.now()));
+  o.res = {};
+  Object.keys(RES).forEach(r=>{ if(d.res && n(d.res[r])) o.res[r]=Math.floor(d.res[r]); });
+  o.alliage=n(d.alliage); o.food=n(d.food); o.energie=n(d.energie);
+  o.pick=clamp(Math.floor(n(d.pick,1)),1,30); o.logi=clamp(Math.floor(n(d.logi)),0,10); o.won=!!d.won;
+  o.slots.forEach((row,L)=>row.forEach((s,i)=>{
+    const x = d.slots[L][i]||{};
+    s.d = L===0||x.d?1:0; s.p = clamp(n(x.p),0,1);
+    if(s.d && Object.prototype.hasOwnProperty.call(BUILD,x.b)){ s.b=x.b; s.l=clamp(Math.floor(n(x.l,1)),1,3); }
+  }));
+  o.workers.forEach((w,k)=>{
+    const x = (d.workers||[])[k]||{};
+    w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100));
+    w.man=pos(x.man); w.at=pos(x.at)||[0,2];
+    w.state = x.state==="sleep"?"sleep":"idle";
+  });
+  return o;
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw) S = hydrate(JSON.parse(raw));
+  }catch(e){
+    try{ localStorage.setItem(SAVE_KEY+"-corrompue", localStorage.getItem(SAVE_KEY)); }catch(_){}
+    toast("Sauvegarde illisible : nouvelle partie (copie conservée).");
+  }
+}
+const exportCode = ()=>btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(S))));
+const importCode = code=>hydrate(JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(code.trim()),c=>c.charCodeAt(0)))));
+
+/* ============ INTERFACE ============ */
+const $ = s=>document.querySelector(s);
+const fmt = s=>{ s=Math.ceil(s); return s<60?`${s} s`: s<3600?`${Math.floor(s/60)} min ${s%60} s`:`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`; };
+let toastT;
+function toast(html,ms=3500){
+  const t=$("#toast"); t.innerHTML=html; t.style.display="block";
+  clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",ms);
+}
+const setHTML = (el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h; } };
+
+let slotEls = [], layerEls = [], minerEls = [];
+function buildMine(){
+  const mine=$("#mine"); mine.innerHTML=""; slotEls=[]; layerEls=[];
+  LAYERS.forEach((l,L)=>{
+    const sec=document.createElement("section"); sec.className="layer";
+    sec.style.backgroundColor=l.color;
+    if(ASSETS.layer[L]) sec.style.backgroundImage=`url("${ASSETS.layer[L]}")`;
+    sec.innerHTML=`<div class="lh"><b>${L} · ${l.name}</b><span></span></div><div class="row"></div>`;
+    slotEls[L]=[];
+    for(let i=0;i<5;i++){
+      const b=document.createElement("button"); b.className="slot"; b.dataset.l=L; b.dataset.i=i;
+      b.innerHTML=`<div class="ico"></div><div class="miners"></div><div class="pg"><i></i></div>`;
+      sec.lastChild.appendChild(b); slotEls[L][i]=b;
+    }
+    mine.appendChild(sec); layerEls[L]=sec;
+  });
+  minerEls = CREW.map(([,c])=>{
+    const m=document.createElement("div"); m.className="miner"; m.style.setProperty("--m",c);
+    m.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>'; return m;
+  });
+  $("#crew").innerHTML = CREW.map(([n,c],k)=>
+    `<button class="card" data-crew="${k}"><b style="color:${c}">● ${n}</b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
+}
+
+function stateTxt(w){
+  if(w.state==="sleep") return "💤 Dort";
+  if(!w.goal) return "En attente";
+  const L=w.goal?w.goal[0]:0;
+  if(S.food<=0 || (w.o<=0&&L>0)) return "⚠ Épuisé · c."+L;
+  if(w.state==="walk") return "Marche → c."+L;
+  if(w.state==="dig") return (slot(w.goal).d?"Exploite":"Creuse")+" · c."+L+(w.man?" 📌":"");
+  return "En attente";
+}
+
+function render(){
+  const open=maxOpen();
+  const totals = {bois:have("bois"), roche:have("roche")};
+  const ore = Object.entries(S.res).reduce((a,[n,q])=>a+(["minerai","charbon"].includes(RES[n].cat)?q:0),0);
+  setHTML($("#chips"),[
+    [`🌿 ${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
+    [`🪵 ${totals.bois}`], [`🪨 ${totals.roche}`], [`⛏ Minerais ${ore}`],
+    [`🔩 ${S.alliage}`], [`⚡ ${Math.floor(S.energie)}/${powerCap()}`]
+  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join(""));
+
+  layerEls.forEach((sec,L)=>{
+    sec.hidden = L>open;
+    if(sec.hidden) return;
+    const why=blocked(L);
+    const head = why ? "🔒 "+why : covered(L) ? (L?"O2 ✓":"Air libre") : "⚠ Sans O2";
+    const span=sec.firstChild.lastChild; if(span.textContent!==head) span.textContent=head;
+    S.slots[L].forEach((s,i)=>{
+      const el=slotEls[L][i], B=s.b&&BUILD[s.b];
+      el.className = "slot "+(B?"build":s.d?"hole":"rock")+(why&&!B?" no":"");
+      if(B){
+        el.style.setProperty("--c",B.color);
+        const img=ASSETS.building[s.b];
+        setHTML(el.firstChild, img?`<img src="${img}" alt="${B.name}" width="80%">`:
+          `<div class="shape" style="border-radius:${s.b==="o2"?"50%":s.b==="food"?"50% 50% 0 0":s.b==="ref"?"3px":"50% 0"}"></div>${B.icon} ${s.l}`);
+      } else setHTML(el.firstChild, s.d && L<=open ? '<span style="opacity:.45;font-size:20px">+</span>' : "");
+      el.lastChild.hidden = !!B || s.p<=0;
+      el.lastChild.firstChild.style.width = (s.p*100)+"%";
+    });
+  });
+
+  S.workers.forEach((w,k)=>{
+    const m=minerEls[k], pos = w.state==="sleep"?[0,w.at[1]]:w.at;
+    const box=slotEls[pos[0]][pos[1]].children[1];
+    if(m.parentNode!==box) box.appendChild(m);
+    const st = w.state==="idle"?"":w.state;
+    const img = ASSETS.miner[w.state];
+    const cls = "miner "+st+(img?" img":""); if(m.className!==cls) m.className=cls;
+    m.style.backgroundImage = img?`url("${img}")`:"";
+    const card=$("#crew").children[k];
+    const txt=stateTxt(w); if(card.children[1].textContent!==txt) card.children[1].textContent=txt;
+    card.children[2].firstChild.style.width=w.o+"%";
+    card.children[3].firstChild.style.width=w.e+"%";
+    card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
+  });
+  renderSheet();
+}
+
+/* ---------- panneaux ---------- */
+let panel = null; // {type:"slot",L,i} | {type:"up"|"stock"|"menu"}
+let armed = null;  // confirmation en deux touches
+function openPanel(p){
+  panel=p; armed=null; $("#sheet")._h=null;
+  $("#veil").classList.add("show"); renderSheet();
+}
+function closePanel(){ panel=null; $("#veil").classList.remove("show"); }
+const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
+const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
+
+function slotHTML(L,i){
+  const s=S.slots[L][i], l=LAYERS[L], why=blocked(L);
+  let h="";
+  if(s.b){
+    const B=BUILD[s.b];
+    h+=head(`${B.name} · Niv.${s.l}`)+`<p>${B.desc(s.l)}</p>`;
+    if(s.l<3){
+      const c=scale(B.cost[s.l]);
+      h+=opt("upgrade", s.b==="o2"?`Réservoir / Portée O2 → Niv.${s.l+1}`:`Améliorer → Niv.${s.l+1}`, costTxt(c)+" — "+B.desc(s.l+1), !affordable(c));
+    } else h+=`<p>Niveau maximum (3).</p>`;
+    h+=opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","Libère l'emplacement, sans remboursement");
+    return h;
+  }
+  const names=l.res.join(" / ");
+  h+=head(s.d?`Galerie · couche ${L}`:`Bloc · couche ${L}`)+`<p>${l.name} — ${names}</p>`;
+  if(why) h+=`<p class="warn">🔒 ${why}</p>`;
+  if(!covered(L)) h+=`<p class="warn">⚠ Pas d'oxygène : les réserves des mineurs vont baisser. Construisez un Générateur d'O2 dans une galerie de cette couche ou au-dessus.</p>`;
+  const n=S.workers.filter(w=>same(w.goal,[L,i])).length;
+  h+=`<p>${s.d?"Exploitation répétable":"Creusage"} : ${fmt(digTime(L))} pour 1 mineur${n>1?` · ${n} mineurs : ${fmt(digTime(L)/n)}`:""} · ${Math.round(s.p*100)} %</p>`;
+  h+=`<p>Affecter des mineurs (touchez pour fixer / libérer) :</p><div class="three">`+
+    CREW.map(([nm],k)=>`<button data-act="assign" data-k="${k}" class="${same(S.workers[k].man,[L,i])?"on":""}" ${why?"disabled":""}>${nm}</button>`).join("")+`</div>`+
+    opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur le même bloc = plus rapide",!!why);
+  if(s.d){
+    h+=`<p><b>Construire ici</b></p>`;
+    for(const [key,B] of Object.entries(BUILD)){
+      const c=scale(B.cost[0]);
+      const lock = L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : null;
+      h+=opt("build",B.name, lock?"🔒 "+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
+    }
+  }
+  return h;
+}
+function upHTML(){
+  const pc=pickCost(), lc=logiCost();
+  return head("Atelier")+
+    opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(30/pickSpeed())} → ${fmt(30/(pickSpeed()+.35))}`,S.pick>=30||!affordable(pc))+
+    opt("logi",S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`,`${costTxt(lc)} — stocks +15 %, repos +10 %, conso nourriture/O2 −6 %`,S.logi>=10||!affordable(lc))+
+    `<p>Réservoir / Portée O2 : touchez un Générateur d'O2 pour l'améliorer (3 couches max par module).</p>`+
+    `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
+}
+function stockHTML(){
+  const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p>${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
+  return head("Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows;
+}
+const menuHTML = ()=>head("Menu")+
+  `<p>Sauvegarde automatique toutes les 10 s sur cet appareil.</p>`+
+  opt("export","Exporter la partie","Code Base64 à coller sur un autre appareil")+
+  `<textarea id="code" placeholder="Collez un code ici pour importer" spellcheck="false" autocapitalize="off"></textarea>`+
+  opt("import","Importer ce code","Remplace la partie de cet appareil")+
+  opt("reset","Nouvelle partie","Efface la progression sur cet appareil");
+
+function renderSheet(){
+  if(!panel) return;
+  const h = panel.type==="slot"?slotHTML(panel.L,panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : menuHTML();
+  setHTML($("#sheet"),h);
+}
+
+function assign(k,t){
+  const w=S.workers[k];
+  w.man = [t[0],t[1]];
+  if(!slot(t).d) w.man.dig = true; // l'ordre s'arrête une fois le bloc creusé
+  if(w.state!=="sleep") retarget(w);
+}
+
+function act(btn){
+  const a=btn.dataset.act;
+  if(a==="close") return closePanel();
+  const t = panel.type==="slot" ? [panel.L,panel.i] : null;
+  const s = t && slot(t);
+  if(a==="assign"){
+    const k=+btn.dataset.k;
+    if(same(S.workers[k].man,t)) S.workers[k].man=null; else assign(k,t);
+  }
+  else if(a==="all") S.workers.forEach((_,k)=>assign(k,t));
+  else if(a==="build"){
+    const B=BUILD[btn.dataset.b];
+    if(s.d && !s.b && t[0]>=B.min && maxOpen()>=B.unlock && pay(scale(B.cost[0]))){
+      s.b=btn.dataset.b; s.l=1; s.p=0;
+      S.workers.forEach(w=>{ if(same(w.man,t)) w.man=null; if(same(w.goal,t)) w.goal=null; });
+    }
+  }
+  else if(a==="upgrade"){ if(s.b && s.l<3 && pay(scale(BUILD[s.b].cost[s.l]))) s.l++; }
+  else if(a==="demolish"){
+    if(armed!=="demolish"){ armed="demolish"; return renderSheet(); }
+    s.b=null; s.l=0; armed=null;
+  }
+  else if(a==="pick"){ if(S.pick<30 && pay(pickCost())) S.pick++; }
+  else if(a==="logi"){ if(S.logi<10 && pay(logiCost())) S.logi++; }
+  else if(a==="export"){
+    const area=$("#code"); area.value=exportCode(); area.select();
+    if(navigator.clipboard) navigator.clipboard.writeText(area.value).then(()=>toast("Code copié."),()=>toast("Copiez le code affiché."));
+    else toast("Copiez le code affiché.");
+    return;
+  }
+  else if(a==="import"){
+    try{ S=importCode($("#code").value); }catch(e){ return toast("Code invalide : rien n'a été modifié."); }
+    S.last=Date.now(); save(); closePanel(); toast("Partie importée.");
+  }
+  else if(a==="reset"){
+    if(armed!=="reset"){ armed="reset"; toast("Touchez encore « Nouvelle partie » pour tout effacer."); return; }
+    S=newState(); save(); closePanel();
+  }
+  save(); render();
+}
+
+document.addEventListener("click",e=>{
+  const b=e.target.closest("button");
+  if(e.target.id==="veil") return closePanel();
+  if(!b || b.disabled) return;
+  if(b.dataset.act) return act(b);
+  if(b.dataset.l!==undefined) return openPanel({type:"slot",L:+b.dataset.l,i:+b.dataset.i});
+  if(b.dataset.nav==="front") return slotEls[maxOpen()][0].scrollIntoView({behavior:"smooth",block:"center"});
+  if(b.dataset.nav) return openPanel({type:b.dataset.nav});
+  if(b.dataset.crew!==undefined){
+    const w=S.workers[+b.dataset.crew];
+    if(w.man){ w.man=null; toast(CREW[+b.dataset.crew][0]+" repasse en automatique."); }
+    slotEls[w.at[0]][w.at[1]].scrollIntoView({behavior:"smooth",block:"center"});
+  }
+});
+
+/* ============ BOUCLE ============ */
+let prev = Date.now();
+function frame(){
+  if(document.hidden) return;
+  const now=Date.now(), dt=(now-prev)/1000; prev=now;
+  if(dt>5){ sleepOffline(); }               // appareil en veille : repos, pas de farm
+  else { tick(dt); S.last=now; }
+  render();
+}
+function resume(){ sleepOffline(); prev=Date.now(); render(); }
+document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); else resume(); });
+addEventListener("pagehide",()=>{ if(!document.hidden) save(); });
+
+load();
+buildMine();
+resume();
+setInterval(frame,200);
+setInterval(()=>{ if(!document.hidden) save(); },10000);
+</script>
+</body>
+</html>
