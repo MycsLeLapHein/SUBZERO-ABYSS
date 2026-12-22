@@ -11,7 +11,7 @@
 <title>SUBZERO : ABYSS</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-192.png">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0a1a'/%3E%3Cpath d='M12 14h40L32 54z' fill='none' stroke='%23a66bff' stroke-width='5'/%3E%3Cpath d='M22 22h20L32 42z' fill='%237fe7ff'/%3E%3C/svg%3E">
+<link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overflow:hidden;background:#0b0a1a;color:#eef2ff;font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
@@ -20,7 +20,7 @@ button:disabled{opacity:.4;cursor:default}
 button.on{background:#4b2f8f;border-color:#a66bff}
 #app{display:flex;flex-direction:column;height:100%;height:100dvh;max-width:560px;margin:0 auto}
 header{padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#12102a;border-bottom:1px solid #322e5c}
-h1{font-size:15px;letter-spacing:3px;text-align:center;color:#7fe7ff;text-shadow:0 0 8px #a66bff}
+h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 #chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 0}
 .chip{flex:none;background:#1d1b38;border-radius:20px;padding:2px 9px;font-size:12px;white-space:nowrap}
 .chip.bad{background:#7a1f35}
@@ -42,10 +42,16 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--k);overflow:visible;min-width:0}
 .cell.dirt{background-image:radial-gradient(circle at 30% 28%,#fff5 0 8%,#fff0 26%),radial-gradient(circle at 72% 70%,#0006 0 18%,#0000 36%),radial-gradient(circle at 74% 24%,#fff2 0 14%,#0000 28%),radial-gradient(circle at 24% 76%,#0004 0 16%,#0000 32%);box-shadow:inset 0 0 0 1px #0005}
 .cell.dug{background:#140d06 radial-gradient(circle at 35% 40%,#3a270f 0 14%,#0000 16%) 0 0/50% 50%}
-.cell.sky{background:var(--sky,#4f9fd6)}
-.cell.ground{background:linear-gradient(var(--sky,#4f9fd6) 0 70%,var(--grass,#4c8a3a) 70%)}
+.cell.sky{background:none}
+ .cell.ground{background:none}
+#surface .row{position:relative;z-index:1}
+#surface .lh+#scene+.row{margin-top:64px}
+#scene{position:absolute;left:0;right:0;bottom:0;top:var(--top,25px);background:url(assets/sky_night.jpg) center bottom/cover}
+#skyday{position:absolute;inset:0;background:url(assets/sky_day.jpg) center bottom/cover}
+#ground{position:absolute;left:0;right:0;bottom:0;height:40px;background:url(assets/surface_ground.png) left top/auto 56px repeat-x}
+#surface .ground .miners,#surface .ground .deco{translate:0 -7px}
 #surface{position:relative}
-#astre{position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
+#astre{z-index:3;position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
 #stars{position:absolute;left:0;right:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff 99%,#0000),radial-gradient(1px 1px at 31% 65%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 47% 22%,#fff 99%,#0000),radial-gradient(1px 1px at 63% 55%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 78% 35%,#fff 99%,#0000),radial-gradient(1px 1px at 91% 70%,#fff 99%,#0000),radial-gradient(1px 1px at 5% 75%,#fff 99%,#0000)}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
 #sheet h3{font-size:13px;margin-top:14px;color:#7fe7ff;letter-spacing:1px}
@@ -129,26 +135,45 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #4a4680;border-radius:8px;padding:6px;font:11px monospace;margin-top:6px}
 #toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);width:min(90%,420px);background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9;display:none}
+.ri{vertical-align:-4px}
+.ni{width:26px;height:26px;vertical-align:-8px;margin-right:4px}
+nav button{font-size:12px}
+.card{position:relative;padding-left:34px}
+.card::before{content:"";position:absolute;left:2px;top:50%;translate:0 -50%;width:31px;height:31px;background:var(--face) center/contain no-repeat}
+.card[data-crew="0"]{--face:url(assets/portrait_nova.png)}
+.card[data-crew="1"]{--face:url(assets/portrait_brick.png)}
+.card[data-crew="2"]{--face:url(assets/portrait_iris.png)}
+.portrait{display:block;width:96px;height:96px;margin:4px auto}
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center;padding:24px 16px calc(32px + env(safe-area-inset-bottom));background:#0b0a1a}
+.screen[hidden]{display:none}
+#splash{justify-content:space-between;background:#0b0a1a url(assets/loading.jpg) center/cover;transition:opacity .5s}
+#splash img{width:min(92%,460px);margin-top:4vh}
+#splash p{font-weight:700;text-shadow:0 0 6px #000,0 0 6px #000}
+#victory{justify-content:center}
+#victory .art{width:min(100%,520px);max-height:65dvh;object-fit:contain;border-radius:16px}
+#victory h2{font-size:28px;color:#7fe7ff;text-shadow:0 0 10px #a66bff}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <h1>SUBZERO : ABYSS</h1>
+    <h1><img src="assets/logo.png" alt="SUBZERO : ABYSS"></h1>
     <div id="chips"></div>
     <div id="crew"></div>
   </header>
   <main id="mine"></main>
   <nav>
-    <button data-nav="front">⛏ Front</button>
-    <button data-nav="up">🔧 Atelier</button>
-    <button data-nav="stock">📦 Stocks</button>
-    <button data-nav="menu">⚙ Options</button>
+    <button data-nav="front"><img class="ni" src="assets/ui_front.png" alt="">Front</button>
+    <button data-nav="up"><img class="ni" src="assets/ui_atelier.png" alt="">Atelier</button>
+    <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
+    <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
   </nav>
   <div id="picker" hidden><p></p><div><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
+<div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
+<div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><button>Continuer</button></div>
 
 <script>
 "use strict";
@@ -468,7 +493,12 @@ function complete(i,w){
   if(msg.length) toast(msg.join("<br>"),found?6000:3500);
   // un rocher juste au-dessus : parfois le mineur avance dans le trou sans regarder
   if(w && S.rocks[i-COLS] && Math.random()<.35){ w.pos=i; w.trapped=3; }
-  if(i===HEART && !S.won){ S.won=true; toast("🌌 Vous avez atteint le cœur du Néant. Victoire !",8000); }
+  if(i===HEART && !S.won){ S.won=true; showVictory(); }
+}
+
+function showVictory(){
+  const v=$("#victory"); v.querySelector(".art").src="assets/victory.jpg"; v.hidden=false;
+  v.querySelector("button").onclick=()=>v.hidden=true;
 }
 
 /* ---------- rochers qui tombent ---------- */
@@ -762,6 +792,10 @@ function toast(html,ms=3500){
 }
 const esc = t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const setHTML = (el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h; } };
+const ui = n=>`<img class="ri" src="assets/ui_${n}.png" alt="">`;
+const ICONS = {"💤":"dort","🍲":"mange","⚠":"epuise","🔒":"lock"};
+/** Remplace les symboles d'un texte d'état par les icônes dessinées. */
+const icons = t=>t.replace("⚠ Sans O2",ui("o2")+"Sans O2").replace(/(💤|🍲|⚠|🔒) ?/g,(m,e)=>ui(ICONS[e]));
 
 let cellEls = [], layerEls = [], minerEls = [], npcEls = {};
 let picking = null; // choix d'une zone : {k, cells:Set, corner}
@@ -778,7 +812,7 @@ function buildMine(){
       b.innerHTML='<div class="deco"></div><div class="miners"></div><div class="pg"><i></i></div>';
       sec.lastChild.appendChild(b); cellEls[i]=b;
     });
-    if(!L){ sec.id="surface"; sec.insertAdjacentHTML("beforeend",'<div id="stars"></div><div id="astre"></div>'); }
+    if(!L){ sec.id="surface"; sec.firstChild.insertAdjacentHTML("afterend",'<div id="scene"><div id="skyday"></div><div id="ground"></div></div>'); sec.insertAdjacentHTML("beforeend",'<div id="astre"></div>'); }
     sec.dataset.rock = L>=15?3 : L>=8?2 : 1;
     mine.appendChild(sec); layerEls[L]=sec;
   });
@@ -816,9 +850,9 @@ function render(){
   const totals = {bois:have("bois"), roche:have("roche")};
   const ore = Object.entries(S.res).reduce((a,[n,q])=>a+(["minerai","charbon"].includes(RES[n].cat)?q:0),0);
   setHTML($("#chips"),[
-    [`🌿 ${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
-    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`⛏ Minerais ${ore}`],
-    [`🔩 ${S.alliage}`], [`⚡ ${Math.floor(S.energie)}/${powerCap()}`]
+    [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
+    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
+    [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`]
   ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join(""));
 
   const pins=new Set(S.workers.map(w=>w.man));
@@ -831,7 +865,7 @@ function render(){
       if(!sec.classList.contains("fog")){
         sec.classList.add("fog");
         sec.style.setProperty("--top",sec.firstChild.offsetHeight+"px");
-        sec.firstChild.lastChild.textContent="🌫 Dans le brouillard";
+        setHTML(sec.firstChild.lastChild,"🌫 Dans le brouillard");
         cellsOf(L).forEach(i=>{ const el=cellEls[i]; el.className="cell dirt foggy"; el.style.backgroundImage=""; el.firstChild.innerHTML=""; el.firstChild._h=""; el.lastChild.hidden=true; });
       }
       return;
@@ -840,7 +874,7 @@ function render(){
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : covered(L) ? "O2 ✓" : "⚠ Sans O2";
     if(L===open && L<20 && !why) head+=" · touchez le fond ↓";
-    const span=sec.firstChild.lastChild; if(span.textContent!==head) span.textContent=head;
+    setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
       const cls=cellClass(i)+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
@@ -870,7 +904,7 @@ function render(){
     if(!locked) return;
     minerEls[k].remove(); card.title="";
     card.children[0].textContent="● "+name;
-    card.children[1].textContent="🔒 Couche "+CREW_UNLOCK[k];
+    setHTML(card.children[1], ui("lock")+"Couche "+CREW_UNLOCK[k]);
   });
   S.workers.forEach((w,k)=>{
     const m=minerEls[k];
@@ -884,7 +918,7 @@ function render(){
     m.style.backgroundImage = img?`url("${img}")`:"";
     const card=$("#crew").children[k];
     const label="● "+w.name; if(card.children[0].textContent!==label) card.children[0].textContent=label;
-    const txt=stateTxt(w); if(card.children[1].textContent!==txt) card.children[1].textContent=txt;
+    setHTML(card.children[1], icons(stateTxt(w)));
     card.children[2].firstChild.style.width=w.o+"%";
     card.children[3].firstChild.style.width=w.e+"%";
     card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
@@ -1002,8 +1036,8 @@ function cellHTML(i){
   const what = KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||kindOf(i)==="gem"?`Filon : ${resOf(i)}` :
     S.g[i]?"Galerie" : kindOf(i)==="boulder"?`Rocher : ${resOf(i)} (2× plus long)`:`Terre : ${resOf(i)}`;
   h+=head(`${what} · couche ${L}`);
-  if(why) h+=`<p class="warn">🔒 ${why}</p>`;
-  if(!covered(L)) h+=`<p class="warn">⚠ Pas d'oxygène dans cette couche : construisez un Générateur d'O2 sur une case creusée de cette couche ou au-dessus.</p>`;
+  if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
+  if(!covered(L)) h+=`<p class="warn">${ui("o2")}Pas d'oxygène dans cette couche : construisez un Générateur d'O2 sur une case creusée de cette couche ou au-dessus.</p>`;
   if(S.rocks[i]) h+=`<p class="warn">🪨 Si la case du dessous est creusée, ce rocher tombe et peut assommer un mineur.</p>`;
   if(work){
     h+=`<p>${vein?"Exploitation répétable":"Creusage"} : ${fmt(digTime(i))} pour 1 mineur · ${Math.round((S.prog[i]||0)*100)} %</p>`+
@@ -1017,23 +1051,23 @@ function cellHTML(i){
     for(const [key,B] of Object.entries(BUILD)){
       const c=buildCost(key);
       const lock = buildCount(L)>=MAX_BUILD ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : null;
-      h+=opt("build",B.name, lock?"🔒 "+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
+      h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
   return h;
 }
 function upHTML(){
   const pc=pickCost(), lc=logiCost();
-  return head("Atelier")+
+  return head(ui("atelier")+"Atelier")+
     opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(BASE_TIME/pickSpeed())} → ${fmt(BASE_TIME/(pickSpeed()+.35))}`,S.pick>=30||!affordable(pc))+
-    opt("logi",S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`,`${costTxt(lc)} — stocks +15 %, repos +10 %, conso nourriture/O2 −6 %`,S.logi>=10||!affordable(lc))+
+    opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — stocks +15 %, repos +10 %, conso nourriture/O2 −6 %`,S.logi>=10||!affordable(lc))+
     `<p>Réservoir / Portée O2 : touchez un Générateur d'O2 pour l'améliorer (3 couches max par module).</p>`+
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
 }
 function stockHTML(){
   const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p><img class="ri" src="${resImg(n)}" alt="">${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
-  return head("Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows+
+  return head(ui("stocks")+"Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
     `<h3>FOSSILES ${S.fossils.length}/${FOSSILS.length}</h3><p>${S.fossils.map(k=>"🦴 "+FOSSILS[k]).join(" · ")||"Aucun pour l'instant : ils sont cachés dans la terre."}</p>`+
     `<h3>JOURNAL DU VIEUX MINEUR ${S.pages}/${PAGES.length}</h3>`+
@@ -1076,13 +1110,12 @@ function skyState(){
 const mix=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`;
 function renderSky(){
   const {light,night,x}=skyState(), sec=layerEls[0];
-  sec.style.setProperty("--sky", mix([14,16,48],[79,159,214],light));
-  sec.style.setProperty("--grass", mix([28,58,40],[76,138,58],light));
+  $("#skyday").style.opacity=light; // le ciel de nuit est dessous
+  $("#ground").style.filter=`brightness(${.55+.45*light})`;
   const rows=sec.querySelectorAll(".row"), sky=rows[0], h=sky.offsetHeight, top=sky.offsetTop;
-  const a=$("#astre"), st=$("#stars");
+  const a=$("#astre");
   a.classList.toggle("moon",night);
-  a.style.left=(6+88*x)+"%"; a.style.top=(top+h*(.75-.45*Math.sin(Math.PI*x)))+"px";
-  st.style.top=top+"px"; st.style.height=h+"px"; st.style.opacity=1-light;
+  a.style.left=(6+88*x)+"%"; const sc=$("#scene"); a.style.top=(sc.offsetTop+sc.offsetHeight*(.5-.3*Math.sin(Math.PI*x)))+"px";
 }
 
 /* ============ MUSIQUE DE MINEURS (composée en direct, aucun fichier) ============ */
@@ -1170,6 +1203,7 @@ function renderMiner(k){
     el._h="miner"+k;
     const gauge=(id,label,cls)=>`<div class="gauge">${label} : <b id="${id}t"></b><div class="bar ${cls}"><i id="${id}b"></i></div></div>`;
     el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
+      `<img class="portrait" src="assets/portrait_${CREW[k][0].toLowerCase()}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p id="mdo"></p><p id="mtime"></p>`+
       gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
@@ -1311,6 +1345,11 @@ load();
 buildMine();
 resume();
 setInterval(frame,200);
+// écran de chargement : au moins 1,5 s, le temps que les images arrivent (6 s au plus)
+(()=>{ const s=$("#splash"), t0=Date.now(); let fini=false;
+  const fin=()=>{ if(fini) return; fini=true; setTimeout(()=>{ s.style.opacity=0; setTimeout(()=>s.remove(),500); },Math.max(0,1500-(Date.now()-t0))); };
+  addEventListener("load",fin); setTimeout(fin,6000); if(document.readyState==="complete") fin();
+})();
 setInterval(()=>{ if(!document.hidden) save(); },10000);
 </script>
 </body>
