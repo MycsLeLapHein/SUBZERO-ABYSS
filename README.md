@@ -20,6 +20,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - On commence avec un mineur ; le 2e arrive à la couche 3, le 3e à la couche 6.
 
+- Grille de 12 cases par rangée ; les couches pas encore atteintes sont visibles sous un brouillard.
+
 ## Idées pour plus tard
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.

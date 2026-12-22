@@ -34,7 +34,11 @@ h1{font-size:15px;letter-spacing:3px;text-align:center;color:#7fe7ff;text-shadow
 main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
-.row{display:grid;grid-template-columns:repeat(9,1fr)}
+.row{display:grid;grid-template-columns:repeat(12,1fr)}
+section{position:relative}
+section.fog .row{filter:brightness(.55) saturate(.4)}
+section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(--top,25px);z-index:4;background:radial-gradient(60% 55% at 20% 40%,#cfd8ffcc,#0000 70%),radial-gradient(55% 60% at 75% 65%,#b9c3eecc,#0000 70%),radial-gradient(45% 50% at 55% 20%,#e3e8ffaa,#0000 70%),#6d769e99;background-size:170% 100%,150% 100%,190% 100%,100% 100%;animation:mist 14s ease-in-out infinite alternate}
+@keyframes mist{to{background-position:100% 0,0 0,60% 0,0 0}}
 .cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--k);overflow:visible;min-width:0}
 .cell.dirt{background-image:radial-gradient(circle at 30% 28%,#fff5 0 8%,#fff0 26%),radial-gradient(circle at 72% 70%,#0006 0 18%,#0000 36%),radial-gradient(circle at 74% 24%,#fff2 0 14%,#0000 28%),radial-gradient(circle at 24% 76%,#0004 0 16%,#0000 32%);box-shadow:inset 0 0 0 1px #0005}
 .cell.dug{background:#140d06 radial-gradient(circle at 35% 40%,#3a270f 0 14%,#0000 16%) 0 0/50% 50%}
@@ -51,11 +55,11 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 .cell.boulder .deco{inset:6%;border-radius:45%;background:radial-gradient(circle at 35% 30%,#ddd,#8a8a8a 45%,#3d3d3d)}
 .cell.gem .deco{background:linear-gradient(160deg,#fff 0 22%,var(--g) 40% 70%,#0006);clip-path:polygon(25% 8%,75% 8%,100% 36%,50% 100%,0 36%)}
 .cell.vein .deco{inset:30%;opacity:.75}
-.cell.ground:not(.tree) .deco::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;color:#fff9}
+.cell.ground:not(.tree) .deco::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff9}
 .cell.tree .deco{inset:6% 16% 0;background:#2f7d32;clip-path:polygon(50% 0,100% 72%,60% 72%,60% 100%,40% 100%,40% 72%,0 72%)}
 .cell.heart .deco{border-radius:50%;background:radial-gradient(#fff,#a66bff 45%,#2a0066);box-shadow:0 0 12px #a66bff}
 .cell.build{background:#111027;box-shadow:inset 0 0 0 2px var(--c)}
-.cell.build .deco{inset:2px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:var(--c)}
+.cell.build .deco{inset:2px;display:flex;align-items:center;justify-content:center;font-size:7.5px;line-height:1.1;text-align:center;font-weight:700;color:var(--c)}
 .cell.wobble .deco{animation:wobble .18s infinite alternate}
 @keyframes wobble{from{transform:translateX(-2px) rotate(-7deg)}to{transform:translateX(2px) rotate(7deg)}}
 .miner.hurt{transform:rotate(-90deg)}
@@ -87,7 +91,7 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 .cell.zone{box-shadow:inset 0 0 0 2px var(--z)}
 .cell.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent)}
 .cell.corner{box-shadow:inset 0 0 0 4px #fff}
-.miner.npc{margin:0;scale:.9;translate:11px 1px}
+.miner.npc{margin:0;scale:.85;translate:8px 1px}
 .miner.npc.walk{translate:none}
 .miner.npc .b{background:var(--m)}
 .miner.npc.food .h{border-top:0;box-shadow:0 -5px 0 -1px #fff}
@@ -222,12 +226,12 @@ const PAGES=[
 const newLog = ()=>({dug:0,loot:{},chests:0,fossils:0,pages:0,falls:0,hurt:0,layers:0});
 
 /* ============ GRILLE ============
-   9 colonnes. Surface : 2 rangées. Couches 1 à 20 : 5 rangées chacune. */
-const COLS=9, DEPTH=5, ROWS=2+20*DEPTH, N=ROWS*COLS;
+   12 colonnes. Surface : 2 rangées. Couches 1 à 20 : 6 rangées chacune. */
+const COLS=12, DEPTH=6, ROWS=2+20*DEPTH, N=ROWS*COLS;
 const MAX_BUILD=5;                         // bâtiments max par couche
-const TREES=[9+0,9+1,9+8];                 // bois renouvelable en surface
-const HEART=N-5;                           // Cœur du Néant, tout en bas au centre
-const START=9+4;
+const TREES=[COLS,COLS+1,2*COLS-1];          // bois renouvelable en surface
+const HEART=N-7;                           // Cœur du Néant, tout en bas au centre
+const START=COLS+5;
 const rowOf = i=>Math.floor(i/COLS);
 const layerOf = i=>rowOf(i)<2?0:1+Math.floor((rowOf(i)-2)/DEPTH);
 const firstCell = L=>L===0?0:(2+(L-1)*DEPTH)*COLS;
@@ -272,7 +276,7 @@ function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   return {
     rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
-    v:2, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
+    v:3, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
   };
@@ -297,8 +301,9 @@ const foodMult = L=>(L===8||L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
 const tired    = L=>L===12?.5:L===17?1.5:1;
 const wear     = L=>L===6?1.1:L===15?1.35:1;
 const pickSpeed= ()=>1+.35*(S.pick-1);
-/** Temps d'une case pour UN mineur, en secondes (30 s de base au niveau 1). */
-const digTime  = i=>{ const L=layerOf(i); return 30*(L?LAYERS[L].diff:.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
+const BASE_TIME=20; // secondes par case de terre au niveau 1
+/** Temps d'une case pour UN mineur, en secondes. */
+const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff:.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
 
 /** Raison qui empêche de travailler sur une couche, ou null. */
 function blocked(L){
@@ -631,9 +636,42 @@ function save(){
   S.last = Date.now();
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; }catch(e){ return false; }
 }
+/* ---------- ancienne grille 9×5 (v2) → petites cases 12×6 (v3) ---------- */
+const V2_N=9*102;
+/** Case v2 qui occupait la place de la case v3 donnée. */
+const toOld = i=>{ const r=rowOf(i), L=layerOf(i), or=L?2+(L-1)*5+Math.floor((r-2)%6*5/6):r; return or*9+Math.floor(i%COLS*9/12); };
+/** Case v3 qui représente une case v2. */
+const toNew = o=>{
+  if(!Number.isInteger(o)||o<0||o>=V2_N) return null;
+  const r=Math.floor(o/9), nr=r<2?r:2+Math.floor((r-2)/5)*6+Math.ceil((r-2)%5*6/5);
+  return nr*COLS+Math.floor((o%9+.5)*12/9);
+};
+function migrate(d){
+  const g=Array.from({length:N},(_,i)=>d.g[toOld(i)]?1:0);
+  const move=o=>toNew(Number(o));
+  const b={};
+  Object.entries(d.b||{}).forEach(([o,v])=>{ const i=move(o); if(i!==null) b[i]=v; });
+  let secrets;
+  if(d.secrets){ // seuls les coffres et fossiles pas encore trouvés sont replacés, dans leur couche
+    secrets={};
+    Object.entries(d.secrets).forEach(([o,t])=>{
+      const i=move(o); if(i===null||!layerOf(i)) return;
+      const free=cellsOf(layerOf(i)).filter(j=>KIND[j]==="dirt"&&!g[j]&&!b[j]&&!secrets[j]);
+      if(free.length) secrets[free[Math.floor(Math.random()*free.length)]]=t;
+    });
+  }
+  const workers=(Array.isArray(d.workers)?d.workers:[]).map(w=>({...w,
+    pos:move(w&&w.pos), man:w&&w.man!=null?move(w.man):null,
+    zone:Array.isArray(w&&w.zone)?Array.from({length:N},(_,i)=>i).filter(i=>w.zone.includes(toOld(i))):[]}));
+  // les rochers sont redistribués, sans en mettre au-dessus d'un trou
+  const rocks=rocksFrom(g,b);
+  Object.keys(rocks).forEach(i=>{ if(g[+i+COLS]) delete rocks[i]; });
+  return {...d,v:3,g,b,secrets,workers,rocks,prog:{}};
+}
 /** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
 function hydrate(d){
-  if(!d || d.v!==2 || !Array.isArray(d.g) || d.g.length!==N) throw new Error("format");
+  if(d && d.v===2 && Array.isArray(d.g) && d.g.length===V2_N) d=migrate(d);
+  if(!d || d.v!==3 || !Array.isArray(d.g) || d.g.length!==N) throw new Error("format");
   const n = (v,def=0)=>Number.isFinite(v)&&v>=0?v:def;
   const cell = v=>Number.isInteger(v)&&v>=0&&v<N?v:null;
   const o = newState();
@@ -676,7 +714,11 @@ function hydrate(d){
 function load(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
-    if(raw) S = hydrate(JSON.parse(raw));
+    if(raw){
+      const d=JSON.parse(raw);
+      if(d.v===2) try{ localStorage.setItem(SAVE_KEY+"-avant-petites-cases",raw); }catch(_){}
+      S = hydrate(d);
+    }
     refreshOpen();
   }catch(e){
     try{ localStorage.setItem(SAVE_KEY+"-corrompue", localStorage.getItem(SAVE_KEY)); }catch(_){}
@@ -760,8 +802,17 @@ function render(){
   if(picking) picking.cells.forEach(i=>zones.set(i," zone sel z"+picking.k));
   else S.workers.forEach((w,k)=>w.zone.forEach(i=>{ if(!S.g[i] && !S.b[i] && !zones.has(i)) zones.set(i," zone z"+k); }));
   layerEls.forEach((sec,L)=>{
-    sec.hidden = L>open;
-    if(sec.hidden) return;
+    const fog = L>open;
+    if(fog){ // couche pas encore atteinte : terre unie sous le brouillard, rien n'est révélé
+      if(!sec.classList.contains("fog")){
+        sec.classList.add("fog");
+        sec.style.setProperty("--top",sec.firstChild.offsetHeight+"px");
+        sec.firstChild.lastChild.textContent="🌫 Dans le brouillard";
+        cellsOf(L).forEach(i=>{ const el=cellEls[i]; el.className="cell dirt"; el.style.backgroundImage=""; el.firstChild.innerHTML=""; el.firstChild._h=""; el.lastChild.hidden=true; });
+      }
+      return;
+    }
+    sec.classList.remove("fog");
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : covered(L) ? "O2 ✓" : "⚠ Sans O2";
     if(L===open && L<20 && !why) head+=" · touchez le fond ↓";
@@ -941,7 +992,7 @@ function cellHTML(i){
 function upHTML(){
   const pc=pickCost(), lc=logiCost();
   return head("Atelier")+
-    opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(30/pickSpeed())} → ${fmt(30/(pickSpeed()+.35))}`,S.pick>=30||!affordable(pc))+
+    opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(BASE_TIME/pickSpeed())} → ${fmt(BASE_TIME/(pickSpeed()+.35))}`,S.pick>=30||!affordable(pc))+
     opt("logi",S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`,`${costTxt(lc)} — stocks +15 %, repos +10 %, conso nourriture/O2 −6 %`,S.logi>=10||!affordable(lc))+
     `<p>Réservoir / Portée O2 : touchez un Générateur d'O2 pour l'améliorer (3 couches max par module).</p>`+
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
@@ -1184,6 +1235,7 @@ function act(btn){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");
   if(e.target.id==="veil") return closePanel();
+  if(e.target.closest("section.fog")) return toast("🌫 Atteignez le fond de la couche au-dessus pour dissiper le brouillard.",2500);
   if(!b || b.disabled) return;
   if(b.dataset.act) return act(b);
   if(b.dataset.pick){
