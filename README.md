@@ -11,6 +11,10 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Un mineur affamé remonte manger à la surface, tant que la réserve n'est pas vide.
 - Un bâtiment posé sur un bloc le rend non minable tant qu'il est là.
 
+- Rochers : quand la case du dessous est creusée, ils tremblent puis tombent. Un mineur touché est assommé et remonte se soigner.
+- Un coffre et un fossile cachés par couche : bonus, plans de construction gratuite, pages du journal (voir Stocks).
+- Au retour (plus d'une minute), un résumé de ce qui s'est passé depuis le dernier.
+
 ## Idées pour plus tard
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.
