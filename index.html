@@ -45,19 +45,22 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell.sky{background:var(--sky,#4f9fd6)}
 .cell.ground{background:linear-gradient(var(--sky,#4f9fd6) 0 70%,var(--grass,#4c8a3a) 70%)}
 #surface{position:relative}
-#astre{position:absolute;font-size:22px;line-height:1;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
+#astre{position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
 #stars{position:absolute;left:0;right:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff 99%,#0000),radial-gradient(1px 1px at 31% 65%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 47% 22%,#fff 99%,#0000),radial-gradient(1px 1px at 63% 55%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 78% 35%,#fff 99%,#0000),radial-gradient(1px 1px at 91% 70%,#fff 99%,#0000),radial-gradient(1px 1px at 5% 75%,#fff 99%,#0000)}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
 #sheet h3{font-size:13px;margin-top:14px;color:#7fe7ff;letter-spacing:1px}
 #sheet input[type=range]{padding:0;margin-top:10px;accent-color:#a66bff}
 #sheet .help{background:#23213f;border-radius:10px;padding:8px 10px;margin-top:8px}
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
-.cell.boulder .deco{inset:6%;border-radius:45%;background:radial-gradient(circle at 35% 30%,#ddd,#8a8a8a 45%,#3d3d3d)}
+#astre.moon{background-image:url(assets/moon.png)}
+.cell.boulder .deco{inset:0;background:url(assets/boulder_1.png) center/contain no-repeat}
+section[data-rock="2"] .cell.boulder .deco{background-image:url(assets/boulder_2.png)}
+section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3.png)}
 .cell.gem .deco{background:linear-gradient(160deg,#fff 0 22%,var(--g) 40% 70%,#0006);clip-path:polygon(25% 8%,75% 8%,100% 36%,50% 100%,0 36%)}
 .cell.vein .deco{inset:30%;opacity:.75}
 .cell.ground:not(.tree) .deco::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff9}
-.cell.tree .deco{inset:6% 16% 0;background:#2f7d32;clip-path:polygon(50% 0,100% 72%,60% 72%,60% 100%,40% 100%,40% 72%,0 72%)}
-.cell.heart .deco{border-radius:50%;background:radial-gradient(#fff,#a66bff 45%,#2a0066);box-shadow:0 0 12px #a66bff}
+.cell.tree .deco{inset:-25% -8% 4%;background:url(assets/tree.png) bottom/contain no-repeat}
+.cell.heart .deco{inset:-8%;background:url(assets/void_heart.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #a66bff)}
 .cell.build{background:#111027;box-shadow:inset 0 0 0 2px var(--c)}
 .cell.build .deco{inset:2px;display:flex;align-items:center;justify-content:center;font-size:7.5px;line-height:1.1;text-align:center;font-weight:700;color:var(--c)}
 .cell.wobble .deco{animation:wobble .18s infinite alternate}
@@ -66,7 +69,8 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .miner.hurt::after{content:"💫";position:absolute;right:-8px;top:-9px;font-size:11px;transform:rotate(90deg)}
 #sheet .page{background:#2b2418;border-left:3px solid #c9a35b;border-radius:6px;padding:8px 10px;margin-top:8px;font-style:italic}
 .cell.pinned{outline:2px solid #fff;outline-offset:-2px}
-.cell img{width:100%;height:100%;pointer-events:none}
+.cell img{width:100%;height:100%;pointer-events:none;object-fit:contain;object-position:bottom}
+.cell.build .deco.art{inset:-48% -22% 2%;z-index:1}
 .pg{position:absolute;left:3px;right:3px;bottom:2px;height:4px;background:#000c;pointer-events:none;z-index:1}
 .pg i{display:block;height:100%;background:#a6ff7a}
 .miners{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;z-index:2}
@@ -98,7 +102,7 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell.zone{box-shadow:inset 0 0 0 2px var(--z)}
 .cell.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent)}
 .cell.corner{box-shadow:inset 0 0 0 4px #fff}
-.miner.npc{margin:0;scale:.85;translate:8px 1px}
+.miner.npc{margin:0;scale:.85;translate:16px 2px}
 .miner.npc.walk{translate:none}
 .miner.npc .b{background:var(--m)}
 .miner.npc.food .h{border-top:0;box-shadow:0 -5px 0 -1px #fff}
@@ -145,12 +149,14 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
 "use strict";
 /* ============ ASSETS (Nanobanana 3) ============
    Remplacer null par un chemin d'image, ex. "assets/mineur_creuse.png". */
+const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_dig.png`, sleep:`assets/${n}_sleep.png`,
+                        eat:`assets/${n}_eat.png`, hurt:`assets/${n}_sleep.png` });
+const niveaux = n=>[1,2,3].map(l=>`assets/${n}_${l}.png`);
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
-  skin: [ { walk:"assets/nova_walk.png", dig:"assets/nova_dig.png", sleep:"assets/nova_sleep.png",
-            eat:"assets/nova_eat.png", hurt:"assets/nova_sleep.png" } ],   // images propres à un mineur (0 = Nova)
-  layer: {},                                    // textures seamless : {0:"...",1:"...", ... 20:"..."}
-  building: {},                                 // {o2:"...",food:"...",ref:"...",power:"..."}
+  skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris") ],   // dans l'ordre de CREW
+  layer: { 1:"assets/layer_01.jpg", 2:"assets/layer_02.jpg", 3:"assets/layer_03.jpg", 4:"assets/layer_04.jpg" },  // tuiles sans raccord
+  building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
   npc: {}                                       // personnages des bâtiments : {o2:"...",food:"...",ref:"...",power:"..."}
 };
 
@@ -765,6 +771,7 @@ function buildMine(){
       sec.lastChild.appendChild(b); cellEls[i]=b;
     });
     if(!L){ sec.id="surface"; sec.insertAdjacentHTML("beforeend",'<div id="stars"></div><div id="astre"></div>'); }
+    sec.dataset.rock = L>=15?3 : L>=8?2 : 1;
     mine.appendChild(sec); layerEls[L]=sec;
   });
   minerEls = CREW.map(([,c])=>{
@@ -817,7 +824,7 @@ function render(){
         sec.classList.add("fog");
         sec.style.setProperty("--top",sec.firstChild.offsetHeight+"px");
         sec.firstChild.lastChild.textContent="🌫 Dans le brouillard";
-        cellsOf(L).forEach(i=>{ const el=cellEls[i]; el.className="cell dirt"; el.style.backgroundImage=""; el.firstChild.innerHTML=""; el.firstChild._h=""; el.lastChild.hidden=true; });
+        cellsOf(L).forEach(i=>{ const el=cellEls[i]; el.className="cell dirt foggy"; el.style.backgroundImage=""; el.firstChild.innerHTML=""; el.firstChild._h=""; el.lastChild.hidden=true; });
       }
       return;
     }
@@ -831,13 +838,18 @@ function render(){
       const cls=cellClass(i)+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
-        const tex=ASSETS.layer[L]; el.style.backgroundImage = tex && !S.g[i] ? `url("${tex}")` : "";
+        const tex=ASSETS.layer[L], st=el.style;
+        // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
+        st.backgroundImage = tex && !B ? (S.g[i]?"linear-gradient(#000b,#000b),":"")+`url("${tex}")` : "";
+        st.backgroundSize = tex && !B ? "800%" : "";
+        st.backgroundPosition = tex && !B ? `${i%COLS%8/7*100}% ${rowOf(i)%8/7*100}%` : "";
       }
       if(B){
         el.style.setProperty("--c",B.color);
-        const img=ASSETS.building[S.b[i].t];
+        const img=ASSETS.building[S.b[i].t]?.[S.b[i].l-1];
+        el.firstChild.classList.toggle("art",!!img);
         setHTML(el.firstChild, img?`<img src="${img}" alt="${B.name}">`:`${B.icon}<br>${S.b[i].l}`);
-      } else setHTML(el.firstChild,"");
+      } else { el.firstChild.classList.remove("art"); setHTML(el.firstChild,""); }
       const p=S.prog[i]||0, bar=el.lastChild;
       bar.hidden = !!B || p<=0; bar.firstChild.style.width=(p*100)+"%";
     });
@@ -1058,7 +1070,7 @@ function renderSky(){
   sec.style.setProperty("--grass", mix([28,58,40],[76,138,58],light));
   const rows=sec.querySelectorAll(".row"), sky=rows[0], h=sky.offsetHeight, top=sky.offsetTop;
   const a=$("#astre"), st=$("#stars");
-  const icon=night?"🌙":"☀️"; if(a.textContent!==icon) a.textContent=icon;
+  a.classList.toggle("moon",night);
   a.style.left=(6+88*x)+"%"; a.style.top=(top+h*(.75-.45*Math.sin(Math.PI*x)))+"px";
   st.style.top=top+"px"; st.style.height=h+"px"; st.style.opacity=1-light;
 }
