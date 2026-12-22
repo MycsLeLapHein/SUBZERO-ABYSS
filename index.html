@@ -106,12 +106,13 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.skin.sleep::after,.miner.skin.hurt::after{transform:none;top:6px;right:2px}
 .miner.skin.eat::after{content:none}
 .miner.skin.left{scale:-1 1}
-.miner.skin.dig{animation:chop .5s infinite alternate}
+/* coup de pioche : bande de 4 images (levée, mi-course, impact, éclats), un coup par seconde */
+.miners .miner.skin.dig:not(.npc){width:51px;margin:0 -19px;background-size:400% 100%;animation:strike 1s step-end infinite}
+@keyframes strike{0%{background-position:0 100%}35%{background-position:33.333% 100%}50%{background-position:66.667% 100%}70%,100%{background-position:100% 100%}}
 .miners .miner.npc.skin{width:44px;height:37px;scale:1;margin:0 -15px;translate:15px 2px}
 .miners .miner.npc.skin.left{scale:-1 1}
 .miners .miner.npc.skin.walk{translate:none}
 .miner.npc.skin.dig{animation:none}
-@keyframes chop{from{rotate:-4deg}to{rotate:7deg}}
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
 .cell.z0{--z:#ff5d73}.cell.z1{--z:#ffb627}.cell.z2{--z:#47d1ff}
@@ -196,7 +197,7 @@ body.wide #toast{zoom:var(--ui)}
 "use strict";
 /* ============ ASSETS (Nanobanana 3) ============
    Remplacer null par un chemin d'image, ex. "assets/mineur_creuse.png". */
-const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_dig.png`, sleep:`assets/${n}_sleep.png`,
+const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_strike.png`, sleep:`assets/${n}_sleep.png`,
                         eat:`assets/${n}_eat.png`, hurt:`assets/${n}_sleep.png` });
 const niveaux = n=>[1,2,3].map(l=>`assets/${n}_${l}.png`);
 const pnjImg = t=>({ walk:`assets/npc_${t}_walk.png`, work:`assets/npc_${t}_work.png`,
@@ -1057,7 +1058,8 @@ function render(){
     const skin = ASSETS.skin[k], img = (skin && (skin[w.state]||skin.walk)) || ASSETS.miner[w.state];
     // l'image regarde à droite : on la retourne quand le mineur part vers la gauche
     const col=w.pos%COLS; if(m._col!==undefined && col!==m._col) m._left=col<m._col; m._col=col;
-    const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls) m.className=cls;
+    const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
+      m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; } // calé sur l'horloge, comme le bruit
     m.style.backgroundImage = img?`url("${img}")`:"";
     const card=$("#crew").children[k];
     const label="● "+w.name; if(card.children[0].textContent!==label) card.children[0].textContent=label;
@@ -1343,8 +1345,9 @@ function ambientSfx(){
   if(wasNight!==null && night!==wasNight) sfx(night?"crepuscule":"aube");
   wasNight=night;
   const diggers=S.workers.filter(w=>w.state==="dig" && w.goal!==null);
-  if(!diggers.length || Date.now()-lastDig<950) return;
-  lastDig=Date.now();
+  const beat=Math.floor((Date.now()-500)/1000); // le son tombe sur l'image de l'impact
+  if(!diggers.length || beat===lastDig) return;
+  lastDig=beat;
   const i=diggers[Math.floor(Math.random()*diggers.length)].goal, k=kindOf(i);
   sfx(k==="gem"||k==="boulder"||(k==="dirt"&&layerOf(i)>2)?"pioche_pierre":"pioche_terre");
 }
