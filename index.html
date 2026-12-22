@@ -107,18 +107,24 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.skin.sleep::after,.miner.skin.hurt::after{transform:none;top:6px;right:2px}
 .miner.skin.eat::after{content:none}
 .miner.skin.left{scale:-1 1}
-.miner.skin.dig{animation:chop .5s infinite alternate}
+/* coup de pioche : bande de 4 images (levée, mi-course, impact, éclats), un coup par seconde */
+.miners .miner.skin.dig:not(.npc){width:51px;margin:0 -19px;background-size:400% 100%;animation:strike 1s step-end infinite}
+@keyframes strike{0%{background-position:0 100%}35%{background-position:33.333% 100%}50%{background-position:66.667% 100%}70%,100%{background-position:100% 100%}}
 .miners .miner.npc.skin{width:44px;height:37px;scale:1;margin:0 -15px;translate:15px 2px}
 .miners .miner.npc.skin.left{scale:-1 1}
 .miners .miner.npc.skin.walk{translate:none}
 .miner.npc.skin.dig{animation:none}
-@keyframes chop{from{rotate:-4deg}to{rotate:7deg}}
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
 .cell.z0{--z:#ff5d73}.cell.z1{--z:#ffb627}.cell.z2{--z:#47d1ff}.cell.z3{--z:#9dff6a}.cell.z4{--z:#d98bff}
 .cell.zone{box-shadow:inset 0 0 0 2px var(--z)}
 .cell.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent)}
 .cell.corner{box-shadow:inset 0 0 0 4px #fff}
+/* voile des cases creusées, gardé quand la case (un filon) est aussi dans une zone */
+.cell.dug{box-shadow:inset 0 0 0 99px #000b}
+.cell.dug.zone{box-shadow:inset 0 0 0 2px var(--z),inset 0 0 0 99px #000b}
+.cell.dug.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent),inset 0 0 0 99px #000b}
+.cell.dug.corner{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 99px #000b}
 .miner.npc{margin:0;scale:.85;translate:16px 2px}
 .miner.npc.walk{translate:none}
 .miner.npc .b{background:var(--m)}
@@ -126,9 +132,11 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.npc[data-c]::after{content:attr(data-c);position:absolute;right:-8px;top:4px;font-size:10px}
 #picker{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:2px solid var(--z,#a66bff);text-align:center}
 #picker p{font-size:12px;margin-bottom:6px}
-#picker div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#picker div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#picker button{padding:8px 2px}
+body.wide #picker div{grid-template-columns:repeat(2,1fr)}
 #picker[hidden],nav[hidden]{display:none}
-nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
+nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
 nav button{white-space:nowrap;padding:8px 2px}
 #veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #veil.show{display:flex}
@@ -143,7 +151,14 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
 #toast{position:fixed;left:50%;top:40%;transform:translateX(-50%);width:min(90%,420px);background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9;display:none}
 .ri{vertical-align:-4px}
 .ni{width:26px;height:26px;vertical-align:-8px;margin-right:4px}
-nav button{font-size:12px}
+nav button{font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px}
+nav .ni{margin:0;line-height:26px;font-size:21px}
+.museum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+.piece{background:#23213f;border:1px solid #c9a35b;border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;font-size:11px}
+.piece i{font-style:normal;font-size:26px;line-height:32px}
+.piece small{opacity:.7;font-size:10px;line-height:1.25}
+.piece.empty{border:1px dashed #4a4680;opacity:.6}
+#sheet p.todo{opacity:.55}
 .card{position:relative;padding-left:34px}
 .card::before{content:"";position:absolute;left:2px;top:50%;translate:0 -50%;width:31px;height:31px;background:var(--face) center/contain no-repeat}
 .card[data-crew="0"]{--face:url(assets/portrait_nova.png)}
@@ -170,6 +185,7 @@ body.wide .card::before{width:40px;height:40px}
 body.wide main{grid-area:1/2/span 2;min-height:0;border-inline:1px solid #322e5c}
 body.wide nav,body.wide #picker{grid-area:2/1;border-left:1px solid #322e5c}
 body.wide nav{grid-template-columns:repeat(2,1fr)}
+body.wide nav button:last-child{grid-column:1/-1}
 body.wide #sheet{zoom:var(--ui);max-height:calc(78dvh / var(--ui))}
 body.wide #toast{zoom:var(--ui)}
 </style>
@@ -187,9 +203,10 @@ body.wide #toast{zoom:var(--ui)}
     <button data-nav="front"><img class="ni" src="assets/ui_front.png" alt="">Front</button>
     <button data-nav="up"><img class="ni" src="assets/ui_atelier.png" alt="">Atelier</button>
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
+    <button data-nav="museum"><span class="ni">🏛</span>Musée</button>
     <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
   </nav>
-  <div id="picker" hidden><p></p><div><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
+  <div id="picker" hidden><p></p><div><button data-pick="rect">▭ Rectangle</button><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -200,7 +217,7 @@ body.wide #toast{zoom:var(--ui)}
 "use strict";
 /* ============ ASSETS (Nanobanana 3) ============
    Remplacer null par un chemin d'image, ex. "assets/mineur_creuse.png". */
-const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_dig.png`, sleep:`assets/${n}_sleep.png`,
+const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_strike.png`, sleep:`assets/${n}_sleep.png`,
                         eat:`assets/${n}_eat.png`, hurt:`assets/${n}_sleep.png` });
 const niveaux = n=>[1,2,3].map(l=>`assets/${n}_${l}.png`);
 const pnjImg = t=>({ walk:`assets/npc_${t}_walk.png`, work:`assets/npc_${t}_work.png`,
@@ -305,6 +322,15 @@ const PAGES=[
  "Jour 190. Sous la lave, un silence. Quelque chose bat, lentement, tout au fond. Au centre.",
  "Dernière page. Je laisse mes coffres sur le chemin. Si tu lis ceci, tu creuses mieux que moi. Va jusqu'au Cœur."
 ];
+const MUSEUM=[ // [icône, une ligne sur la pièce], dans l'ordre de FOSSILS
+ ["🐚","La mer passait ici."],["🪲","Un arpenteur des fonds, bien avant nous."],["🦷","Encore tranchante."],["🌿","Une forêt entière dans une feuille."],
+ ["✴️","Ses piquants ont traversé les âges."],["🟠","Il n'a pas bougé depuis."],["🦴","La bête devait dépasser le camp."],["🐾","Quelqu'un marchait sur cette boue."],
+ ["🥚","Personne n'ose le secouer."],["🐌","Une spirale parfaite."],["💀","Aucun livre du camp ne le nomme."],["🪶","Légère, et pourtant trouvée tout en bas."]
+];
+const BONUSES=[ // fossiles exposés nécessaires, récompense
+ [3,"Réserve de nourriture +50"],[6,"Creusage 5 % plus rapide"],[9,"Oxygène consommé −10 %"],[12,"Minerai des filons +25 %"]
+];
+const hasBonus = n=>S.fossils.length>=n;
 const newLog = ()=>({dug:0,loot:{},chests:0,fossils:0,pages:0,falls:0,hurt:0,layers:0});
 
 /* ============ GRILLE ============
@@ -380,21 +406,21 @@ const maxOpen = ()=>openCache;
 const buildings = type=>Object.entries(S.b).filter(([,b])=>b.t===type).map(([i,b])=>({i:+i,L:layerOf(+i),l:b.l}));
 const buildCount = L=>Object.keys(S.b).filter(i=>layerOf(+i)===L).length;
 const sumLevels = type=>buildings(type).reduce((a,b)=>a+b.l,0);
-const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.15*S.logi));
+const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.15*S.logi))+(hasBonus(3)?50:0);
 const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.15*S.logi));
 const covered  = L=>L===0 || buildings("o2").some(g=>L>=g.L && L<g.L+g.l);
 const o2Mult   = L=>(L===9?2:L===13?1.5:L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
 const foodMult = L=>(L===8||L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
 const tired    = L=>L===12?.5:L===17?1.5:1;
 const wear     = L=>L===6?1.1:L===15?1.35:1;
-const pickSpeed= ()=>1+.35*(S.pick-1);
+const pickSpeed= ()=>(1+.35*(S.pick-1))*(hasBonus(6)?1.05:1);
 const BASE_TIME=20; // secondes par case de terre au niveau 1
 /** Temps d'une case pour UN mineur, en secondes. */
 const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff:.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
 const digBoost = (w,i)=>tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1;
-const airUse = w=>tradeOf(w)===2 ? .6 : 1;
+const airUse = w=>(tradeOf(w)===2 ? .6 : 1)*(hasBonus(9)?.9:1);
 
 /** Niveau de pioche exigé par une couche : 5 à la couche 11, puis 2 de plus par couche. */
 const pickNeeded = L=>L>=11 ? 5+(L-11)*2 : 0;
@@ -509,7 +535,9 @@ function discover(i){
     const bonus=2+Math.ceil(L/2); S.alliage+=bonus; S.log.fossils++; sfx("fossile",.3);
     if(!left.length) return `🦴 Encore un fossile : +${bonus} Alliages`;
     const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k);
-    return `🦴 Fossile : <b>${FOSSILS[k]}</b> (${S.fossils.length}/${FOSSILS.length})<br><small>+${bonus} Alliages</small>`;
+    const gain=BONUSES.find(b=>b[0]===S.fossils.length);
+    return `🦴 Fossile : <b>${FOSSILS[k]}</b> (${S.fossils.length}/${FOSSILS.length})<br><small>+${bonus} Alliages · exposé au Musée</small>`+
+      (gain?`<br>🏛 Nouveau bonus : ${gain[1]}`:"");
   }
   S.log.chests++; sfx("coffre",.3);
   const got=[];
@@ -526,7 +554,7 @@ function discover(i){
 function complete(i,w){
   const L=layerOf(i), k=kindOf(i), first=!S.g[i], before=maxOpen();
   const name=resOf(i), base=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
-  const qty=w && ((k==="gem" && tradeOf(w)===0) || (k==="tree" && tradeOf(w)===3)) ? Math.ceil(base*1.5) : base;
+  const qty=k==="gem" ? Math.ceil(base*(w && tradeOf(w)===0?1.5:1)*(hasBonus(12)?1.25:1)) : k==="tree" && w && tradeOf(w)===3 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
   if(k==="gem"){
@@ -982,7 +1010,7 @@ const ICONS = {"💤":"dort","🍲":"mange","⚠":"epuise","🔒":"lock"};
 const icons = t=>t.replace("⚠ Sans O2",ui("o2")+"Sans O2").replace(/(💤|🍲|⚠|🔒) ?/g,(m,e)=>ui(ICONS[e]));
 
 let cellEls = [], layerEls = [], minerEls = [], npcEls = {};
-let picking = null; // choix d'une zone : {k, cells:Set, corner}
+let picking = null; // choix d'une zone : {k, cells:Set, rect, corner}
 function buildMine(){
   const mine=$("#mine"); mine.innerHTML=""; cellEls=[]; layerEls=[]; npcEls={};
   LAYERS.forEach((l,L)=>{
@@ -1082,7 +1110,8 @@ function render(){
         el.className=cls;
         const tex=ASSETS.layer[L], st=el.style;
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
-        st.backgroundImage = tex && !B ? (S.g[i]?"linear-gradient(#000b,#000b),":"")+`url("${tex}")` : "";
+        // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
+        st.backgroundImage = tex && !B ? `url("${tex}")` : "";
         st.backgroundSize = tex && !B ? "800%" : "";
         st.backgroundPosition = tex && !B ? `${i%COLS%8/7*100}% ${rowOf(i)%8/7*100}%` : "";
       }
@@ -1115,7 +1144,8 @@ function render(){
     const skin = ASSETS.skin[k], img = (skin && (skin[w.state]||skin.walk)) || ASSETS.miner[w.state];
     // l'image regarde à droite : on la retourne quand le mineur part vers la gauche
     const col=w.pos%COLS; if(m._col!==undefined && col!==m._col) m._left=col<m._col; m._col=col;
-    const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls) m.className=cls;
+    const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
+      m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; } // calé sur l'horloge, comme le bruit
     m.style.backgroundImage = img?`url("${img}")`:"";
     m.style.filter=TINT[k];
     const card=$("#crew").children[k];
@@ -1179,22 +1209,24 @@ function renderNPCs(){
 const selectable = i=>layerOf(i)>0 && toMine(i) && !blocked(layerOf(i));
 function startPicking(k){
   closePanel();
-  picking={k,cells:new Set(S.workers[k].zone.filter(selectable)),corner:null};
+  picking={k,cells:new Set(S.workers[k].zone.filter(selectable)),rect:false,corner:null};
   const L=Math.max(1,layerOf(S.workers[k].pos));
   layerEls[L].scrollIntoView({behavior:"smooth",block:"start"});
   render();
 }
-/** Premier toucher : un coin (ou retire une case choisie). Second toucher : le coin opposé. */
+/** Un toucher ne choisit (ou ne retire) que la case touchée. Le mode Rectangle, lui, prend deux coins opposés. */
 function pickCell(i){
-  const c=picking.corner;
-  if(c===null){
+  const c=picking.corner, no=()=>toast("Choisissez de la terre ou un filon, dans une couche accessible.",2500);
+  if(!picking.rect){
     if(picking.cells.has(i)) picking.cells.delete(i);
-    else if(selectable(i)){ picking.corner=i; picking.cells.add(i); }
-    else toast("Choisissez de la terre ou un filon, dans une couche accessible.",2500);
+    else if(selectable(i)) picking.cells.add(i);
+    else no();
+  } else if(c===null){
+    if(selectable(i)) picking.corner=i; else no();
   } else {
     const [r1,r2]=[rowOf(c),rowOf(i)].sort((a,b)=>a-b), [c1,c2]=[c%COLS,i%COLS].sort((a,b)=>a-b);
     for(let r=r1;r<=r2;r++) for(let x=c1;x<=c2;x++) if(selectable(r*COLS+x)) picking.cells.add(r*COLS+x);
-    picking.corner=null;
+    picking.corner=null; picking.rect=false; // un seul rectangle à la fois, pour éviter les surprises
   }
   render();
 }
@@ -1207,8 +1239,9 @@ function renderPicker(){
   if(!picking) return;
   bar.style.setProperty("--z",CREW[picking.k][1]);
   const t=`<b>Zone de ${esc(S.workers[picking.k].name)}</b> · ${picking.cells.size} case(s)<br>`+
-    (picking.corner===null?"Touchez un premier coin (ou une case choisie pour la retirer).":"Touchez le coin opposé (ou la même case).");
+    (!picking.rect?"Touchez chaque case voulue (retouchez pour la retirer).":picking.corner===null?"Rectangle : touchez un premier coin.":"Rectangle : touchez le coin opposé.");
   setHTML(bar.firstElementChild,t);
+  bar.querySelector('[data-pick="rect"]').classList.toggle("on",picking.rect);
 }
 
 /* ---------- panneaux ---------- */
@@ -1286,7 +1319,7 @@ function stockHTML(){
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
   return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><div class="reslist">${rows}</div>`+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
-    `<h3>FOSSILES ${S.fossils.length}/${FOSSILS.length}</h3><p>${S.fossils.map(k=>"🦴 "+FOSSILS[k]).join(" · ")||"Aucun pour l'instant : ils sont cachés dans la terre."}</p>`+
+    `<button class="opt" data-nav="museum">🏛 Musée<small>${S.fossils.length}/${FOSSILS.length} fossiles exposés</small></button>`+
     `<h3>JOURNAL DU VIEUX MINEUR ${S.pages}/${PAGES.length}</h3>`+
     (PAGES.slice(0,S.pages).map(t=>`<div class="page">${t}</div>`).join("")||"<p>Ses pages sont dans les coffres enfouis.</p>");
 }
@@ -1306,6 +1339,15 @@ function backHTML({away,gain,log}){
     `<p>💤 Absence de ${fmt(away)}. La mine était à l'arrêt, l'équipe s'est reposée (+${gain} % d'endurance).</p>`+
     `<h3>AVANT VOTRE DÉPART</h3>`+lines.map(t=>`<p>${t}</p>`).join("")+
     `<button class="opt" data-act="close">Reprendre la mine</button>`;
+}
+function museumHTML(){
+  const cases=FOSSILS.map((name,k)=>{
+    const got=S.fossils.includes(k), [icon,text]=MUSEUM[k];
+    return `<div class="piece${got?"":" empty"}"><i>${got?icon:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:"Caché dans la terre"}</small></div>`;
+  }).join("");
+  return head("🏛 Musée")+`<p><b>${S.fossils.length}/${FOSSILS.length}</b> fossiles exposés. Il y en a un caché dans chaque couche.</p>`+
+    `<div class="museum">${cases}</div><h3>BONUS DU MUSÉE</h3>`+
+    BONUSES.map(([n,t])=>`<p class="${hasBonus(n)?"got":"todo"}">${hasBonus(n)?"✅":"🔒"} ${n} fossiles : ${t}</p>`).join("");
 }
 /* ============ OPTIONS ============ */
 const OPT_KEY="subzero-abyss-options";
@@ -1413,8 +1455,9 @@ function ambientSfx(){
   if(wasNight!==null && night!==wasNight) sfx(night?"crepuscule":"aube");
   wasNight=night;
   const diggers=S.workers.filter(w=>w.state==="dig" && w.goal!==null);
-  if(!diggers.length || Date.now()-lastDig<950) return;
-  lastDig=Date.now();
+  const beat=Math.floor((Date.now()-500)/1000); // le son tombe sur l'image de l'impact
+  if(!diggers.length || beat===lastDig) return;
+  lastDig=beat;
   const i=diggers[Math.floor(Math.random()*diggers.length)].goal, k=kindOf(i);
   sfx(k==="gem"||k==="boulder"||(k==="dirt"&&layerOf(i)>2)?"pioche_pierre":"pioche_terre");
 }
@@ -1503,7 +1546,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -1587,6 +1630,7 @@ document.addEventListener("click",e=>{
   sfx("bouton");
   if(b.dataset.act) return act(b);
   if(b.dataset.pick){
+    if(b.dataset.pick==="rect"){ picking.rect=!picking.rect; picking.corner=null; return render(); }
     if(b.dataset.pick==="clear"){ picking.cells.clear(); picking.corner=null; return render(); }
     return endPicking(b.dataset.pick==="ok");
   }
