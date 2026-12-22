@@ -31,7 +31,7 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 .bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0}
 .bar.o i{background:#7fe7ff}.bar.e i{background:#ffd166}
-main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
 .row{display:grid;grid-template-columns:repeat(12,1fr)}
@@ -152,6 +152,18 @@ nav button{font-size:12px}
 #victory{justify-content:center}
 #victory .art{width:min(100%,520px);max-height:65dvh;object-fit:contain;border-radius:16px}
 #victory h2{font-size:28px;color:#7fe7ff;text-shadow:0 0 10px #a66bff}
+/* grand écran (PC) : panneau à gauche, mine à droite, le tout agrandi (--ui, calculé par fitScreen) */
+body.wide #app{display:grid;grid-template-columns:300px 560px;grid-template-rows:minmax(0,1fr) auto;justify-content:center;max-width:none;zoom:var(--ui)}
+body.wide header{grid-area:1/1;overflow-y:auto;border:0;border-left:1px solid #322e5c}
+body.wide h1 img{height:52px}
+body.wide #crew{grid-template-columns:1fr;margin-top:8px}
+body.wide .card{font-size:12px;min-height:54px;padding-left:46px}
+body.wide .card::before{width:40px;height:40px}
+body.wide main{grid-area:1/2/span 2;min-height:0;border-inline:1px solid #322e5c}
+body.wide nav,body.wide #picker{grid-area:2/1;border-left:1px solid #322e5c}
+body.wide nav{grid-template-columns:repeat(2,1fr)}
+body.wide #sheet{zoom:var(--ui);max-height:calc(78dvh / var(--ui))}
+body.wide #toast{zoom:var(--ui)}
 </style>
 </head>
 <body>
@@ -1384,6 +1396,18 @@ document.addEventListener("input",e=>{
   save(); render();
 });
 document.addEventListener("keydown",e=>{ if(e.target.id==="mname" && e.key==="Enter") e.target.blur(); });
+
+/* ============ GRAND ÉCRAN ============ */
+const wideScreen=matchMedia("(min-width:900px) and (min-height:560px)");
+/** Sur PC, agrandit l'interface selon la fenêtre ; le téléphone garde sa mise en page. */
+function fitScreen(){
+  const wide=wideScreen.matches, ui=wide?clamp(Math.min(innerWidth/880,innerHeight/720),1,2):1;
+  document.body.classList.toggle("wide",wide);
+  document.documentElement.style.setProperty("--ui",ui);
+  $("#app").style.height=wide?innerHeight/ui+"px":"";
+}
+addEventListener("resize",fitScreen);
+fitScreen();
 
 /* ============ BOUCLE ============ */
 let prev = Date.now();
