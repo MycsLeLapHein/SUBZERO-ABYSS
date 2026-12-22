@@ -8,3 +8,9 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Images Nanobanana 3 : renseignez les chemins dans l'objet `ASSETS` en haut du script.
 - Installable depuis le navigateur (manifest.json + service-worker.js), jouable hors-ligne.
 - Options : installation, musique de mineurs (générée en direct), cycle jour/nuit (12 min / 8 min).
+- Un mineur affamé remonte manger à la surface, tant que la réserve n'est pas vide.
+- Un bâtiment posé sur un bloc le rend non minable tant qu'il est là.
+
+## Idées pour plus tard
+
+- Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.

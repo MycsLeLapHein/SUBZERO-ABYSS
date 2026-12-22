@@ -74,6 +74,7 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 .miner.walk{animation:walk .35s infinite alternate}
 .miner.sleep{transform:rotate(-90deg)}
 .miner.sleep::after{content:"z";position:absolute;right:-5px;top:-9px;font:700 11px sans-serif;transform:rotate(90deg);color:#fff}
+.miner.eat::after{content:"🍲";position:absolute;right:-9px;top:-6px;font-size:10px}
 .miner.img .h,.miner.img .b,.miner.img .p{display:none}
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
@@ -173,6 +174,7 @@ const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"]];
 const ENERGY_LAYERS = {7:.5, 16:1.5, 20:1};
 const SAVE_KEY = "subzero-abyss-v2";
 const SLEEP_FULL = 1800; // secondes d'absence pour 100 % de repos
+const HUNGRY = 25;       // satiété (%) sous laquelle un mineur remonte manger
 
 /* ============ GRILLE ============
    9 colonnes. Surface : 2 rangées. Couches 1 à 20 : 5 rangées chacune. */
@@ -212,7 +214,7 @@ function newState(){
   return {
     v:2, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g:Array.from({length:N},(_,i)=>i<2*COLS?1:0), prog:{}, b:{},
-    workers: CREW.map(([name],k)=>({name,e:100,o:100,man:null,pos:START-1+k,goal:null,step:0,state:"idle"}))
+    workers: CREW.map(([name],k)=>({name,e:100,o:100,h:100-k*12,eating:false,man:null,pos:START-1+k,goal:null,step:0,state:"idle"}))
   };
 }
 let S = newState();
@@ -249,7 +251,9 @@ function blocked(L){
   return null;
 }
 /** Une case est travaillable : à creuser, ou filon à exploiter. */
-const workable = i=>(!S.g[i] || isVein(i)) && !blocked(layerOf(i));
+const workable = i=>!S.b[i] && (!S.g[i] || isVein(i)) && !blocked(layerOf(i));
+/** Un bâtiment se pose sur une galerie, un filon ou un bloc qui touche un tunnel. Le bloc n'est alors plus minable. */
+const canBuild = i=>!S.b[i] && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
 
 /* Plus courts chemins depuis un mineur : 1 par case creusée, 12 par case à creuser. */
 function paths(from){
@@ -259,8 +263,9 @@ function paths(from){
   for(let d=0; d<buckets.length; d++) for(const i of buckets[d]||[]){
     if(dist[i]!==d) continue;
     for(const j of NB[i]){
-      if(!S.g[j] && !open[layerOf(j)]) continue;
-      const nd=d+(S.g[j]?1:12);
+      const free=S.g[j]||S.b[j];
+      if(!free && !open[layerOf(j)]) continue;
+      const nd=d+(free?1:12);
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; (buckets[nd]||(buckets[nd]=[])).push(j); }
     }
   }
@@ -275,7 +280,7 @@ function autoTarget(w){
   const {dist}=paths(w.pos), taken=new Set(S.workers.filter(o=>o!==w).map(o=>o.goal));
   let list=[];
   for(let i=2*COLS;i<N;i++)
-    if(!S.g[i] && dist[i]<Infinity && !blocked(layerOf(i)) && touchesTunnel(i)) list.push(i);
+    if(!S.g[i] && !S.b[i] && dist[i]<Infinity && !blocked(layerOf(i)) && touchesTunnel(i)) list.push(i);
   w.desperate=false;
   if(w.o<25){ // à court d'O2 : d'abord les couches couvertes
     const safe=list.filter(i=>covered(layerOf(i)));
@@ -302,7 +307,7 @@ function retarget(w){
     // ordre manuel : creuser un tunnel jusqu'à la case désignée
     const {dist,prev}=paths(w.pos);
     if(dist[w.man]<Infinity){
-      const r=route(prev,w.man), k=r.findIndex(i=>!S.g[i]);
+      const r=route(prev,w.man), k=r.findIndex(i=>!S.g[i] && !S.b[i]);
       w.goal = k<0 ? w.man : r[k];
       return k<0 ? r : r.slice(0,k+1);
     }
@@ -407,12 +412,17 @@ function tick(dt){
       w.state="idle";
     }
     if(w.e<=0){ w.state="sleep"; w.pos=START; w.goal=null; return; }
+
+    // faim : remonter manger au camp, tant qu'il reste de la nourriture en réserve
+    if(w.h<=HUNGRY && S.food>=10) w.eating=true;
+    if(w.eating && (w.h>=100 || S.food<=0)) w.eating=false;
+    if(w.eating){ eat(w,dt); return; }
     const path=retarget(w);
     if(!path){ w.state="idle"; w.e=clamp(w.e+dt); return; }
 
     const L = layerOf(w.pos);
-    const exhausted = starving || (w.o<=0 && L>0);
-    S.food = clamp(S.food - .2*foodMult(L)*dt, 0, foodCap());
+    const exhausted = w.h<=0 || (w.o<=0 && L>0);
+    w.h = clamp(w.h - .35*foodMult(L)*dt);
     w.e = clamp(w.e - .4*tired(L)*(exhausted?5:1)*dt);
 
     // marche dans les tunnels (4 cases/s), puis creuse depuis la case voisine
@@ -430,6 +440,22 @@ function tick(dt){
     S.prog[i]=(S.prog[i]||0)+dt*(exhausted?.25:1)/digTime(i);
     if(S.prog[i]>=1){ complete(i); w.goal=null; }
   });
+}
+
+/** Remonte par les tunnels jusqu'à la surface, puis mange (0,55 ration par point de satiété). */
+function eat(w,dt){
+  w.goal=null;
+  const spot=START-1+S.workers.indexOf(w), weak=w.h<=0;
+  if(layerOf(w.pos)>0){
+    const {prev}=paths(w.pos), path=route(prev,spot);
+    w.state="walk"; w.step+=dt*4*(weak?.35:1);
+    const k=Math.min(Math.floor(w.step), path.length-1);
+    if(k>0){ w.pos=path[k]; w.step-=k; }
+    return;
+  }
+  w.pos=spot; w.step=0; w.state="eat";
+  const bite=Math.min(10*dt, 100-w.h, S.food/.55);
+  w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-.55*bite);
 }
 
 /* ============ SOMMEIL HORS-LIGNE (0 farm, repos via Date.now) ============ */
@@ -465,12 +491,12 @@ function hydrate(d){
   for(let i=0;i<N;i++){
     if(d.prog && n(d.prog[i])) o.prog[i]=Math.min(1,d.prog[i]);
     const b=d.b && d.b[i];
-    if(b && o.g[i] && Object.prototype.hasOwnProperty.call(BUILD,b.t)) o.b[i]={t:b.t,l:clamp(Math.floor(n(b.l,1)),1,3)};
+    if(b && KIND[i]!=="tree" && i!==HEART && Object.prototype.hasOwnProperty.call(BUILD,b.t)) o.b[i]={t:b.t,l:clamp(Math.floor(n(b.l,1)),1,3)};
   }
   o.workers.forEach((w,k)=>{
     const x=(d.workers||[])[k]||{};
     if(typeof x.name==="string" && x.name.trim()) w.name=x.name.trim().slice(0,12);
-    w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100));
+    w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100)); w.h=clamp(n(x.h,100)); w.eating=!!x.eating;
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
     w.state = x.state==="sleep"?"sleep":"idle";
   });
@@ -535,9 +561,11 @@ function cellClass(i){
 
 function stateTxt(w){
   if(w.state==="sleep") return "💤 Dort";
+  if(w.state==="eat") return "🍲 Mange";
+  if(w.eating) return "🍲 Monte manger";
   if(w.goal===null) return "En attente";
   const L=layerOf(w.goal);
-  if(S.food<=0 || (w.o<=0&&layerOf(w.pos)>0)) return "⚠ Épuisé · c."+L;
+  if(w.h<=0 || (w.o<=0&&layerOf(w.pos)>0)) return "⚠ Épuisé · c."+L;
   if(w.state==="walk") return "Marche → c."+L;
   if(w.state==="dig") return (S.g[w.goal]?"Exploite":"Creuse")+" · c."+L+(w.man!==null?" 📌":"");
   return "En attente";
@@ -618,7 +646,7 @@ function cellHTML(i){
       const c=scale(B.cost[b.l]);
       h+=opt("upgrade", b.t==="o2"?`Réservoir / Portée O2 → Niv.${b.l+1}`:`Améliorer → Niv.${b.l+1}`, costTxt(c)+" — "+B.desc(b.l+1), !affordable(c));
     } else h+=`<p>Niveau maximum (3).</p>`;
-    return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","Libère la case, sans remboursement");
+    return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","La case redevient comme avant, sans remboursement");
   }
   const vein=isVein(i), work=!S.g[i]||vein;
   const what = KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||KIND[i]==="gem"?`Filon : ${resOf(i)}` :
@@ -632,8 +660,9 @@ function cellHTML(i){
       S.workers.map((w,k)=>`<button data-act="assign" data-k="${k}" class="${w.man===i?"on":""}" ${why?"disabled":""}>${esc(w.name)}</button>`).join("")+`</div>`+
       opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur la même case = plus rapide",!!why);
   }
-  if(S.g[i] && !vein && KIND[i]!=="tree" && i!==HEART){
+  if(canBuild(i)){
     h+=`<p><b>Construire ici</b> (${buildCount(L)}/${MAX_BUILD} dans la couche)</p>`;
+    if(work) h+=`<p class="warn">La case ne sera plus minable tant que le bâtiment est là.</p>`;
     for(const [key,B] of Object.entries(BUILD)){
       const c=scale(B.cost[0]);
       const lock = buildCount(L)>=MAX_BUILD ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : null;
@@ -756,7 +785,7 @@ const menuHTML = ()=>head("Options")+installHTML()+
   opt("import","Importer ce code","Remplace la partie de cet appareil")+
   opt("reset","Nouvelle partie","Efface la progression sur cet appareil");
 
-const speedOf = w=>(S.food<=0 || (w.o<=0 && layerOf(w.pos)>0)) ? .25 : 1;
+const speedOf = w=>(w.h<=0 || (w.o<=0 && layerOf(w.pos)>0)) ? .25 : 1;
 /** Secondes restantes sur la case visée (tous les mineurs présents comptés). */
 function remaining(i){
   const speed=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+speedOf(w),0);
@@ -776,17 +805,18 @@ function renderMiner(k){
       opt("cell","Ouvrir la case où il se trouve","Construire ou affecter l'équipe",false,`data-k="${k}"`);
   }
   const set=(id,t)=>{ const n=$("#"+id); if(n.textContent!==t) n.textContent=t; };
-  const full=foodCap(), ratio=S.food/full;
   set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":""));
   let time="";
-  if(w.state==="dig"||w.state==="walk"){
+  if(w.eating){
+    time = w.state==="eat" ? `⏱ Fin du repas dans ${fmt((100-w.h)/10)}` : "Remonte par les tunnels jusqu'au camp.";
+  } else if(w.state==="dig"||w.state==="walk"){
     const t=remaining(w.goal);
     time = w.state==="walk" ? `En route. Creusage de la case : ${fmt((1-(S.prog[w.goal]||0))*digTime(w.goal))} à un seul.`
                             : `⏱ Temps restant sur la case : ${fmt(t)} (${Math.round((S.prog[w.goal]||0)*100)} %)`;
   } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(4*(1+.1*S.logi)*(S.food<=0?.5:1)))}`;
   set("mtime",time);
-  set("mft", S.food<=0?"affamé !":ratio<.25?"commence à avoir faim":"rassasié"); set("met",Math.round(w.e)+" %"); set("mot",Math.round(w.o)+" %");
-  $("#mfb").style.width=(100*ratio)+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
+  set("mft", w.h<=0?"affamé !":w.h<=HUNGRY?(S.food<10?"faim, mais la réserve est vide":"faim"):`rassasié à ${Math.round(w.h)} %`); set("met",Math.round(w.e)+" %"); set("mot",Math.round(w.o)+" %");
+  $("#mfb").style.width=w.h+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
   el.querySelector('[data-act="auto"]').disabled = w.man===null;
 }
 function renderSheet(){
@@ -834,8 +864,9 @@ function act(btn){
   else if(a==="all") S.workers.forEach((_,k)=>assign(k,i));
   else if(a==="build"){
     const key=btn.dataset.b, B=BUILD[key], L=layerOf(i);
-    if(S.g[i] && !b && !isVein(i) && KIND[i]!=="tree" && i!==HEART && buildCount(L)<MAX_BUILD && L>=B.min && maxOpen()>=B.unlock && pay(scale(B.cost[0]))){
-      S.b[i]={t:key,l:1};
+    if(canBuild(i) && buildCount(L)<MAX_BUILD && L>=B.min && maxOpen()>=B.unlock && pay(scale(B.cost[0]))){
+      S.b[i]={t:key,l:1}; delete S.prog[i];
+      S.workers.forEach(w=>{ if(w.goal===i) w.goal=null; if(w.man===i) w.man=null; });
     }
   }
   else if(a==="upgrade"){ if(b && b.l<3 && pay(scale(BUILD[b.t].cost[b.l]))) b.l++; }
