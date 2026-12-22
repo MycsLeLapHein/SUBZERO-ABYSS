@@ -7,7 +7,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Hors-ligne : aucune production, l'équipe se repose (100 % en 30 min).
 - Images Nanobanana 3 : renseignez les chemins dans l'objet `ASSETS` en haut du script.
 - Installable depuis le navigateur (manifest.json + service-worker.js), jouable hors-ligne.
-- Options : installation, musique (une piste de jour, une de nuit, en fondu), cycle jour/nuit (12 min / 8 min).
+- Options : installation, musique (une piste de jour, une de nuit, en fondu), bruitages, cycle jour/nuit (12 min / 8 min).
 - Un mineur affamé remonte manger à la surface, tant que la réserve n'est pas vide.
 - Un bâtiment posé sur un bloc le rend non minable tant qu'il est là.
 

@@ -457,12 +457,12 @@ function discover(i){
   delete S.secrets[i];
   if(type==="fossil"){
     const left=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k));
-    const bonus=2+Math.ceil(L/2); S.alliage+=bonus; S.log.fossils++;
+    const bonus=2+Math.ceil(L/2); S.alliage+=bonus; S.log.fossils++; sfx("fossile",.3);
     if(!left.length) return `🦴 Encore un fossile : +${bonus} Alliages`;
     const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k);
     return `🦴 Fossile : <b>${FOSSILS[k]}</b> (${S.fossils.length}/${FOSSILS.length})<br><small>+${bonus} Alliages</small>`;
   }
-  S.log.chests++;
+  S.log.chests++; sfx("coffre",.3);
   const got=[];
   const food=20+5*L, alloy=3+L;
   S.food=clamp(S.food+food,0,foodCap()); S.alliage+=alloy; got.push(`+${food} nourriture`,`+${alloy} Alliages`);
@@ -471,7 +471,7 @@ function discover(i){
     const t=types[Math.floor(Math.random()*types.length)];
     S.plans[t]=(S.plans[t]||0)+1; got.push(`plan « ${BUILD[t].name} » (1 construction gratuite)`);
   }
-  if(S.pages<PAGES.length){ S.pages++; S.log.pages++; got.push(`page ${S.pages} du journal (voir Stocks)`); }
+  if(S.pages<PAGES.length){ S.pages++; S.log.pages++; sfx("journal",2.1); got.push(`page ${S.pages} du journal (voir Stocks)`); }
   return `🧰 Coffre : ${got.join(" · ")}`;
 }
 function complete(i,w){
@@ -479,11 +479,12 @@ function complete(i,w){
   const name=resOf(i), qty=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
-  if(!first) return;
+  if(!first){ sfx("ressource"); return; }
+  sfx("bloc_casse"); if(k==="gem"||k==="tree"||k==="boulder") sfx("ressource",.3);
   S.g[i]=1; refreshOpen(); S.log.dug++;
   S.workers.forEach(o=>{ if(o.goal===i) o.goal=null; if(o.man===i && !isVein(i)) o.man=null; });
   const msg=[];
-  if(maxOpen()>before){ const n=maxOpen(); S.log.layers++; msg.push(`Nouvelle couche : ${n} · ${LAYERS[n].name}<br><small>${LAYERS[n].rule}</small>`); }
+  if(maxOpen()>before){ const n=maxOpen(); S.log.layers++; sfx("nouvelle_couche",.4); msg.push(`Nouvelle couche : ${n} · ${LAYERS[n].name}<br><small>${LAYERS[n].rule}</small>`); }
   // nouveaux mineurs quand on descend assez
   while(S.workers.length<CREW.length && maxOpen()>=CREW_UNLOCK[S.workers.length]){
     const n=newWorker(S.workers.length); S.workers.push(n);
@@ -497,6 +498,7 @@ function complete(i,w){
 }
 
 function showVictory(){
+  sfx("victoire");
   const v=$("#victory"); v.querySelector(".art").src="assets/victory.jpg"; v.hidden=false;
   v.querySelector("button").onclick=()=>v.hidden=true;
 }
@@ -507,9 +509,10 @@ function fallRocks(dt){
   for(const i of Object.keys(S.rocks).map(Number).sort((a,b)=>b-a)){
     const to=i+COLS;
     if(to>=N || S.b[i] || S.b[to] || !S.g[to]){ delete S.fall[i]; continue; }
-    if(S.fall[i]===undefined){ S.fall[i]=WOBBLE; S.log.falls++; continue; }
+    if(S.fall[i]===undefined){ S.fall[i]=WOBBLE; S.log.falls++; sfx("rocher_tremble"); continue; }
     if((S.fall[i]-=dt)>0) continue;
     delete S.fall[i]; delete S.rocks[i]; delete S.prog[i]; S.g[i]=1;
+    sfx("rocher_tombe");
     const hit=S.workers.filter(w=>w.pos===to && w.state!=="sleep");
     if(hit.length){ hit.forEach(knock); continue; } // le rocher se brise sur le casque
     S.g[to]=0; S.rocks[to]=1; delete S.prog[to];
@@ -517,6 +520,7 @@ function fallRocks(dt){
   }
 }
 function knock(w){
+  sfx("mineur_assomme",.25);
   w.hurt=40; w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
   w.e=clamp(w.e-25); S.log.hurt++;
   toast(`💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.</small>`);
@@ -656,6 +660,7 @@ function goUp(w,dt,weak){
 /** Mange au camp (0,55 ration par point de satiété). */
 function eat(w,dt){
   if(!goUp(w,dt,w.h<=0)) return;
+  if(w.state!=="eat") sfx("repas");
   w.state="eat";
   const bite=Math.min(10*dt, 100-w.h, S.food/.55);
   w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-.55*bite);
@@ -1092,7 +1097,7 @@ function backHTML({away,gain,log}){
 }
 /* ============ OPTIONS ============ */
 const OPT_KEY="subzero-abyss-options";
-const OPTS={music:false, vol:.5, sky:"auto", t0:Date.now()};
+const OPTS={music:false, vol:.5, sfx:true, sfxVol:.7, sky:"auto", t0:Date.now()};
 try{ Object.assign(OPTS, JSON.parse(localStorage.getItem(OPT_KEY))||{}); }catch(e){}
 const saveOpts = ()=>{ try{ localStorage.setItem(OPT_KEY,JSON.stringify(OPTS)); }catch(e){} };
 saveOpts();
@@ -1166,6 +1171,44 @@ function syncMusic(){
 document.addEventListener("pointerup",()=>{ if(OPTS.music && (!audio||audio.state!=="running")) syncMusic(); });
 document.addEventListener("visibilitychange",syncMusic);
 
+/* ============ BRUITAGES ============ */
+// volume propre à chaque son (les fichiers sont tous au même niveau)
+const SFX={pioche_terre:.3, pioche_pierre:.22, bloc_casse:.6, rocher_tremble:.6, rocher_tombe:.8, mineur_assomme:.8,
+  ressource:.4, coffre:.8, fossile:.8, journal:.7, nouvelle_couche:.9, repas:.35, bouton:.3, victoire:1, aube:.6, crepuscule:.6};
+let fx=null, fxOut=null, lastDig=0, wasNight=null;
+const sounds={}, lastPlay={};
+function syncSfx(){
+  if(!OPTS.sfx || document.hidden){ if(fx) fx.suspend(); return; }
+  const AC=window.AudioContext||window.webkitAudioContext; if(!AC) return;
+  if(!fx){
+    fx=new AC(); fxOut=fx.createGain(); fxOut.connect(fx.destination);
+    for(const n in SFX) fetch(`assets/sfx_${n}.mp3`).then(r=>r.ok?r.arrayBuffer():Promise.reject())
+      .then(a=>fx.decodeAudioData(a)).then(b=>sounds[n]=b).catch(()=>{});
+  }
+  fxOut.gain.value=OPTS.sfxVol;
+  fx.resume();
+}
+/** Joue un bruitage, sans le répéter à moins de 150 ms d'intervalle. */
+function sfx(n,delay=0){
+  if(!OPTS.sfx || !fx || fx.state!=="running" || !sounds[n]) return;
+  const at=fx.currentTime+delay; if(at-(lastPlay[n]??-1)<.15) return; lastPlay[n]=at;
+  const src=fx.createBufferSource(), g=fx.createGain();
+  src.buffer=sounds[n]; g.gain.value=SFX[n]; src.connect(g).connect(fxOut); src.start(at);
+}
+/** Coups de pioche (un par seconde au plus) et passage jour/nuit. */
+function ambientSfx(){
+  const night=skyState().night;
+  if(wasNight!==null && night!==wasNight) sfx(night?"crepuscule":"aube");
+  wasNight=night;
+  const diggers=S.workers.filter(w=>w.state==="dig" && w.goal!==null);
+  if(!diggers.length || Date.now()-lastDig<950) return;
+  lastDig=Date.now();
+  const i=diggers[Math.floor(Math.random()*diggers.length)].goal, k=kindOf(i);
+  sfx(k==="gem"||k==="boulder"||(k==="dirt"&&layerOf(i)>2)?"pioche_pierre":"pioche_terre");
+}
+document.addEventListener("pointerup",()=>{ if(OPTS.sfx && (!fx||fx.state!=="running")) syncSfx(); });
+document.addEventListener("visibilitychange",syncSfx);
+
 /* ============ INSTALLATION ============ */
 const installed = ()=>matchMedia("(display-mode: standalone)").matches || navigator.standalone===true;
 let installPrompt = null, installHelp = false;
@@ -1191,6 +1234,8 @@ const menuHTML = ()=>head("Options")+installHTML()+
   `<h3>MUSIQUE</h3><div class="seg">${choice("music",1,OPTS.music?1:0,"Activée")}${choice("music",0,OPTS.music?1:0,"Coupée")}</div>`+
   `<label>Volume<input id="vol" type="range" min="0" max="1" step="0.05"></label>`+
   `<p><small>La musique change avec le jour et la nuit.</small></p>`+
+  `<h3>BRUITAGES</h3><div class="seg">${choice("sfx",1,OPTS.sfx?1:0,"Activés")}${choice("sfx",0,OPTS.sfx?1:0,"Coupés")}</div>`+
+  `<label>Volume des bruitages<input id="sfxvol" type="range" min="0" max="1" step="0.05"></label>`+
   `<h3>JOUR ET NUIT</h3><div class="seg">${choice("sky","auto",OPTS.sky,"Cycle")}${choice("sky","day",OPTS.sky,"Jour")}${choice("sky","night",OPTS.sky,"Nuit")}</div>`+
   `<p><small>Cycle : 12 min de jour, 8 min de nuit, visible en surface.</small></p>`+
   `<h3>SAUVEGARDE</h3><p>Automatique toutes les 10 s sur cet appareil.</p>`+
@@ -1243,7 +1288,7 @@ function renderSheet(){
   if(panel.type==="miner") return renderMiner(panel.k);
   const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
-  if(changed && panel.type==="menu") $("#vol").value=OPTS.vol;
+  if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; }
 }
 
 function assign(k,i){
@@ -1262,10 +1307,11 @@ function act(btn){
     if(!installPrompt){ installHelp=true; return renderSheet(); }
     installPrompt.prompt(); installPrompt=null; return;
   }
-  if(a==="music"||a==="sky"){
+  if(a==="music"||a==="sky"||a==="sfx"){
     if(a==="music") OPTS.music=btn.dataset.v==="1";
     if(a==="sky") OPTS.sky=btn.dataset.v;
-    saveOpts(); syncMusic(); return render();
+    if(a==="sfx") OPTS.sfx=btn.dataset.v==="1";
+    saveOpts(); syncMusic(); syncSfx(); return render();
   }
   const i = panel.type==="cell" ? panel.i : null;
   const b = i!==null && S.b[i];
@@ -1311,6 +1357,7 @@ document.addEventListener("click",e=>{
   if(e.target.id==="veil") return closePanel();
   if(e.target.closest("section.fog")) return toast("🌫 Atteignez le fond de la couche au-dessus pour dissiper le brouillard.",2500);
   if(!b || b.disabled) return;
+  sfx("bouton");
   if(b.dataset.act) return act(b);
   if(b.dataset.pick){
     if(b.dataset.pick==="clear"){ picking.cells.clear(); picking.corner=null; return render(); }
@@ -1328,6 +1375,7 @@ document.addEventListener("click",e=>{
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="vol"){ OPTS.vol=+e.target.value; if(master) master.gain.value=OPTS.vol; return saveOpts(); }
+  if(e.target.id==="sfxvol"){ OPTS.sfxVol=+e.target.value; if(fxOut) fxOut.gain.value=OPTS.sfxVol; return saveOpts(); }
   if(e.target.id!=="mname") return;
   const k=+e.target.dataset.k;
   S.workers[k].name=e.target.value.trim().slice(0,12)||CREW[k][0];
@@ -1341,7 +1389,7 @@ function frame(){
   if(document.hidden) return;
   const now=Date.now(), dt=(now-prev)/1000; prev=now;
   if(dt>5){ sleepOffline(); }               // appareil en veille : repos, pas de farm
-  else { tick(dt); S.last=now; }
+  else { tick(dt); S.last=now; ambientSfx(); }
   render();
 }
 function resume(){ sleepOffline(); prev=Date.now(); render(); }
