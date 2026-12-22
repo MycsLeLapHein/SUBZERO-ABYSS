@@ -85,10 +85,13 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .miner.sleep::after{content:"z";position:absolute;right:-5px;top:-9px;font:700 11px sans-serif;transform:rotate(90deg);color:#fff}
 .miner.eat::after{content:"🍲";position:absolute;right:-9px;top:-6px;font-size:10px}
 .miner.img .h,.miner.img .b,.miner.img .p{display:none}
-.miners .miner.skin{flex:none;width:24px;height:39px;margin:0 -6px}
+.miners .miner.skin{flex:none;width:41px;height:39px;margin:0 -14px}
+.miner.skin.sleep,.miner.skin.hurt{transform:none}
+.miner.skin.sleep::after,.miner.skin.hurt::after{transform:none;top:6px;right:2px}
+.miner.skin.eat::after{content:none}
 .miner.skin.left{scale:-1 1}
 .miner.skin.dig{animation:chop .5s infinite alternate}
-@keyframes chop{from{rotate:-8deg}to{rotate:12deg}}
+@keyframes chop{from{rotate:-4deg}to{rotate:7deg}}
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
 .cell.z0{--z:#ff5d73}.cell.z1{--z:#ffb627}.cell.z2{--z:#47d1ff}
@@ -144,7 +147,8 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
    Remplacer null par un chemin d'image, ex. "assets/mineur_creuse.png". */
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
-  skin: [ { walk:"assets/nova_walk.png" } ],    // image propre à un mineur (0 = Nova) ; walk sert aux poses manquantes
+  skin: [ { walk:"assets/nova_walk.png", dig:"assets/nova_dig.png", sleep:"assets/nova_sleep.png",
+            eat:"assets/nova_eat.png", hurt:"assets/nova_sleep.png" } ],   // images propres à un mineur (0 = Nova)
   layer: {},                                    // textures seamless : {0:"...",1:"...", ... 20:"..."}
   building: {},                                 // {o2:"...",food:"...",ref:"...",power:"..."}
   npc: {}                                       // personnages des bâtiments : {o2:"...",food:"...",ref:"...",power:"..."}

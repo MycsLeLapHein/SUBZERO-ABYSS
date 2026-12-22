@@ -1,6 +1,6 @@
 // Réseau d'abord (les mises à jour arrivent), cache en secours (hors-ligne).
 const CACHE = "subzero-abyss-1";
-const FILES = ["./", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "assets/nova_walk.png"];
+const FILES = ["./", "manifest.json", "icon-192.png", "icon-512.png", "icon-maskable-512.png", "assets/nova_walk.png", "assets/nova_dig.png", "assets/nova_sleep.png", "assets/nova_eat.png"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
