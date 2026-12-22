@@ -83,6 +83,19 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 .miner.img .h,.miner.img .b,.miner.img .p{display:none}
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
+.cell.z0{--z:#ff5d73}.cell.z1{--z:#ffb627}.cell.z2{--z:#47d1ff}
+.cell.zone{box-shadow:inset 0 0 0 2px var(--z)}
+.cell.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent)}
+.cell.corner{box-shadow:inset 0 0 0 4px #fff}
+.miner.npc{margin:0;scale:.9;translate:11px 1px}
+.miner.npc.walk{translate:none}
+.miner.npc .b{background:var(--m)}
+.miner.npc.food .h{border-top:0;box-shadow:0 -5px 0 -1px #fff}
+.miner.npc[data-c]::after{content:attr(data-c);position:absolute;right:-8px;top:4px;font-size:10px}
+#picker{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:2px solid var(--z,#a66bff);text-align:center}
+#picker p{font-size:12px;margin-bottom:6px}
+#picker div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#picker[hidden],nav[hidden]{display:none}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
 nav button{white-space:nowrap;padding:8px 2px}
 #veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
@@ -112,6 +125,7 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
     <button data-nav="stock">📦 Stocks</button>
     <button data-nav="menu">⚙ Options</button>
   </nav>
+  <div id="picker" hidden><p></p><div><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -123,7 +137,8 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
   layer: {},                                    // textures seamless : {0:"...",1:"...", ... 20:"..."}
-  building: {}                                  // {o2:"...",food:"...",ref:"...",power:"..."}
+  building: {},                                 // {o2:"...",food:"...",ref:"...",power:"..."}
+  npc: {}                                       // personnages des bâtiments : {o2:"...",food:"...",ref:"...",power:"..."}
 };
 
 /* ============ DONNÉES (cahier des charges) ============ */
@@ -174,6 +189,13 @@ const BUILD = {
   power:{ name:"Centrale Énergétique", icon:"NRJ", color:"#33f0ff", min:0, unlock:5,
           cost:[{roche:40,alliage:15},{roche:80,alliage:35},{roche:150,alliage:70}],
           desc:l=>`+${(2.5*l).toFixed(1)} énergie/s · brûle charbon, cristaux ou minerais` }
+};
+// personnage de chaque bâtiment : métier, couleur, ce qu'il rapporte
+const NPC = {
+  o2:   { job:"Technicien", color:"#3f7fbf", carry:"🔧" },
+  food: { job:"Cuisinier",  color:"#e9e4da", carry:"📦" },
+  ref:  { job:"Raffineur",  color:"#c4622d", carry:"🔩" },
+  power:{ job:"Chauffeur",  color:"#2f8f8a", carry:"⚫" }
 };
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"]];
 const ENERGY_LAYERS = {7:.5, 16:1.5, 20:1};
@@ -250,7 +272,7 @@ function newState(){
     rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
     v:2, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
-    workers: CREW.map(([name],k)=>({name,e:100,o:100,h:100-k*12,eating:false,hurt:0,trapped:0,man:null,pos:START-1+k,goal:null,step:0,state:"idle"}))
+    workers: CREW.map(([name],k)=>({name,e:100,o:100,h:100-k*12,eating:false,hurt:0,trapped:0,zone:[],aim:null,man:null,pos:START-1+k,goal:null,step:0,state:"idle"}))
   };
 }
 let S = newState();
@@ -347,6 +369,20 @@ function retarget(w){
     if(dist[w.man]<Infinity){
       w.goal=w.man;
       return clear(route(prev,w.man));
+    }
+  }
+  if(w.zone.length){
+    // zone choisie : on la vide avant de reprendre au hasard
+    w.zone=w.zone.filter(i=>!S.g[i] && !S.b[i]);
+    if(!w.zone.length){ w.aim=null; w.goal=null; toast(`✅ ${esc(w.name)} a fini sa zone et reprend au hasard.`); }
+    else{
+      const {dist,prev}=paths(w.pos);
+      if(!w.zone.includes(w.aim) || dist[w.aim]===Infinity){
+        const taken=new Set(S.workers.filter(o=>o!==w).map(o=>o.aim));
+        const ok=w.zone.filter(i=>dist[i]<Infinity), free=ok.filter(i=>!taken.has(i));
+        w.aim=(free.length?free:ok).reduce((a,i)=>a===null||dist[i]<dist[a]?i:a,null);
+      }
+      if(w.aim!==null){ w.goal=w.aim; return clear(route(prev,w.aim)); }
     }
   }
   const stale = w.goal===null || !workable(w.goal) || (!S.g[w.goal] && !touchesTunnel(w.goal)) || (w.o<25 && !w.desperate && !covered(layerOf(w.goal)));
@@ -620,6 +656,7 @@ function hydrate(d){
     const x=(d.workers||[])[k]||{};
     if(typeof x.name==="string" && x.name.trim()) w.name=x.name.trim().slice(0,12);
     w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100)); w.h=clamp(n(x.h,100)); w.eating=!!x.eating;
+    w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)&&!o.g[i]))];
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
     w.hurt=clamp(n(x.hurt),0,40);
     w.state = w.hurt>0?"hurt":x.state==="sleep"?"sleep":"idle";
@@ -650,10 +687,11 @@ function toast(html,ms=3500){
 const esc = t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const setHTML = (el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h; } };
 
-let cellEls = [], layerEls = [], minerEls = [];
+let cellEls = [], layerEls = [], minerEls = [], npcEls = {};
+let picking = null; // choix d'une zone : {k, cells:Set, corner}
 const gemColor = name=>`hsl(${hash([...name].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360} 90% 58%)`;
 function buildMine(){
-  const mine=$("#mine"); mine.innerHTML=""; cellEls=[]; layerEls=[];
+  const mine=$("#mine"); mine.innerHTML=""; cellEls=[]; layerEls=[]; npcEls={};
   LAYERS.forEach((l,L)=>{
     const sec=document.createElement("section");
     sec.innerHTML=`<div class="lh"><b>${L} · ${l.name}</b><span></span></div>`;
@@ -708,6 +746,9 @@ function render(){
   ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join(""));
 
   const pins=new Set(S.workers.map(w=>w.man));
+  const zones=new Map();
+  if(picking) picking.cells.forEach(i=>zones.set(i," zone sel z"+picking.k));
+  else S.workers.forEach((w,k)=>w.zone.forEach(i=>{ if(!S.g[i] && !S.b[i] && !zones.has(i)) zones.set(i," zone z"+k); }));
   layerEls.forEach((sec,L)=>{
     sec.hidden = L>open;
     if(sec.hidden) return;
@@ -717,7 +758,7 @@ function render(){
     const span=sec.firstChild.lastChild; if(span.textContent!==head) span.textContent=head;
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
-      const cls=cellClass(i)+(pins.has(i)?" pinned":"");
+      const cls=cellClass(i)+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
         const tex=ASSETS.layer[L]; el.style.backgroundImage = tex && !S.g[i] ? `url("${tex}")` : "";
@@ -747,14 +788,94 @@ function render(){
     card.children[3].firstChild.style.width=w.e+"%";
     card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
   });
+  renderNPCs();
+  renderPicker();
   renderSky();
   renderSheet();
+}
+
+/* ---------- personnages des bâtiments (décor, sans effet sur les règles) ---------- */
+const WORK_TIME=9, NPC_SPEED=3;
+/** Où est le personnage du bâtiment posé en case i, à l'instant présent. */
+function npcState(i,type){
+  const free=j=>S.g[j]||S.b[j];
+  let path=null;
+  if(type==="food"){ // le cuisinier quitte la carte par le bord de la surface et revient
+    const exit=COLS+(i%COLS<=COLS/2?0:COLS-1), {prev}=paths(i), r=route(prev,exit);
+    if(r[0]===i && r.every(free)) path=r;
+  }
+  const leaves=!!path && type==="food";
+  if(!path){ const n=NB[i].find(j=>S.g[j] && !S.b[j] && rowOf(j)>0); path=n===undefined?[i]:[i,n]; }
+  const walk=(path.length-1)/NPC_SPEED, pause=leaves?5:2, total=WORK_TIME+2*walk+pause;
+  let t=(Date.now()/1000+i*2.7)%total;
+  if(t<WORK_TIME) return {pos:i,st:"dig"};
+  if((t-=WORK_TIME)<walk) return {pos:path[Math.floor(t*NPC_SPEED)],st:"walk"};
+  if((t-=walk)<pause) return leaves?null:{pos:path[path.length-1],st:"dig"};
+  t-=pause;
+  return {pos:path[Math.max(0,path.length-1-Math.floor(t*NPC_SPEED))],st:"walk",carry:true};
+}
+function renderNPCs(){
+  for(const i in npcEls) if(!S.b[i] || npcEls[i].type!==S.b[i].t){ npcEls[i].el.remove(); delete npcEls[i]; }
+  for(const [key,b] of Object.entries(S.b)){
+    const i=+key, def=NPC[b.t];
+    let n=npcEls[i];
+    if(!n){
+      const el=document.createElement("div"); el.style.setProperty("--m",def.color);
+      el.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>';
+      n=npcEls[i]={el,type:b.t};
+    }
+    const at=npcState(i,b.t);
+    n.el.hidden=!at; n.el.style.display=at?"":"none";
+    if(!at) continue;
+    const box=cellEls[at.pos].children[1]; if(n.el.parentNode!==box) box.appendChild(n.el);
+    const img=ASSETS.npc[b.t];
+    const cls=`miner npc ${b.t} ${at.pos===i||at.st==="walk"?at.st:"dig"}`+(img?" img":""); if(n.el.className!==cls) n.el.className=cls;
+    n.el.style.backgroundImage=img?`url("${img}")`:"";
+    if(at.carry) n.el.dataset.c=def.carry; else delete n.el.dataset.c;
+  }
+}
+
+/* ---------- choix d'une zone de minage ---------- */
+const selectable = i=>layerOf(i)>0 && !S.g[i] && !S.b[i] && !blocked(layerOf(i));
+function startPicking(k){
+  closePanel();
+  picking={k,cells:new Set(S.workers[k].zone.filter(selectable)),corner:null};
+  const L=Math.max(1,layerOf(S.workers[k].pos));
+  layerEls[L].scrollIntoView({behavior:"smooth",block:"start"});
+  render();
+}
+/** Premier toucher : un coin (ou retire une case choisie). Second toucher : le coin opposé. */
+function pickCell(i){
+  const c=picking.corner;
+  if(c===null){
+    if(picking.cells.has(i)) picking.cells.delete(i);
+    else if(selectable(i)){ picking.corner=i; picking.cells.add(i); }
+    else toast("Choisissez de la terre pas encore creusée, dans une couche accessible.",2500);
+  } else {
+    const [r1,r2]=[rowOf(c),rowOf(i)].sort((a,b)=>a-b), [c1,c2]=[c%COLS,i%COLS].sort((a,b)=>a-b);
+    for(let r=r1;r<=r2;r++) for(let x=c1;x<=c2;x++) if(selectable(r*COLS+x)) picking.cells.add(r*COLS+x);
+    picking.corner=null;
+  }
+  render();
+}
+function endPicking(save_){
+  if(save_){ const w=S.workers[picking.k]; w.zone=[...picking.cells]; w.man=null; w.goal=null; w.aim=null; }
+  picking=null; if(save_) save(); render();
+}
+function renderPicker(){
+  const bar=$("#picker"); bar.hidden=!picking; $("nav").hidden=!!picking;
+  if(!picking) return;
+  bar.style.setProperty("--z",CREW[picking.k][1]);
+  const t=`<b>Zone de ${esc(S.workers[picking.k].name)}</b> · ${picking.cells.size} case(s)<br>`+
+    (picking.corner===null?"Touchez un premier coin (ou une case choisie pour la retirer).":"Touchez le coin opposé (ou la même case).");
+  setHTML(bar.firstElementChild,t);
 }
 
 /* ---------- panneaux ---------- */
 let panel = null; // {type:"cell",i} | {type:"up"|"stock"|"menu"}
 let armed = null;  // confirmation en deux touches
 function openPanel(p){
+  picking=null;
   panel=p; armed=null; $("#sheet")._h=null;
   $("#veil").classList.add("show"); renderSheet();
 }
@@ -767,7 +888,7 @@ function cellHTML(i){
   let h="";
   if(b){
     const B=BUILD[b.t];
-    h+=head(`${B.name} · Niv.${b.l}`)+`<p>${B.desc(b.l)}</p>`;
+    h+=head(`${B.name} · Niv.${b.l}`)+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.l<3){
       const c=scale(B.cost[b.l]);
       h+=opt("upgrade", b.t==="o2"?`Réservoir / Portée O2 → Niv.${b.l+1}`:`Améliorer → Niv.${b.l+1}`, costTxt(c)+" — "+B.desc(b.l+1), !affordable(c));
@@ -950,11 +1071,13 @@ function renderMiner(k){
       `<p id="mdo"></p><p id="mtime"></p>`+
       gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
-      opt("auto","Repasser en automatique","Annule l'ordre que vous lui avez donné",false,`data-k="${k}"`)+
+      opt("zone","▦ Choisir sa zone de minage","Il la creuse en entier, puis reprend au hasard",false,`data-k="${k}"`)+
+      opt("auto","Repasser en automatique","Annule sa zone et vos ordres",false,`data-k="${k}"`)+
       opt("cell","Ouvrir la case où il se trouve","Construire ou affecter l'équipe",false,`data-k="${k}"`);
   }
   const set=(id,t)=>{ const n=$("#"+id); if(n.textContent!==t) n.textContent=t; };
-  set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":""));
+  const left=w.zone.filter(i=>!S.g[i] && !S.b[i]).length;
+  set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à creuser`:""));
   let time="";
   if(w.hurt>0){
     time = w.state==="hurt"&&!layerOf(w.pos) ? `⏱ Soigné dans ${fmt(w.hurt)}` : "Assommé par un rocher, remonte au camp.";
@@ -968,7 +1091,7 @@ function renderMiner(k){
   set("mtime",time);
   set("mft", w.h<=0?"affamé !":w.h<=HUNGRY?(S.food<10?"faim, mais la réserve est vide":"faim"):`rassasié à ${Math.round(w.h)} %`); set("met",Math.round(w.e)+" %"); set("mot",Math.round(w.o)+" %");
   $("#mfb").style.width=w.h+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
-  el.querySelector('[data-act="auto"]').disabled = w.man===null;
+  el.querySelector('[data-act="auto"]').disabled = w.man===null && !w.zone.length;
 }
 function renderSheet(){
   if(!panel) return;
@@ -988,7 +1111,8 @@ function act(btn){
   if(a==="close") return closePanel();
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
-  if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; save(); return render(); }
+  if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; w.zone=[]; w.aim=null; save(); return render(); }
+  if(a==="zone") return startPicking(+btn.dataset.k);
   if(a==="install"){
     if(!installPrompt){ installHelp=true; return renderSheet(); }
     installPrompt.prompt(); installPrompt=null; return;
@@ -998,13 +1122,6 @@ function act(btn){
     if(a==="track"){ OPTS.track=+btn.dataset.v; OPTS.music=true; beat=0; }
     if(a==="sky") OPTS.sky=btn.dataset.v;
     saveOpts(); syncMusic(); return render();
-  }
-  if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
-  if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
-  if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; save(); return render(); }
-  if(a==="install"){
-    if(!installPrompt) return toast("Ouvrez le menu du navigateur (⋮ ou Partager) puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",8000);
-    installPrompt.prompt(); installPrompt=null; return;
   }
   const i = panel.type==="cell" ? panel.i : null;
   const b = i!==null && S.b[i];
@@ -1050,6 +1167,11 @@ document.addEventListener("click",e=>{
   if(e.target.id==="veil") return closePanel();
   if(!b || b.disabled) return;
   if(b.dataset.act) return act(b);
+  if(b.dataset.pick){
+    if(b.dataset.pick==="clear"){ picking.cells.clear(); picking.corner=null; return render(); }
+    return endPicking(b.dataset.pick==="ok");
+  }
+  if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
   if(b.dataset.i!==undefined){
     // une case occupée par un personnage ouvre sa fiche
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
