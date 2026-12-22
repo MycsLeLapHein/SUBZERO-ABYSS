@@ -55,6 +55,10 @@ main{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolli
 .pg i{display:block;height:100%;background:#a6ff7a}
 .miners{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;z-index:2}
 .miners .miner{margin:0 -3px}
+#sheet input{width:100%;font:inherit;font-size:16px;color:#fff;background:#0b0a1a;border:1px solid #4a4680;border-radius:8px;padding:8px;margin-top:4px}
+#sheet .gauge{margin-top:9px}
+#sheet .gauge .bar{height:9px}
+.bar.f i{background:#6dff8a}
 .miner{position:relative;width:15px;height:23px;background-size:contain;background-repeat:no-repeat;background-position:bottom}
 .miner .h{position:absolute;left:3px;top:0;width:9px;height:9px;border-radius:50%;background:#ffd9b0;border-top:4px solid var(--m)}
 .miner .b{position:absolute;left:2px;top:9px;width:11px;height:14px;border-radius:4px 4px 2px 2px;background:var(--m)}
@@ -165,7 +169,7 @@ const SLEEP_FULL = 1800; // secondes d'absence pour 100 % de repos
 /* ============ GRILLE ============
    9 colonnes. Surface : 2 rangées. Couches 1 à 20 : 5 rangées chacune. */
 const COLS=9, DEPTH=5, ROWS=2+20*DEPTH, N=ROWS*COLS;
-const OPEN_AT=6, MAX_BUILD=5;              // cases à creuser pour ouvrir la couche suivante / bâtiments par couche
+const MAX_BUILD=5;                         // bâtiments max par couche
 const TREES=[9+0,9+1,9+8];                 // bois renouvelable en surface
 const HEART=N-5;                           // Cœur du Néant, tout en bas au centre
 const START=9+4;
@@ -200,16 +204,17 @@ function newState(){
   return {
     v:2, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g:Array.from({length:N},(_,i)=>i<2*COLS?1:0), prog:{}, b:{},
-    workers: CREW.map((_,k)=>({e:100,o:100,man:null,pos:START-1+k,goal:null,step:0,state:"idle"}))
+    workers: CREW.map(([name],k)=>({name,e:100,o:100,man:null,pos:START-1+k,goal:null,step:0,state:"idle"}))
   };
 }
 let S = newState();
 
 /* ============ RÈGLES ============ */
 const clamp = (v,a=0,b=100)=>Math.min(b,Math.max(a,v));
-const dugCount = L=>cellsOf(L).reduce((a,i)=>a+S.g[i],0);
 let openCache=1;
-function refreshOpen(){ let L=1; while(L<20 && dugCount(L)>=OPEN_AT) L++; openCache=L; }
+/** Le fond d'une couche = sa rangée la plus basse. Y creuser une case ouvre la suivante. */
+const reachedBottom = L=>cellsOf(L).slice(-COLS).some(i=>S.g[i]);
+function refreshOpen(){ let L=1; while(L<20 && reachedBottom(L)) L++; openCache=L; }
 const maxOpen = ()=>openCache;
 const buildings = type=>Object.entries(S.b).filter(([,b])=>b.t===type).map(([i,b])=>({i:+i,L:layerOf(+i),l:b.l}));
 const buildCount = L=>Object.keys(S.b).filter(i=>layerOf(+i)===L).length;
@@ -227,7 +232,7 @@ const digTime  = i=>{ const L=layerOf(i); return 30*(L?LAYERS[L].diff:.5)*(KIND[
 
 /** Raison qui empêche de travailler sur une couche, ou null. */
 function blocked(L){
-  if(L>maxOpen()) return `Couche verrouillée (${OPEN_AT} cases à creuser au-dessus)`;
+  if(L>maxOpen()) return "Couche verrouillée (atteignez le fond de la couche au-dessus)";
   if(L>=11 && S.pick<5) return "Pioche renforcée requise (Niv.5)";
   if(ENERGY_LAYERS[L]){
     if(!buildings("power").length) return "Centrale Énergétique requise";
@@ -256,21 +261,27 @@ function paths(from){
 const route = (prev,to)=>{ const a=[]; for(let i=to;i>=0;i=prev[i]) a.unshift(i); return a; };
 const touchesTunnel = i=>NB[i].some(j=>S.g[j]);
 
-/* Attribution automatique : on descend vers la couche ouverte la plus profonde,
-   gemmes d'abord ; les mineurs à court d'O2 reviennent vers une couche couverte. */
+/* Attribution automatique : chaque mineur tire au sort une case parmi les plus proches.
+   Léger penchant vers le bas et les gemmes, pour que l'équipe finisse par descendre. */
 function autoTarget(w){
   const {dist}=paths(w.pos), taken=new Set(S.workers.filter(o=>o!==w).map(o=>o.goal));
-  const safe = w.o<25;
-  let best=null, score=Infinity;
-  for(let L=maxOpen(); L>=1 && best===null; L--){
-    if(blocked(L) || (safe && !covered(L))) continue;
-    for(const i of cellsOf(L)){
-      if(S.g[i] || !touchesTunnel(i) || dist[i]===Infinity) continue;
-      const v = dist[i] - (KIND[i]==="gem"?14:0) - rowOf(i)*3 + (KIND[i]==="boulder"?20:0) + (taken.has(i)?1000:0);
-      if(v<score){ score=v; best=i; }
-    }
+  let list=[];
+  for(let i=2*COLS;i<N;i++)
+    if(!S.g[i] && dist[i]<Infinity && !blocked(layerOf(i)) && touchesTunnel(i)) list.push(i);
+  w.desperate=false;
+  if(w.o<25){ // à court d'O2 : d'abord les couches couvertes
+    const safe=list.filter(i=>covered(layerOf(i)));
+    if(safe.length) list=safe; else w.desperate=true;
   }
-  if(best!==null) return best;
+  if(list.length){
+    const free=list.filter(i=>!taken.has(i)); if(free.length) list=free;
+    const near=Math.min(...list.map(i=>dist[i]));
+    list=list.filter(i=>dist[i]<=near+6);
+    const weight=list.map(i=>{ const down=rowOf(i)-rowOf(w.pos);
+      return Math.pow(3,down)*(KIND[i]==="gem"?3:1)*(KIND[i]==="boulder"?.4:1); });
+    let r=Math.random()*weight.reduce((a,b)=>a+b,0);
+    return list.find((_,k)=>(r-=weight[k])<=0) ?? list[list.length-1];
+  }
   // plus rien à creuser : exploiter le filon libre le plus profond
   for(let i=N-1;i>=0;i--) if(isVein(i) && workable(i) && dist[i]<Infinity && !taken.has(i) && covered(layerOf(i))) return i;
   return null;
@@ -288,7 +299,7 @@ function retarget(w){
       return k<0 ? r : r.slice(0,k+1);
     }
   }
-  const stale = w.goal===null || !workable(w.goal) || (!S.g[w.goal] && !touchesTunnel(w.goal)) || (w.o<25 && !covered(layerOf(w.goal)));
+  const stale = w.goal===null || !workable(w.goal) || (!S.g[w.goal] && !touchesTunnel(w.goal)) || (w.o<25 && !w.desperate && !covered(layerOf(w.goal)));
   if(stale) w.goal=autoTarget(w);
   if(w.goal===null) return null;
   const {dist,prev}=paths(w.pos);
@@ -450,6 +461,7 @@ function hydrate(d){
   }
   o.workers.forEach((w,k)=>{
     const x=(d.workers||[])[k]||{};
+    if(typeof x.name==="string" && x.name.trim()) w.name=x.name.trim().slice(0,12);
     w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100));
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
     w.state = x.state==="sleep"?"sleep":"idle";
@@ -477,6 +489,7 @@ function toast(html,ms=3500){
   const t=$("#toast"); t.innerHTML=html; t.style.display="block";
   clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",ms);
 }
+const esc = t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const setHTML = (el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h; } };
 
 let cellEls = [], layerEls = [], minerEls = [];
@@ -501,7 +514,7 @@ function buildMine(){
     m.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>'; return m;
   });
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
-    `<button class="card" data-crew="${k}"><b style="color:${c}">● ${n}</b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
+    `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
 }
 function cellClass(i){
   const B=S.b[i], k=KIND[i];
@@ -537,7 +550,7 @@ function render(){
     if(sec.hidden) return;
     const why=blocked(L);
     let head = why ? "🔒 "+why : covered(L) ? (L?"O2 ✓":"Air libre") : "⚠ Sans O2";
-    if(L===open && L<20 && !why) head+=` · suite : ${dugCount(L)}/${OPEN_AT}`;
+    if(L===open && L<20 && !why) head+=" · touchez le fond ↓";
     const span=sec.firstChild.lastChild; if(span.textContent!==head) span.textContent=head;
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
@@ -565,6 +578,7 @@ function render(){
     const cls = "miner "+st+(img?" img":""); if(m.className!==cls) m.className=cls;
     m.style.backgroundImage = img?`url("${img}")`:"";
     const card=$("#crew").children[k];
+    const label="● "+w.name; if(card.children[0].textContent!==label) card.children[0].textContent=label;
     const txt=stateTxt(w); if(card.children[1].textContent!==txt) card.children[1].textContent=txt;
     card.children[2].firstChild.style.width=w.o+"%";
     card.children[3].firstChild.style.width=w.e+"%";
@@ -605,7 +619,7 @@ function cellHTML(i){
   if(work){
     h+=`<p>${vein?"Exploitation répétable":"Creusage"} : ${fmt(digTime(i))} pour 1 mineur · ${Math.round((S.prog[i]||0)*100)} %</p>`+
       `<p>Affecter des mineurs (ils creusent un tunnel jusqu'ici) :</p><div class="three">`+
-      CREW.map(([nm],k)=>`<button data-act="assign" data-k="${k}" class="${S.workers[k].man===i?"on":""}" ${why?"disabled":""}>${nm}</button>`).join("")+`</div>`+
+      S.workers.map((w,k)=>`<button data-act="assign" data-k="${k}" class="${w.man===i?"on":""}" ${why?"disabled":""}>${esc(w.name)}</button>`).join("")+`</div>`+
       opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur la même case = plus rapide",!!why);
   }
   if(S.g[i] && !vein && KIND[i]!=="tree" && i!==HEART){
@@ -644,8 +658,42 @@ const menuHTML = ()=>head("Menu")+
   opt("import","Importer ce code","Remplace la partie de cet appareil")+
   opt("reset","Nouvelle partie","Efface la progression sur cet appareil");
 
+const speedOf = w=>(S.food<=0 || (w.o<=0 && layerOf(w.pos)>0)) ? .25 : 1;
+/** Secondes restantes sur la case visée (tous les mineurs présents comptés). */
+function remaining(i){
+  const speed=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+speedOf(w),0);
+  return speed ? (1-(S.prog[i]||0))*digTime(i)/speed : null;
+}
+function renderMiner(k){
+  const el=$("#sheet"), w=S.workers[k];
+  if(el._h!=="miner"+k){ // construit une seule fois : la saisie du nom n'est jamais interrompue
+    el._h="miner"+k;
+    const gauge=(id,label,cls)=>`<div class="gauge">${label} : <b id="${id}t"></b><div class="bar ${cls}"><i id="${id}b"></i></div></div>`;
+    el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
+      `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
+      `<p id="mdo"></p><p id="mtime"></p>`+
+      gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
+      opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
+      opt("auto","Repasser en automatique","Annule l'ordre que vous lui avez donné",false,`data-k="${k}"`)+
+      opt("cell","Ouvrir la case où il se trouve","Construire ou affecter l'équipe",false,`data-k="${k}"`);
+  }
+  const set=(id,t)=>{ const n=$("#"+id); if(n.textContent!==t) n.textContent=t; };
+  const full=foodCap(), ratio=S.food/full;
+  set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":""));
+  let time="";
+  if(w.state==="dig"||w.state==="walk"){
+    const t=remaining(w.goal);
+    time = w.state==="walk" ? `En route. Creusage de la case : ${fmt((1-(S.prog[w.goal]||0))*digTime(w.goal))} à un seul.`
+                            : `⏱ Temps restant sur la case : ${fmt(t)} (${Math.round((S.prog[w.goal]||0)*100)} %)`;
+  } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(4*(1+.1*S.logi)*(S.food<=0?.5:1)))}`;
+  set("mtime",time);
+  set("mft", S.food<=0?"affamé !":ratio<.25?"commence à avoir faim":"rassasié"); set("met",Math.round(w.e)+" %"); set("mot",Math.round(w.o)+" %");
+  $("#mfb").style.width=(100*ratio)+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
+  el.querySelector('[data-act="auto"]').disabled = w.man===null;
+}
 function renderSheet(){
   if(!panel) return;
+  if(panel.type==="miner") return renderMiner(panel.k);
   const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : menuHTML();
   setHTML($("#sheet"),h);
 }
@@ -658,6 +706,9 @@ function assign(k,i){
 function act(btn){
   const a=btn.dataset.act;
   if(a==="close") return closePanel();
+  if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
+  if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
+  if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; save(); return render(); }
   if(a==="install"){
     if(!installPrompt) return toast("Ouvrez le menu du navigateur (⋮ ou Partager) puis « Installer l'application » ou « Ajouter à l'écran d'accueil ».",8000);
     installPrompt.prompt(); installPrompt=null; return;
@@ -704,15 +755,22 @@ document.addEventListener("click",e=>{
   if(e.target.id==="veil") return closePanel();
   if(!b || b.disabled) return;
   if(b.dataset.act) return act(b);
-  if(b.dataset.i!==undefined) return openPanel({type:"cell",i:+b.dataset.i});
+  if(b.dataset.i!==undefined){
+    // une case occupée par un personnage ouvre sa fiche
+    const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
+    return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
+  }
   if(b.dataset.nav==="front") return cellEls[S.workers[0].pos].scrollIntoView({behavior:"smooth",block:"center"});
   if(b.dataset.nav) return openPanel({type:b.dataset.nav});
-  if(b.dataset.crew!==undefined){
-    const w=S.workers[+b.dataset.crew];
-    if(w.man!==null){ w.man=null; w.goal=null; toast(CREW[+b.dataset.crew][0]+" repasse en automatique."); }
-    cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"});
-  }
+  if(b.dataset.crew!==undefined) return openPanel({type:"miner",k:+b.dataset.crew});
 });
+document.addEventListener("input",e=>{
+  if(e.target.id!=="mname") return;
+  const k=+e.target.dataset.k;
+  S.workers[k].name=e.target.value.trim().slice(0,12)||CREW[k][0];
+  save(); render();
+});
+document.addEventListener("keydown",e=>{ if(e.target.id==="mname" && e.key==="Enter") e.target.blur(); });
 
 /* ============ BOUCLE ============ */
 let prev = Date.now();
