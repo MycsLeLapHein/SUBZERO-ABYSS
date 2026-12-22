@@ -15,7 +15,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Un coffre et un fossile cachés par couche : bonus, plans de construction gratuite, pages du journal (voir Stocks).
 - Au retour (plus d'une minute), un résumé de ce qui s'est passé depuis le dernier.
 
-- Zone de minage : dans la fiche d'un mineur, deux coins à toucher ; il vide la zone puis reprend au hasard.
+- Zone de minage : dans la fiche d'un mineur, toucher les cases une à une (ou ▭ Rectangle pour deux coins) ; il vide la zone puis reprend au hasard.
 - Chaque bâtiment a son personnage (le cuisinier sort de la carte et revient).
 
 - On commence avec un mineur ; le 2e arrive à la couche 3, le 3e à la couche 6.

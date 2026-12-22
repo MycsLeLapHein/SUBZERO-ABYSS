@@ -126,7 +126,9 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.npc[data-c]::after{content:attr(data-c);position:absolute;right:-8px;top:4px;font-size:10px}
 #picker{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:2px solid var(--z,#a66bff);text-align:center}
 #picker p{font-size:12px;margin-bottom:6px}
-#picker div{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#picker div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#picker button{padding:8px 2px}
+body.wide #picker div{grid-template-columns:repeat(2,1fr)}
 #picker[hidden],nav[hidden]{display:none}
 nav{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
 nav button{white-space:nowrap;padding:8px 2px}
@@ -186,7 +188,7 @@ body.wide #toast{zoom:var(--ui)}
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
     <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
   </nav>
-  <div id="picker" hidden><p></p><div><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
+  <div id="picker" hidden><p></p><div><button data-pick="rect">▭ Rectangle</button><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -937,7 +939,7 @@ const ICONS = {"💤":"dort","🍲":"mange","⚠":"epuise","🔒":"lock"};
 const icons = t=>t.replace("⚠ Sans O2",ui("o2")+"Sans O2").replace(/(💤|🍲|⚠|🔒) ?/g,(m,e)=>ui(ICONS[e]));
 
 let cellEls = [], layerEls = [], minerEls = [], npcEls = {};
-let picking = null; // choix d'une zone : {k, cells:Set, corner}
+let picking = null; // choix d'une zone : {k, cells:Set, rect, corner}
 function buildMine(){
   const mine=$("#mine"); mine.innerHTML=""; cellEls=[]; layerEls=[]; npcEls={};
   LAYERS.forEach((l,L)=>{
@@ -1122,22 +1124,24 @@ function renderNPCs(){
 const selectable = i=>layerOf(i)>0 && toMine(i) && !blocked(layerOf(i));
 function startPicking(k){
   closePanel();
-  picking={k,cells:new Set(S.workers[k].zone.filter(selectable)),corner:null};
+  picking={k,cells:new Set(S.workers[k].zone.filter(selectable)),rect:false,corner:null};
   const L=Math.max(1,layerOf(S.workers[k].pos));
   layerEls[L].scrollIntoView({behavior:"smooth",block:"start"});
   render();
 }
-/** Premier toucher : un coin (ou retire une case choisie). Second toucher : le coin opposé. */
+/** Un toucher ne choisit (ou ne retire) que la case touchée. Le mode Rectangle, lui, prend deux coins opposés. */
 function pickCell(i){
-  const c=picking.corner;
-  if(c===null){
+  const c=picking.corner, no=()=>toast("Choisissez de la terre ou un filon, dans une couche accessible.",2500);
+  if(!picking.rect){
     if(picking.cells.has(i)) picking.cells.delete(i);
-    else if(selectable(i)){ picking.corner=i; picking.cells.add(i); }
-    else toast("Choisissez de la terre ou un filon, dans une couche accessible.",2500);
+    else if(selectable(i)) picking.cells.add(i);
+    else no();
+  } else if(c===null){
+    if(selectable(i)) picking.corner=i; else no();
   } else {
     const [r1,r2]=[rowOf(c),rowOf(i)].sort((a,b)=>a-b), [c1,c2]=[c%COLS,i%COLS].sort((a,b)=>a-b);
     for(let r=r1;r<=r2;r++) for(let x=c1;x<=c2;x++) if(selectable(r*COLS+x)) picking.cells.add(r*COLS+x);
-    picking.corner=null;
+    picking.corner=null; picking.rect=false; // un seul rectangle à la fois, pour éviter les surprises
   }
   render();
 }
@@ -1150,8 +1154,9 @@ function renderPicker(){
   if(!picking) return;
   bar.style.setProperty("--z",CREW[picking.k][1]);
   const t=`<b>Zone de ${esc(S.workers[picking.k].name)}</b> · ${picking.cells.size} case(s)<br>`+
-    (picking.corner===null?"Touchez un premier coin (ou une case choisie pour la retirer).":"Touchez le coin opposé (ou la même case).");
+    (!picking.rect?"Touchez chaque case voulue (retouchez pour la retirer).":picking.corner===null?"Rectangle : touchez un premier coin.":"Rectangle : touchez le coin opposé.");
   setHTML(bar.firstElementChild,t);
+  bar.querySelector('[data-pick="rect"]').classList.toggle("on",picking.rect);
 }
 
 /* ---------- panneaux ---------- */
@@ -1510,6 +1515,7 @@ document.addEventListener("click",e=>{
   sfx("bouton");
   if(b.dataset.act) return act(b);
   if(b.dataset.pick){
+    if(b.dataset.pick==="rect"){ picking.rect=!picking.rect; picking.corner=null; return render(); }
     if(b.dataset.pick==="clear"){ picking.cells.clear(); picking.corner=null; return render(); }
     return endPicking(b.dataset.pick==="ok");
   }
