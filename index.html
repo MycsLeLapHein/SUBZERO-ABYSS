@@ -24,6 +24,10 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 #chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 0}
 .chip{flex:none;background:#1d1b38;border-radius:20px;padding:2px 9px;font-size:12px;white-space:nowrap}
 .chip.bad{background:#7a1f35}
+button.chip.orders{border:1px solid #6c86e8;padding:2px 9px;line-height:inherit}
+button.chip.ready{background:#2f7d32;border-color:#a6ff7a}
+.reslist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
+.reslist button{display:flex;align-items:center;gap:6px;text-align:left}.reslist span{flex:1;min-width:0}
 #crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .card{background:#1d1b38;border-radius:10px;padding:5px 7px;font-size:11px;min-width:0;text-align:left;border:1px solid transparent}
 .card b{font-size:12px}
@@ -264,6 +268,11 @@ const NPC = {
   power:{ job:"Chauffeur",  color:"#2f8f8a", carry:"⚫" }
 };
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"]];
+const TRADES = [ // métier de chaque mineur, dans l'ordre de CREW
+  { name:"Chercheuse de filons", icon:"💎", text:"+50 % de minerai quand elle récolte un filon" },
+  { name:"Casseur de roche",     icon:"🔨", text:"Brise les rochers 2 fois plus vite" },
+  { name:"Grand souffle",        icon:"🫧", text:"Consomme 40 % d'oxygène en moins" }
+];
 const CREW_UNLOCK = [1,3,6]; // couche à atteindre pour avoir chaque mineur
 const newWorker = k=>({name:CREW[k][0],e:100,o:100,h:100-k*12,eating:false,hurt:0,trapped:0,zone:[],aim:null,man:null,pos:START-1+k,goal:null,step:0,state:"idle"});
 const ENERGY_LAYERS = {7:.5, 16:1.5, 20:1};
@@ -342,7 +351,7 @@ function placeSecrets(g,b){
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   return {
-    uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
+    orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
     v:3, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -371,6 +380,10 @@ const pickSpeed= ()=>1+.35*(S.pick-1);
 const BASE_TIME=20; // secondes par case de terre au niveau 1
 /** Temps d'une case pour UN mineur, en secondes. */
 const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff:.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
+
+const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
+const digBoost = (w,i)=>tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1;
+const airUse = w=>tradeOf(w)===2 ? .6 : 1;
 
 /** Raison qui empêche de travailler sur une couche, ou null. */
 function blocked(L){
@@ -428,7 +441,7 @@ function autoTarget(w){
     const near=Math.min(...list.map(i=>dist[i]));
     list=list.filter(i=>dist[i]<=near+6);
     const weight=list.map(i=>{ const down=rowOf(i)-rowOf(w.pos);
-      return Math.pow(3,down)*(KIND[i]==="gem"?3:1)*(kindOf(i)==="boulder"?.4:1); });
+      return Math.pow(3,down)*(KIND[i]==="gem"?(tradeOf(w)===0?9:3):1)*(kindOf(i)==="boulder"?(tradeOf(w)===1?3:.4):1); });
     let r=Math.random()*weight.reduce((a,b)=>a+b,0);
     return list.find((_,k)=>(r-=weight[k])<=0) ?? list[list.length-1];
   }
@@ -499,7 +512,8 @@ function discover(i){
 }
 function complete(i,w){
   const L=layerOf(i), k=kindOf(i), first=!S.g[i], before=maxOpen();
-  const name=resOf(i), qty=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
+  const name=resOf(i), base=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
+  const qty=k==="gem" && w && tradeOf(w)===0 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
   if(k==="gem"){
@@ -515,7 +529,7 @@ function complete(i,w){
   // nouveaux mineurs quand on descend assez
   while(S.workers.length<CREW.length && maxOpen()>=CREW_UNLOCK[S.workers.length]){
     const n=newWorker(S.workers.length); S.workers.push(n);
-    msg.push(`👷 ${esc(n.name)} rejoint l'équipe !`);
+    msg.push(`👷 ${esc(n.name)} rejoint l'équipe ! ${TRADES[S.workers.length-1].text}.`);
   }
   const found=discover(i); if(found) msg.push(found);
   if(msg.length) toast(msg.join("<br>"),found?6000:3500);
@@ -592,6 +606,76 @@ const buildCost = key=>S.plans[key]?{}:scale(BUILD[key].cost[0]);
 const pickCost = ()=>scale({alliage:Math.round(5*Math.pow(S.pick,1.5))});
 const logiCost = ()=>scale({alliage:8*(S.logi+1), energie:8*(S.logi+1)});
 
+/* ============ COMMANDES DU JOUR ============ */
+const today = ()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
+/** Couche la moins profonde où l'on trouve une ressource. */
+const sourceLayer = r=>LAYERS.findIndex(l=>l.res.includes(r));
+/** Trois commandes par jour (heure de l'appareil), tirées des ressources déjà accessibles. */
+function ensureOrders(){
+  if(S.orders && S.orders.day===today()) return;
+  const pool=Object.keys(RES).filter(r=>{ const L=sourceLayer(r); return L<=maxOpen() && !blocked(L); });
+  const list=[];
+  while(list.length<3 && pool.length){
+    const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0], L=sourceLayer(r), cat=RES[r].cat;
+    const q=cat==="minerai"||cat==="charbon" ? 15+5*Math.floor(Math.random()*4) : 20+5*Math.floor(Math.random()*5);
+    list.push({r, q, alloy:3+L+Math.floor(q/20), food:20+5*L, done:false});
+  }
+  S.orders={day:today(), list, bonus:false};
+}
+function deliver(k){
+  const o=S.orders.list[k];
+  if(!o || o.done || (S.res[o.r]||0)<o.q) return;
+  S.res[o.r]-=o.q; o.done=true; S.alliage+=o.alloy; S.food=clamp(S.food+o.food,0,foodCap()); sfx("coffre",.3);
+  let msg=`📋 Commande livrée : +${o.alloy} Alliages · +${o.food} nourriture`;
+  if(!S.orders.bonus && S.orders.list.every(x=>x.done)){
+    S.orders.bonus=true;
+    const types=Object.keys(BUILD).filter(t=>maxOpen()>=BUILD[t].unlock), t=types[Math.floor(Math.random()*types.length)];
+    S.plans[t]=(S.plans[t]||0)+1; msg+=`<br>🎁 Les trois sont livrées : plan « ${BUILD[t].name} » (1 construction gratuite)`;
+  }
+  toast(msg,6000);
+}
+function ordersHTML(){
+  ensureOrders();
+  const rows=S.orders.list.map((o,k)=>{
+    const have_=Math.floor(S.res[o.r]||0);
+    const title=`<img class="ri" src="${resImg(o.r)}" alt="">${o.q} ${o.r}${o.done?" ✅":""}`;
+    const sub=o.done?"Livrée":`En stock : ${have_}/${o.q} · Récompense : ${o.alloy} Alliages, ${o.food} nourriture`;
+    return opt("deliver",title,sub,o.done||have_<o.q,`data-k="${k}"`);
+  }).join("");
+  return head("📋 Commandes du jour")+`<p>Le camp a besoin de ces ressources. Touchez une commande prête pour la livrer.</p>`+rows+
+    `<p><small>Les trois livrées : une construction gratuite. Nouvelles commandes demain.</small></p>`;
+}
+
+/* ============ FICHE D'UNE RESSOURCE ============ */
+/** Ce que les bâtiments et l'atelier font d'une ressource (ou des alliages, de l'énergie). */
+function resUses(n){
+  const cat=n==="Alliages"?"alliage":n==="Énergie"?"energie":RES[n].cat, out=[];
+  if(cat==="minerai"){
+    const v=RES[n].val;
+    out.push(`<b>Raffinerie</b> : ${v<2?`2 ${n} → 1 alliage`:`1 ${n} → ${Math.floor(v/2)} alliage(s)`}. Elle prend d'abord le minerai le plus abondant.`);
+    out.push(`<b>Centrale Énergétique</b> : 1 ${n} → 10 énergie${FUEL.includes(n)?" (brûlé en priorité)":", s'il n'y a ni charbon ni cristaux"}.`);
+  }
+  if(cat==="charbon") out.push(`<b>Centrale Énergétique</b> : 1 Charbon → 10 énergie.`);
+  Object.values(BUILD).forEach(B=>{
+    const lv=B.cost.map((c,k)=>c[cat]?k+1:0).filter(Boolean);
+    if(lv.length) out.push(`<b>${B.name}</b> : matériau pour ${lv.map(l=>l===1?"la construire":"le niveau "+l).join(", ")}.`);
+  });
+  if(cat==="alliage") out.push("<b>Atelier</b> : améliore la pioche et la logistique.");
+  if(cat==="energie") out.push("<b>Atelier</b> : améliore la logistique.","<b>Forage profond</b> : indispensable aux couches 7, 16 et 20.");
+  return out;
+}
+function resHTML(n){
+  const special=n==="Alliages"||n==="Énergie";
+  const qty=n==="Alliages"?S.alliage:n==="Énergie"?Math.floor(S.energie):Math.floor(S.res[n]||0);
+  const where=special?(n==="Alliages"?"Fabriqués par la Raffinerie, ou gagnés dans les coffres et les commandes.":"Produite par la Centrale Énergétique.")
+    :`Se trouve : ${LAYERS.map((l,L)=>l.res.includes(n)?(L?`couche ${L}`:"en surface (arbres)"):"").filter(Boolean).join(", ")}.`;
+  const uses=resUses(n);
+  return head((special?ui(n==="Alliages"?"alliage":"energie"):`<img class="ri" src="${resImg(n)}" alt="">`)+n)+
+    `<p>En stock : <b>${qty}</b>. ${where}</p><h3>CE QU'ELLE DEVIENT</h3>`+
+    (uses.length?uses.map(t=>`<p>${t}</p>`).join(""):"<p>Aucun bâtiment ne l'utilise pour l'instant. Elle peut servir aux commandes du jour.</p>")+
+    `<button class="opt" data-nav="stock">← Retour aux stocks</button>`;
+}
+
 /* ============ SIMULATION ============ */
 let timers = { ref:0, power:0 };
 function tick(dt){
@@ -631,13 +715,13 @@ function tick(dt){
     const L = w.state==="sleep" ? 0 : layerOf(w.pos);
     let ratio = 1;
     if(L>0){
-      const demand = o2Mult(L); let got = 0;
+      const demand = o2Mult(L)*airUse(w); let got = 0;
       gens.forEach(g=>{
         if(L>=g.L && L<g.L+g.l && got<demand){ const u=Math.min(g.cap,demand-got); g.cap-=u; got+=u; }
       });
       ratio = got/demand;
     }
-    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Mult(L)*(1-ratio))*dt);
+    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Mult(L)*airUse(w)*(1-ratio))*dt);
   });
 
   fallRocks(dt);
@@ -682,7 +766,7 @@ function tick(dt){
 }
 
 function dig(w,i,work){
-  S.prog[i]=(S.prog[i]||0)+work/digTime(i);
+  S.prog[i]=(S.prog[i]||0)+work*digBoost(w,i)/digTime(i);
   if(S.prog[i]>=1){ w.goal=null; complete(i,w); }
 }
 /** Remonte par les tunnels jusqu'au camp (en dégageant ce qui bouche). Vrai une fois arrivé. */
@@ -800,6 +884,10 @@ function hydrate(d){
     Object.keys(o.log).forEach(k=>{ if(k!=="loot") o.log[k]=Math.floor(n(d.log[k])); });
     Object.keys(RES).forEach(r=>{ if(d.log.loot && n(d.log.loot[r])) o.log.loot[r]=Math.floor(d.log.loot[r]); });
   }
+  const od=d.orders;
+  if(od && typeof od.day==="string" && Array.isArray(od.list))
+    o.orders={day:od.day.slice(0,10), bonus:!!od.bonus, list:od.list.slice(0,3).filter(x=>x && Object.prototype.hasOwnProperty.call(RES,x.r))
+      .map(x=>({r:x.r, q:Math.floor(n(x.q,1)), alloy:Math.floor(n(x.alloy)), food:Math.floor(n(x.food)), done:!!x.done}))};
   // une partie commencée avant garde ses trois mineurs
   const team = clamp(Array.isArray(d.workers)?d.workers.length:1,1,CREW.length);
   o.workers = Array.from({length:team},(_,k)=>newWorker(k));
@@ -894,6 +982,11 @@ function stateTxt(w){
   return "En attente";
 }
 
+function ordersChip(){
+  ensureOrders();
+  const list=S.orders.list, done=list.filter(o=>o.done).length, ready=list.some(o=>!o.done && (S.res[o.r]||0)>=o.q);
+  return `<button class="chip orders${ready?" ready":""}" data-nav="orders">📋 Commandes ${done}/${list.length}${ready?" !":""}</button>`;
+}
 function render(){
   const open=maxOpen();
   const totals = {bois:have("bois"), roche:have("roche")};
@@ -902,7 +995,7 @@ function render(){
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
     [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
     [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`]
-  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join(""));
+  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip());
 
   const pins=new Set(S.workers.map(w=>w.man));
   const zones=new Map();
@@ -1115,9 +1208,11 @@ function upHTML(){
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
 }
 function stockHTML(){
-  const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p><img class="ri" src="${resImg(n)}" alt="">${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
+  const btn=(n,img,q)=>`<button class="res" data-act="res" data-n="${n}">${img}<span>${n}</span><b>${q}</b></button>`;
+  const rows=btn("Alliages",ui("alliage"),S.alliage)+btn("Énergie",ui("energie"),Math.floor(S.energie))+
+    Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>btn(n,`<img class="ri" src="${resImg(n)}" alt="">`,q)).join("");
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
-  return head(ui("stocks")+"Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows+
+  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><div class="reslist">${rows}</div>`+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
     `<h3>FOSSILES ${S.fossils.length}/${FOSSILS.length}</h3><p>${S.fossils.map(k=>"🦴 "+FOSSILS[k]).join(" · ")||"Aucun pour l'instant : ils sont cachés dans la terre."}</p>`+
     `<h3>JOURNAL DU VIEUX MINEUR ${S.pages}/${PAGES.length}</h3>`+
@@ -1292,7 +1387,7 @@ const menuHTML = ()=>head("Options")+installHTML()+
 const speedOf = w=>(w.h<=0 || (w.o<=0 && layerOf(w.pos)>0)) ? .25 : 1;
 /** Secondes restantes sur la case visée (tous les mineurs présents comptés). */
 function remaining(i){
-  const speed=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+speedOf(w),0);
+  const speed=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+speedOf(w)*digBoost(w,i),0);
   return speed ? (1-(S.prog[i]||0))*digTime(i)/speed : null;
 }
 function renderMiner(k){
@@ -1303,6 +1398,7 @@ function renderMiner(k){
     el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
       `<img class="portrait" src="assets/portrait_${CREW[k][0].toLowerCase()}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
+      `<p>${TRADES[k].icon} <b>${TRADES[k].name}</b> : ${TRADES[k].text}.</p>`+
       `<p id="mdo"></p><p id="mtime"></p>`+
       gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
@@ -1320,7 +1416,7 @@ function renderMiner(k){
     time = w.state==="eat" ? `⏱ Fin du repas dans ${fmt((100-w.h)/10)}` : "Remonte par les tunnels jusqu'au camp.";
   } else if(w.state==="dig"||w.state==="walk"){
     const t=remaining(w.goal);
-    time = w.state==="walk" ? `En route. Creusage de la case : ${fmt((1-(S.prog[w.goal]||0))*digTime(w.goal))} à un seul.`
+    time = w.state==="walk" ? `En route. Creusage de la case : ${fmt((1-(S.prog[w.goal]||0))*digTime(w.goal)/digBoost(w,w.goal))} à un seul.`
                             : `⏱ Temps restant sur la case : ${fmt(t)} (${Math.round((S.prog[w.goal]||0)*100)} %)`;
   } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(4*(1+.1*S.logi)*(S.food<=0?.5:1)))}`;
   set("mtime",time);
@@ -1333,7 +1429,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -1350,6 +1446,8 @@ function act(btn){
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
   if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; w.zone=[]; w.aim=null; save(); return render(); }
   if(a==="zone") return startPicking(+btn.dataset.k);
+  if(a==="res") return openPanel({type:"res",n:btn.dataset.n});
+  if(a==="deliver"){ deliver(+btn.dataset.k); save(); return render(); }
   if(a==="install"){
     if(!installPrompt){ installHelp=true; return renderSheet(); }
     installPrompt.prompt(); installPrompt=null; return;
