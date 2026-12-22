@@ -22,6 +22,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - Grille de 12 cases par rangée ; les couches pas encore atteintes sont visibles sous un brouillard.
 
+- Un filon donne 3 récoltes puis disparaît ; les mineurs finissent d'abord les filons ouverts. S'il n'en reste aucun d'accessible, 3 reviennent au bout de 2 minutes.
+
 ## Idées pour plus tard
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.

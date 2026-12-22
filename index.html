@@ -65,6 +65,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .cell.gem .deco{inset:12%;background:var(--res) center/contain no-repeat;filter:drop-shadow(0 0 2px #fffa)}
 .ri{width:18px;height:18px;vertical-align:-4px;margin-right:3px}
 .cell.vein .deco{inset:18%}
+.cell.vein.u1 .deco{inset:24%}.cell.vein.u2 .deco{inset:31%;opacity:.85}
 .cell.ground:not(.tree) .deco::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff9}
 .cell.tree .deco{inset:-25% -8% 4%;background:url(assets/tree.png) bottom/contain no-repeat}
 .cell.heart .deco{inset:-8%;background:url(assets/void_heart.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #a66bff)}
@@ -320,7 +321,9 @@ function resOf(i){
   return rock.length?pickRes(i,rock):"Cailloux";
 }
 /** Filon : gemme ou arbre déjà dégagé, exploitable en boucle. */
-const isVein = i=>S.g[i] && !S.b[i] && (KIND[i]==="gem"||KIND[i]==="tree");
+const VEIN_USES=3; // récoltes par filon, la première comprise ; les arbres, eux, repoussent toujours
+const usesLeft = i=>VEIN_USES-(S.uses[i]||0);
+const isVein = i=>S.g[i] && !S.b[i] && (KIND[i]==="tree" || (KIND[i]==="gem" && usesLeft(i)>0));
 
 /* ============ ÉTAT ============ */
 const rocksFrom = (g,b)=>Object.fromEntries(KIND.map((k,i)=>[k,i]).filter(([k,i])=>k==="boulder"&&!g[i]&&!b[i]).map(([,i])=>[i,1]));
@@ -336,7 +339,7 @@ function placeSecrets(g,b){
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   return {
-    rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
+    uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
     v:3, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -412,6 +415,11 @@ function autoTarget(w){
     const safe=list.filter(i=>covered(layerOf(i)));
     if(safe.length) list=safe; else w.desperate=true;
   }
+  // d'abord finir les filons déjà ouverts, le plus proche en premier : aucun n'est laissé derrière
+  let vein=null;
+  for(let i=2*COLS;i<N;i++)
+    if(KIND[i]==="gem" && isVein(i) && !blocked(layerOf(i)) && dist[i]<Infinity && !taken.has(i) && (w.o>=25||w.desperate||covered(layerOf(i))) && (vein===null||dist[i]<dist[vein])) vein=i;
+  if(vein!==null) return vein;
   if(list.length){
     const free=list.filter(i=>!taken.has(i)); if(free.length) list=free;
     const near=Math.min(...list.map(i=>dist[i]));
@@ -491,6 +499,10 @@ function complete(i,w){
   const name=resOf(i), qty=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
+  if(k==="gem"){
+    S.uses[i]=(S.uses[i]||0)+1;
+    if(usesLeft(i)<=0) S.workers.forEach(o=>{ if(o.goal===i) o.goal=null; if(o.man===i) o.man=null; });
+  }
   if(!first){ sfx("ressource"); return; }
   sfx("bloc_casse"); if(k==="gem"||k==="tree"||k==="boulder") sfx("ressource",.3);
   S.g[i]=1; refreshOpen(); S.log.dug++;
@@ -513,6 +525,19 @@ function showVictory(){
   sfx("victoire");
   const v=$("#victory"); v.querySelector(".art").src="assets/victory.jpg"; v.hidden=false;
   v.querySelector("button").onclick=()=>v.hidden=true;
+}
+
+/* ---------- filons de secours : jamais à court de minerai pour de bon ---------- */
+const REGROW_AFTER=120; // secondes sans aucun filon accessible
+let regrowT=0;
+function regrow(dt){
+  const open=i=>layerOf(i)<=maxOpen() && !blocked(layerOf(i)) && !S.b[i];
+  const gems=KIND.map((k,i)=>k==="gem"?i:-1).filter(i=>i>=0 && open(i));
+  if(!gems.length || gems.some(i=>usesLeft(i)>0)){ regrowT=0; return; }
+  if((regrowT+=dt)<REGROW_AFTER) return;
+  regrowT=0;
+  gems.filter(i=>S.g[i]).slice(-3).forEach(i=>delete S.uses[i]); // les plus profonds
+  toast("✨ De nouveaux filons affleurent dans les galeries.");
 }
 
 /* ---------- rochers qui tombent ---------- */
@@ -613,6 +638,7 @@ function tick(dt){
   });
 
   fallRocks(dt);
+  regrow(dt);
 
   S.workers.forEach(w=>{
     const starving = S.food<=0;
@@ -763,6 +789,9 @@ function hydrate(d){
   o.deep = clamp(Math.floor(n(d.deep,1)),1,20);
   o.fossils = [...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
   o.pages = clamp(Math.floor(n(d.pages)),0,PAGES.length);
+  // filons : une partie d'avant a déjà récolté une fois chaque filon dégagé
+  if(d.uses) Object.keys(d.uses).forEach(i=>{ if(cell(+i)!==null && KIND[i]==="gem" && n(d.uses[i])) o.uses[i]=Math.min(VEIN_USES,Math.floor(d.uses[i])); });
+  else KIND.forEach((k,i)=>{ if(k==="gem" && o.g[i]) o.uses[i]=1; });
   Object.keys(BUILD).forEach(t=>{ if(d.plans && n(d.plans[t])) o.plans[t]=Math.floor(d.plans[t]); });
   if(d.log){
     Object.keys(o.log).forEach(k=>{ if(k!=="loot") o.log[k]=Math.floor(n(d.log[k])); });
@@ -844,7 +873,7 @@ function cellClass(i){
   const B=S.b[i], k=kindOf(i);
   if(B) return "cell build";
   if(!layerOf(i)) return "cell "+(rowOf(i)?"ground":"sky")+(k==="tree"?" tree":"");
-  if(S.g[i]) return "cell dug"+(k==="gem"?" gem vein":"");
+  if(S.g[i]) return "cell dug"+(k==="gem" && isVein(i)?" gem vein u"+(S.uses[i]||0):"");
   return "cell dirt"+(k==="dirt"?"":" "+k)+(S.fall[i]!==undefined?" wobble":"");
 }
 
@@ -1050,12 +1079,13 @@ function cellHTML(i){
     return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","La case redevient comme avant, sans remboursement");
   }
   const vein=isVein(i), work=!S.g[i]||vein;
-  const what = KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||kindOf(i)==="gem"?`Filon : ${resOf(i)}` :
+  const what = KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||(kindOf(i)==="gem"&&!S.g[i])?`Filon : ${resOf(i)}` :
     S.g[i]?"Galerie" : kindOf(i)==="boulder"?`Rocher : ${resOf(i)} (2× plus long)`:`Terre : ${resOf(i)}`;
   h+=head(`${what} · couche ${L}`);
   if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
   if(!covered(L)) h+=`<p class="warn">${ui("o2")}Pas d'oxygène dans cette couche : construisez un Générateur d'O2 sur une case creusée de cette couche ou au-dessus.</p>`;
   if(S.rocks[i]) h+=`<p class="warn">🪨 Si la case du dessous est creusée, ce rocher tombe et peut assommer un mineur.</p>`;
+  if(kindOf(i)==="gem") h+=`<p>Filon : <b>${usesLeft(i)}</b> récolte(s) restante(s) sur ${VEIN_USES}.</p>`;
   if(work){
     h+=`<p>${vein?"Exploitation répétable":"Creusage"} : ${fmt(digTime(i))} pour 1 mineur · ${Math.round((S.prog[i]||0)*100)} %</p>`+
       `<p>Affecter des mineurs (ils creusent un tunnel jusqu'ici) :</p><div class="three">`+
