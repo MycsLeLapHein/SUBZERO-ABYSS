@@ -56,8 +56,9 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell.boulder .deco{inset:0;background:url(assets/boulder_1.png) center/contain no-repeat}
 section[data-rock="2"] .cell.boulder .deco{background-image:url(assets/boulder_2.png)}
 section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3.png)}
-.cell.gem .deco{background:linear-gradient(160deg,#fff 0 22%,var(--g) 40% 70%,#0006);clip-path:polygon(25% 8%,75% 8%,100% 36%,50% 100%,0 36%)}
-.cell.vein .deco{inset:30%;opacity:.75}
+.cell.gem .deco{inset:12%;background:var(--res) center/contain no-repeat;filter:drop-shadow(0 0 2px #fffa)}
+.ri{width:18px;height:18px;vertical-align:-4px;margin-right:3px}
+.cell.vein .deco{inset:18%}
 .cell.ground:not(.tree) .deco::after{content:"+";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;color:#fff9}
 .cell.tree .deco{inset:-25% -8% 4%;background:url(assets/tree.png) bottom/contain no-repeat}
 .cell.heart .deco{inset:-8%;background:url(assets/void_heart.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #a66bff)}
@@ -95,6 +96,10 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.skin.eat::after{content:none}
 .miner.skin.left{scale:-1 1}
 .miner.skin.dig{animation:chop .5s infinite alternate}
+.miners .miner.npc.skin{width:44px;height:37px;scale:1;margin:0 -15px;translate:15px 2px}
+.miners .miner.npc.skin.left{scale:-1 1}
+.miners .miner.npc.skin.walk{translate:none}
+.miner.npc.skin.dig{animation:none}
 @keyframes chop{from{rotate:-4deg}to{rotate:7deg}}
 @keyframes swing{from{transform:rotate(-55deg)}to{transform:rotate(35deg)}}
 @keyframes walk{from{translate:-2px 0}to{translate:2px -2px}}
@@ -152,12 +157,16 @@ textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #
 const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_dig.png`, sleep:`assets/${n}_sleep.png`,
                         eat:`assets/${n}_eat.png`, hurt:`assets/${n}_sleep.png` });
 const niveaux = n=>[1,2,3].map(l=>`assets/${n}_${l}.png`);
+const pnjImg = t=>({ walk:`assets/npc_${t}_walk.png`, work:`assets/npc_${t}_work.png`,
+                      carry:`assets/npc_${t}_carry.png`, idle:`assets/npc_${t}_idle.png` });
+/** Image d'une ressource : "Soufre pur" → assets/res_soufre_pur.png */
+const resImg = n=>`assets/res_${n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ /g,"_")}.png`;
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
   skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris") ],   // dans l'ordre de CREW
-  layer: { 1:"assets/layer_01.jpg", 2:"assets/layer_02.jpg", 3:"assets/layer_03.jpg", 4:"assets/layer_04.jpg" },  // tuiles sans raccord
+  layer: Object.fromEntries(Array.from({length:20},(_,k)=>[k+1,`assets/layer_${String(k+1).padStart(2,"0")}.jpg`])),  // tuiles sans raccord
   building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
-  npc: {}                                       // personnages des bâtiments : {o2:"...",food:"...",ref:"...",power:"..."}
+  npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power") }   // personnages des bâtiments
 };
 
 /* ============ DONNÉES (cahier des charges) ============ */
@@ -756,7 +765,6 @@ const setHTML = (el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h; } };
 
 let cellEls = [], layerEls = [], minerEls = [], npcEls = {};
 let picking = null; // choix d'une zone : {k, cells:Set, corner}
-const gemColor = name=>`hsl(${hash([...name].reduce((a,c)=>a*31+c.charCodeAt(0)|0,7))%360} 90% 58%)`;
 function buildMine(){
   const mine=$("#mine"); mine.innerHTML=""; cellEls=[]; layerEls=[]; npcEls={};
   LAYERS.forEach((l,L)=>{
@@ -766,7 +774,7 @@ function buildMine(){
       if(i%COLS===0){ const row=document.createElement("div"); row.className="row"; sec.appendChild(row); }
       const b=document.createElement("button"); b.className="cell"; b.dataset.i=i;
       b.style.setProperty("--k",l.color);
-      if(KIND[i]==="gem") b.style.setProperty("--g",gemColor(gemName(i)));
+      if(KIND[i]==="gem") b.style.setProperty("--res",`url(${resImg(gemName(i))})`);
       b.innerHTML='<div class="deco"></div><div class="miners"></div><div class="pg"><i></i></div>';
       sec.lastChild.appendChild(b); cellEls[i]=b;
     });
@@ -809,7 +817,7 @@ function render(){
   const ore = Object.entries(S.res).reduce((a,[n,q])=>a+(["minerai","charbon"].includes(RES[n].cat)?q:0),0);
   setHTML($("#chips"),[
     [`🌿 ${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
-    [`🪵 ${totals.bois}`], [`🪨 ${totals.roche}`], [`⛏ Minerais ${ore}`],
+    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`⛏ Minerais ${ore}`],
     [`🔩 ${S.alliage}`], [`⚡ ${Math.floor(S.energie)}/${powerCap()}`]
   ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join(""));
 
@@ -921,10 +929,12 @@ function renderNPCs(){
     n.el.hidden=!at; n.el.style.display=at?"":"none";
     if(!at) continue;
     const box=cellEls[at.pos].children[1]; if(n.el.parentNode!==box) box.appendChild(n.el);
-    const img=ASSETS.npc[b.t];
-    const cls=`miner npc ${b.t} ${at.pos===i||at.st==="walk"?at.st:"dig"}`+(img?" img":""); if(n.el.className!==cls) n.el.className=cls;
+    const pose = at.carry?"carry" : at.st==="walk"?"walk" : at.pos===i?"work":"idle";
+    const img=ASSETS.npc[b.t]?.[pose];
+    const col=at.pos%COLS; if(n.col!==undefined && col!==n.col) n.left=col<n.col; n.col=col;
+    const cls=`miner npc ${b.t} ${at.pos===i||at.st==="walk"?at.st:"dig"}`+(img?" img skin"+(n.left?" left":""):""); if(n.el.className!==cls) n.el.className=cls;
     n.el.style.backgroundImage=img?`url("${img}")`:"";
-    if(at.carry) n.el.dataset.c=def.carry; else delete n.el.dataset.c;
+    if(at.carry && !img) n.el.dataset.c=def.carry; else delete n.el.dataset.c;
   }
 }
 
@@ -1021,7 +1031,7 @@ function upHTML(){
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
 }
 function stockHTML(){
-  const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p>${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
+  const rows=Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>`<p><img class="ri" src="${resImg(n)}" alt="">${n} : <b>${q}</b></p>`).join("")||"<p>Aucune ressource.</p>";
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
   return head("Stocks")+`<p>Alliages : <b>${S.alliage}</b> · Énergie : <b>${Math.floor(S.energie)}</b></p>`+rows+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
