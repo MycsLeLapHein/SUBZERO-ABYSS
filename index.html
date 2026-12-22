@@ -1083,7 +1083,8 @@ function npcState(i,type){
     if(r[0]===i && r.every(free)) path=r;
   }
   const leaves=!!path && type==="food";
-  if(!path){ const n=NB[i].find(j=>S.g[j] && !S.b[j] && rowOf(j)>0); path=n===undefined?[i]:[i,n]; }
+  // les autres ne font qu'un pas de côté, sur la même rangée : jamais vers le bas
+  if(!path){ const n=rowOf(i)>0?NB[i].find(j=>rowOf(j)===rowOf(i) && S.g[j] && !S.b[j]):undefined; path=n===undefined?[i]:[i,n]; }
   const walk=(path.length-1)/NPC_SPEED, pause=leaves?5:2, total=WORK_TIME+2*walk+pause;
   let t=(Date.now()/1000+i*2.7)%total;
   if(t<WORK_TIME) return {pos:i,st:"dig"};
