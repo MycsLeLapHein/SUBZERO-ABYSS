@@ -119,6 +119,11 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .cell.zone{box-shadow:inset 0 0 0 2px var(--z)}
 .cell.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent)}
 .cell.corner{box-shadow:inset 0 0 0 4px #fff}
+/* voile des cases creusées, gardé quand la case (un filon) est aussi dans une zone */
+.cell.dug{box-shadow:inset 0 0 0 99px #000b}
+.cell.dug.zone{box-shadow:inset 0 0 0 2px var(--z),inset 0 0 0 99px #000b}
+.cell.dug.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent),inset 0 0 0 99px #000b}
+.cell.dug.corner{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 99px #000b}
 .miner.npc{margin:0;scale:.85;translate:16px 2px}
 .miner.npc.walk{translate:none}
 .miner.npc .b{background:var(--m)}
@@ -1028,7 +1033,8 @@ function render(){
         el.className=cls;
         const tex=ASSETS.layer[L], st=el.style;
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
-        st.backgroundImage = tex && !B ? (S.g[i]?"linear-gradient(#000b,#000b),":"")+`url("${tex}")` : "";
+        // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
+        st.backgroundImage = tex && !B ? `url("${tex}")` : "";
         st.backgroundSize = tex && !B ? "800%" : "";
         st.backgroundPosition = tex && !B ? `${i%COLS%8/7*100}% ${rowOf(i)%8/7*100}%` : "";
       }
