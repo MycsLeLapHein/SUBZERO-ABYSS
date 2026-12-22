@@ -246,6 +246,7 @@ LAYERS.forEach((l,L)=>l.res.forEach(r=>{
 }));
 const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie" };
 
+const POWER_EVERY=20; // secondes entre deux ressources brûlées par niveau de Centrale (10 énergie chacune)
 const BUILD = {
   o2:   { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", min:1, unlock:1,
           cost:[{roche:20},{alliage:6,energie:10},{alliage:12,energie:20}],
@@ -258,7 +259,7 @@ const BUILD = {
           desc:l=>`${l} alliage(s) toutes les 5 s (minerais bruts)` },
   power:{ name:"Centrale Énergétique", icon:"NRJ", color:"#33f0ff", min:0, unlock:5,
           cost:[{roche:40,alliage:15},{roche:80,alliage:35},{roche:150,alliage:70}],
-          desc:l=>`+${(2.5*l).toFixed(1)} énergie/s · brûle charbon, cristaux ou minerais` }
+          desc:l=>`+${(10*l/POWER_EVERY).toFixed(1)} énergie/s · brûle ${l} charbon, cristal ou minerai toutes les ${POWER_EVERY} s` }
 };
 // personnage de chaque bâtiment : métier, couleur, ce qu'il rapporte
 const NPC = {
@@ -653,9 +654,9 @@ function resUses(n){
   if(cat==="minerai"){
     const v=RES[n].val;
     out.push(`<b>Raffinerie</b> : ${v<2?`2 ${n} → 1 alliage`:`1 ${n} → ${Math.floor(v/2)} alliage(s)`}. Elle prend d'abord le minerai le plus abondant.`);
-    out.push(`<b>Centrale Énergétique</b> : 1 ${n} → 10 énergie${FUEL.includes(n)?" (brûlé en priorité)":", s'il n'y a ni charbon ni cristaux"}.`);
+    out.push(`<b>Centrale Énergétique</b> : 1 ${n} → 10 énergie${FUEL.includes(n)?" (brûlé en priorité)":", s'il n'y a ni charbon ni cristaux"}. Une ressource brûlée toutes les ${POWER_EVERY} s par niveau.`);
   }
-  if(cat==="charbon") out.push(`<b>Centrale Énergétique</b> : 1 Charbon → 10 énergie.`);
+  if(cat==="charbon") out.push(`<b>Centrale Énergétique</b> : 1 Charbon → 10 énergie, toutes les ${POWER_EVERY} s par niveau.`);
   Object.values(BUILD).forEach(B=>{
     const lv=B.cost.map((c,k)=>c[cat]?k+1:0).filter(Boolean);
     if(lv.length) out.push(`<b>${B.name}</b> : matériau pour ${lv.map(l=>l===1?"la construire":"le niveau "+l).join(", ")}.`);
@@ -699,8 +700,8 @@ function tick(dt){
     }
   }
   timers.power += dt;
-  if(timers.power>=4){
-    timers.power -= 4;
+  if(timers.power>=POWER_EVERY){
+    timers.power -= POWER_EVERY;
     for(let n=sumLevels("power"); n>0 && S.energie<=powerCap()-10; n--){
       const fuel = FUEL.find(f=>S.res[f]>0) ||
         Object.keys(S.res).filter(r=>RES[r].cat==="minerai" && S.res[r]>0).sort((a,b)=>S.res[b]-S.res[a])[0];
