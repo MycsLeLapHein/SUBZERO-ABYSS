@@ -1232,10 +1232,10 @@ function installHTML(){
 const choice=(act,val,cur,label)=>`<button data-act="${act}" data-v="${val}" class="${String(cur)===String(val)?"on":""}">${label}</button>`;
 const menuHTML = ()=>head("Options")+installHTML()+
   `<h3>MUSIQUE</h3><div class="seg">${choice("music",1,OPTS.music?1:0,"Activée")}${choice("music",0,OPTS.music?1:0,"Coupée")}</div>`+
-  `<label>Volume<input id="vol" type="range" min="0" max="1" step="0.05"></label>`+
+  `<label>Volume de la musique : <b id="volpct"></b><input id="vol" type="range" min="0" max="1" step="0.05"></label>`+
   `<p><small>La musique change avec le jour et la nuit.</small></p>`+
   `<h3>BRUITAGES</h3><div class="seg">${choice("sfx",1,OPTS.sfx?1:0,"Activés")}${choice("sfx",0,OPTS.sfx?1:0,"Coupés")}</div>`+
-  `<label>Volume des bruitages<input id="sfxvol" type="range" min="0" max="1" step="0.05"></label>`+
+  `<label>Volume des bruitages : <b id="sfxvolpct"></b><input id="sfxvol" type="range" min="0" max="1" step="0.05"></label>`+
   `<h3>JOUR ET NUIT</h3><div class="seg">${choice("sky","auto",OPTS.sky,"Cycle")}${choice("sky","day",OPTS.sky,"Jour")}${choice("sky","night",OPTS.sky,"Nuit")}</div>`+
   `<p><small>Cycle : 12 min de jour, 8 min de nuit, visible en surface.</small></p>`+
   `<h3>SAUVEGARDE</h3><p>Automatique toutes les 10 s sur cet appareil.</p>`+
@@ -1283,12 +1283,14 @@ function renderMiner(k){
   $("#mfb").style.width=w.h+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
   el.querySelector('[data-act="auto"]').disabled = w.man===null && !w.zone.length;
 }
+const pct = v=>Math.round(v*100)+" %";
+function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").textContent=pct(OPTS.sfxVol); }
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
   const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
-  if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; }
+  if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
 
 function assign(k,i){
@@ -1374,8 +1376,8 @@ document.addEventListener("click",e=>{
   if(b.dataset.crew!==undefined) return openPanel({type:"miner",k:+b.dataset.crew});
 });
 document.addEventListener("input",e=>{
-  if(e.target.id==="vol"){ OPTS.vol=+e.target.value; if(master) master.gain.value=OPTS.vol; return saveOpts(); }
-  if(e.target.id==="sfxvol"){ OPTS.sfxVol=+e.target.value; if(fxOut) fxOut.gain.value=OPTS.sfxVol; return saveOpts(); }
+  if(e.target.id==="vol"){ OPTS.vol=+e.target.value; if(master) master.gain.value=OPTS.vol; showVolumes(); return saveOpts(); }
+  if(e.target.id==="sfxvol"){ OPTS.sfxVol=+e.target.value; if(fxOut) fxOut.gain.value=OPTS.sfxVol; showVolumes(); return saveOpts(); }
   if(e.target.id!=="mname") return;
   const k=+e.target.dataset.k;
   S.workers[k].name=e.target.value.trim().slice(0,12)||CREW[k][0];
