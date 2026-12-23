@@ -136,7 +136,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 #picker button{padding:8px 2px}
 body.wide #picker div{grid-template-columns:repeat(2,1fr)}
 #picker[hidden],nav[hidden]{display:none}
-nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
 nav button{white-space:nowrap;padding:8px 2px}
 #veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #veil.show{display:flex}
@@ -188,6 +188,7 @@ body.wide nav{grid-template-columns:repeat(2,1fr)}
 body.wide #sheet{zoom:var(--ui);max-height:calc(78dvh / var(--ui))}
 body.wide #toast{zoom:var(--ui)}
 nav button{position:relative;min-width:0;overflow:hidden}
+@media (max-width:420px){nav{padding-inline:4px} nav button{font-size:10.5px;padding-inline:0;letter-spacing:-.2px}}
 nav button[data-nav="ach"] em{position:absolute;top:2px;right:2px;min-width:16px;padding:0 4px;border-radius:8px;background:#ff5d73;font:bold 11px/16px sans-serif;font-style:normal}
 nav button em:empty{display:none}
 #banner{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-160%);box-sizing:border-box;width:138px;height:104px;border-style:solid;border-width:0 66px 0 72px;border-image:url(assets/ui_succes_parchemin.webp) 0 195 0 215 fill stretch;filter:drop-shadow(0 4px 8px #0009);z-index:10;pointer-events:none;visibility:hidden;transition:transform .3s,width .55s cubic-bezier(.3,1.2,.5,1),visibility .55s}
@@ -215,6 +216,13 @@ body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier
 .cell.build.deep:not(.deck) .deco.art{inset:-40% -18% 2%}
 .versions ul{margin:2px 0 6px 18px;font-size:12px;opacity:.85}
 .versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
+.wtabs{display:flex;gap:6px;margin-top:8px}.wtabs button{flex:1;padding:7px 2px;font-size:12px}
+.entry{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:8px;padding:8px 10px;border-radius:10px;background:#23213f;border:0}
+.entry>img,.entry>i{width:44px;height:44px;flex:none;object-fit:contain;font-style:normal;font-size:28px;text-align:center;line-height:44px}
+.entry>span{flex:1;min-width:0}
+.entry b{display:block}
+.entry small{display:block;font-size:12px;opacity:.8;margin-top:2px}
+.entry em{display:block;font-size:12px;margin-top:4px;color:#ffe2a8}
 </style>
 </head>
 <body>
@@ -232,6 +240,7 @@ body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
     <button data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt="">Musée</button>
     <button data-nav="ach"><img class="ni" src="assets/ui_succes.png" alt="">Succès<em id="achnew"></em></button>
+    <button data-nav="wiki"><span class="ni" id="wikiicon">📖</span>Encyclo</button>
     <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
   </nav>
   <div id="picker" hidden><p></p><div><button data-pick="rect">▭ Rectangle</button><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
@@ -777,7 +786,7 @@ function resUses(n){
   if(cat==="energie") out.push("<b>Atelier</b> : améliore la logistique.","<b>Forage profond</b> : indispensable aux couches 7, 16 et 20.");
   return out;
 }
-function resHTML(n){
+function resHTML(n,from){
   const special=n==="Alliages"||n==="Énergie";
   const qty=n==="Alliages"?S.alliage:n==="Énergie"?Math.floor(S.energie):Math.floor(S.res[n]||0);
   const where=special?(n==="Alliages"?"Fabriqués par la Raffinerie, ou gagnés dans les coffres et les commandes.":"Produite par la Centrale Énergétique.")
@@ -786,7 +795,7 @@ function resHTML(n){
   return head((special?ui(n==="Alliages"?"alliage":"energie"):`<img class="ri" src="${resImg(n)}" alt="">`)+n)+
     `<p>En stock : <b>${qty}</b>. ${where}</p><h3>CE QU'ELLE DEVIENT</h3>`+
     (uses.length?uses.map(t=>`<p>${t}</p>`).join(""):"<p>Aucun bâtiment ne l'utilise pour l'instant. Elle peut servir aux commandes du jour.</p>")+
-    `<button class="opt" data-nav="stock">← Retour aux stocks</button>`;
+    (from==="wiki"?`<button class="opt" data-nav="wiki">← Retour à l'encyclopédie</button>`:`<button class="opt" data-nav="stock">← Retour aux stocks</button>`);
 }
 
 /* ============ SUCCÈS ============ */
@@ -893,6 +902,48 @@ function achHTML(){
         (!got&&!secret&&a.goal>1?`<div class="bar"><u style="width:${100*v/a.goal}%"></u></div>`:"")+`</div></div>`;
     }).join("")).join("");
 }
+
+/* ============ ENCYCLOPÉDIE ============ */
+const STORIES = { // histoires des mineurs, dans l'ordre de CREW
+  nova:["73 ans, dont 50 à renifler les filons.","Nova jure qu'elle sent l'or à travers trois mètres de granit. En vrai, elle a surtout un très bon nez pour le casse-croûte des autres. Depuis qu'elle a perdu une dent sur une pépite « pour vérifier », elle vérifie toujours, mais avec les dents de Brick."],
+  brick:["Sa moustache a son propre casque.","Brick casse les rochers avec la tête quand la pioche est trop loin. Il dit que ça ne fait pas mal. Il dit aussi qu'on est mardi, tous les jours, depuis l'accident."],
+  iris:["Ancienne championne d'apnée de sa maison de retraite.","Iris respire si peu qu'on l'a déjà crue endormie, puis partie, puis revenue. Elle tricote des cache-nez pour les rochers « pour qu'ils tombent moins fort ». Les rochers n'ont pas encore dit merci."],
+  max:["Parle aux sapins avant de les couper.","Max présente ses excuses à chaque arbre, puis le coupe quand même. Les sapins de la surface ont fondé un syndicat. Ils repoussent exprès, pour l'embêter."],
+  rosa:["Porte les sacs, les collègues et parfois le camp.","Rosa a remonté Brick sur son dos après chaque rocher reçu, soit environ tous les jours. Elle ne se fatigue jamais, sauf quand on lui demande si elle est fatiguée."]
+};
+const NPC_STORIES = {
+  o2:["Gaston, le technicien","Répare le générateur en tapant dessus. Quand ça ne marche pas, il tape plus fort. Quand ça marche, il ne sait pas pourquoi et interdit à quiconque d'y toucher."],
+  food:["Marcel, le cuisinier","Sa soupe de spores éclaire dans le noir. Personne n'ose demander ce qu'il y a dedans, surtout depuis qu'il a perdu une chaussette."],
+  ref:["Fernand, le raffineur","Transforme le minerai en alliages et garde le plus joli caillou dans sa poche. Il a désormais onze poches, toutes pleines."],
+  power:["Dédé, le chauffeur","Enfourne le charbon en chantant faux. La Centrale tourne surtout pour couvrir le bruit."]
+};
+const layersTxt = n=>LAYERS.map((l,L)=>l.res.includes(n)?(L?String(L):"surface"):"").filter(Boolean).join(", ");
+const entry = (img,title,small,extra="",attr="")=>`<${attr?"button":"div"} class="entry" ${attr}>${img}<span><b>${title}</b><small>${small}</small>${extra}</span></${attr?"button":"div"}>`;
+const pic = src=>`<img src="${src}" alt="">`;
+function wikiHTML(tab){
+  const tabs=[["res","Minerais"],["build","Bâtiments"],["team","Personnages"]];
+  let h=head("📖 Encyclopédie")+`<div class="wtabs">${tabs.map(([k,t])=>`<button data-act="wtab" data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div>`;
+  if(tab==="build"){
+    h+=Object.entries(BUILD).map(([k,B])=>entry(pic(ASSETS.building[k][0]),B.name,
+      `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}`)).join("");
+    h+=Object.values(DECK).map(D=>entry(`<i>${D.icon}</i>`,D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
+    h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, 3 niveaux chacun.</small></p>`;
+  } else if(tab==="team"){
+    h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
+      const key=LOOK[k], [tag,story]=STORIES[key], T=TRADES[k];
+      const when=S.workers[k]?"Dans l'équipe":HIRE[k]?`À recruter à l'Atelier (couche ${HIRE[k].layer})`:`Arrive à la couche ${CREW_UNLOCK[k]}`;
+      const name=S.workers[k]?esc(S.workers[k].name):n;
+      return entry(pic(`assets/portrait_${key}.png`),name,`${T.icon} ${T.name} : ${T.text.toLowerCase()} · ${when}`,`<em>${tag} ${story}</em>`);
+    }).join("")+`<h3>AU CAMP</h3>`+Object.entries(NPC_STORIES).map(([k,[n,story]])=>
+      entry(`<i>${NPC[k].carry}</i>`,n,`Travaille au bâtiment « ${BUILD[k].name} »`,`<em>${story}</em>`)).join("");
+  } else {
+    h+=`<p>Touchez une ressource pour voir à quoi elle sert.</p>`+Object.keys(RES).sort((a,b)=>sourceLayer(a)-sourceLayer(b)).map(n=>
+      entry(pic(resImg(n)),n,`${n==="Bois"?"Arbres en surface":`Couche ${layersTxt(n)}`}${sourceLayer(n)>maxOpen()?" · pas encore atteinte":""}`,"",`data-act="res" data-n="${n}" data-from="wiki"`)).join("");
+  }
+  return h;
+}
+// logo de l'encyclopédie, quand l'image existe ; sinon l'emoji reste
+{ const img=new Image(); img.className="ni"; img.alt=""; img.onload=()=>$("#wikiicon").replaceWith(img); img.src="assets/ui_encyclo.png"; }
 
 /* ============ SIMULATION ============ */
 let timers = { ref:0, power:0 };
@@ -1652,6 +1703,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["2.5","23/12/2026",["Encyclopédie : minerais, bâtiments, plateformes et personnages"]],
  ["2.4","23/12/2026",["Nouvelles images pour les plateformes et les escaliers"]],
  ["2.3","23/12/2026",["Options : version du jeu, recherche de mise à jour et historique"]],
  ["2.2","23/12/2026",["Plateformes et escaliers dans les galeries : les bâtiments se posent dessus"]],
@@ -1747,7 +1799,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="ach"?achHTML() : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="ach"?achHTML() : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -1764,7 +1816,8 @@ function act(btn){
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
   if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; w.zone=[]; w.aim=null; save(); return render(); }
   if(a==="zone") return startPicking(+btn.dataset.k);
-  if(a==="res") return openPanel({type:"res",n:btn.dataset.n});
+  if(a==="res") return openPanel({type:"res",n:btn.dataset.n,from:btn.dataset.from});
+  if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="deliver"){ deliver(+btn.dataset.k); save(); return render(); }
   if(a==="check") return checkUpdate();
   if(a==="reload"){ save(); return location.reload(); }
