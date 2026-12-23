@@ -1773,7 +1773,8 @@ const EMO={"💫":"ico_dizzy","🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes","🛠":"ui_atelier",
   "⚡":"ui_energie","📦":"ui_stocks","🍽":"ui_food","🌙":"moon","☀":"sun","🐹":"mole_happy","🧱":"hz_block","🪨":"boulder_1","🪜":"decor_escalier",
   "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","❄":"cooler_1",
-  "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20"};
+  "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20",
+  "⚙":"ico_rouage","🤖":"ico_machine","🧑":"ico_colon","🌨":"ico_tempete","🌟":"ico_eclat","🚧":"ico_parcelle","👤":"ico_affecter"};
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
 function emoText(n){
   if(!n.parentNode || /^(SCRIPT|STYLE|TITLE|OPTION|TEXTAREA)$/.test(n.parentNode.nodeName) || !EMO_RE.test(n.data)) return;
