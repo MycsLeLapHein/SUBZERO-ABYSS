@@ -726,17 +726,38 @@ const logiCost = ()=>scale({alliage:8*(S.logi+1), energie:8*(S.logi+1)});
 const today = ()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
 /** Couche la moins profonde où l'on trouve une ressource. */
 const sourceLayer = r=>LAYERS.findIndex(l=>l.res.includes(r));
-/** Trois commandes par jour (heure de l'appareil), tirées des ressources déjà accessibles. */
+/** Ce que le joueur peut encore obtenir de chaque ressource : stock, cases à creuser et récoltes des filons accessibles. */
+function supply(){
+  const out={...S.res}, open=maxOpen(), ok=[];
+  for(let L=0;L<=open;L++) ok[L]=!blocked(L);
+  out.Bois=Infinity; // les arbres repoussent toujours
+  for(let i=2*COLS;i<N;i++){
+    const L=layerOf(i);
+    if(L>open) break;
+    if(!ok[L] || S.b[i]) continue;
+    const k=kindOf(i), times=k==="gem" ? usesLeft(i) : S.g[i] ? 0 : 1;
+    if(times<=0) continue;
+    const r=resOf(i), q=k==="gem" ? 5+Math.ceil(L/2) : k==="boulder" ? 6+L : 3+Math.ceil(L/2);
+    out[r]=(out[r]||0)+q*times;
+  }
+  return out;
+}
+/** Trois commandes par jour (heure de l'appareil), sur des ressources qu'on peut encore obtenir.
+    Une commande devenue impossible (filons épuisés) est remplacée. */
+let ordersSeen=0;
 function ensureOrders(){
-  if(S.orders && S.orders.day===today()) return;
-  const pool=Object.keys(RES).filter(r=>{ const L=sourceLayer(r); return L<=maxOpen() && !blocked(L); });
-  const list=[];
+  const fresh=!S.orders || S.orders.day!==today();
+  if(!fresh && Date.now()-ordersSeen<2000) return;
+  ordersSeen=Date.now();
+  const got=supply(), list=fresh?[]:S.orders.list.filter(o=>o.done || (got[o.r]||0)>=o.q);
+  const min=r=>["minerai","charbon"].includes(RES[r].cat)?15:20;
+  const pool=Object.keys(RES).filter(r=>(got[r]||0)>=min(r) && !list.some(o=>o.r===r));
   while(list.length<3 && pool.length){
-    const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0], L=sourceLayer(r), cat=RES[r].cat;
-    const q=cat==="minerai"||cat==="charbon" ? 15+5*Math.floor(Math.random()*4) : 20+5*Math.floor(Math.random()*5);
+    const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0], L=sourceLayer(r);
+    const q=Math.min(min(r)+5*Math.floor(Math.random()*(min(r)===15?4:5)), 5*Math.floor(got[r]/5));
     list.push({r, q, alloy:3+L+Math.floor(q/20), food:20+5*L, done:false});
   }
-  S.orders={day:today(), list, bonus:false};
+  S.orders={day:today(), list, bonus:!fresh && S.orders.bonus};
 }
 function deliver(k){
   const o=S.orders.list[k];
@@ -1704,6 +1725,7 @@ function installHTML(){
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
  ["2.7","23/12/2026",["Encyclopédie : les images du camp, des plateformes et des escaliers remplacent les emojis"]],
+ ["2.7","23/12/2026",["Les commandes ne demandent plus que des ressources que vous pouvez obtenir"]],
  ["2.6","23/12/2026",["Nouveau logo pour l'encyclopédie"]],
  ["2.5","23/12/2026",["Encyclopédie : minerais, bâtiments, plateformes et personnages"]],
  ["2.4","23/12/2026",["Nouvelles images pour les plateformes et les escaliers"]],
