@@ -102,13 +102,13 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.sleep::after{content:"z";position:absolute;right:-5px;top:-9px;font:700 11px sans-serif;transform:rotate(90deg);color:#fff}
 .miner.eat::after{content:"🍲";position:absolute;right:-9px;top:-6px;font-size:10px}
 .miner.img .h,.miner.img .b,.miner.img .p{display:none}
-.miners .miner.skin{flex:none;width:41px;height:39px;margin:0 -14px}
+.miners .miner.skin{flex:none;width:45px;height:43px;margin:0 -16px}
 .miner.skin.sleep,.miner.skin.hurt{transform:none}
 .miner.skin.sleep::after,.miner.skin.hurt::after{transform:none;top:6px;right:2px}
 .miner.skin.eat::after{content:none}
 .miner.skin.left{scale:-1 1}
 /* coup de pioche : bande de 4 images (levée, mi-course, impact, éclats), un coup par seconde */
-.miners .miner.skin.dig:not(.npc){width:51px;margin:0 -19px;background-size:400% 100%;animation:strike 1s step-end infinite}
+.miners .miner.skin.dig:not(.npc){width:59px;height:45px;margin:0 -23px;background-size:400% 100%;animation:strike 1s step-end infinite}
 @keyframes strike{0%{background-position:0 100%}35%{background-position:33.333% 100%}50%{background-position:66.667% 100%}70%,100%{background-position:100% 100%}}
 .miners .miner.npc.skin{width:44px;height:37px;scale:1;margin:0 -15px;translate:15px 2px}
 .miners .miner.npc.skin.left{scale:-1 1}
@@ -164,8 +164,8 @@ nav .ni{margin:0;line-height:26px;font-size:21px}
 .card[data-crew="0"]{--face:url(assets/portrait_nova.png)}
 .card[data-crew="1"]{--face:url(assets/portrait_brick.png)}
 .card[data-crew="2"]{--face:url(assets/portrait_iris.png)}
-.card[data-crew="3"]{--face:url(assets/portrait_nova.png)}.card[data-crew="3"]::before{filter:hue-rotate(110deg)}
-.card[data-crew="4"]{--face:url(assets/portrait_brick.png)}.card[data-crew="4"]::before{filter:hue-rotate(250deg)}
+.card[data-crew="3"]{--face:url(assets/portrait_max.png)}
+.card[data-crew="4"]{--face:url(assets/portrait_rosa.png)}
 .portrait{display:block;width:96px;height:96px;margin:4px auto}
 .screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center;padding:24px 16px calc(32px + env(safe-area-inset-bottom));background:#0b0a1a}
 .screen[hidden]{display:none}
@@ -226,7 +226,7 @@ const pnjImg = t=>({ walk:`assets/npc_${t}_walk.png`, work:`assets/npc_${t}_work
 const resImg = n=>`assets/res_${n.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/ /g,"_")}.png`;
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
-  skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris"), mineurImg("nova"), mineurImg("brick") ],   // dans l'ordre de CREW
+  skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris"), mineurImg("max"), mineurImg("rosa") ],   // dans l'ordre de CREW
   layer: Object.fromEntries(Array.from({length:20},(_,k)=>[k+1,`assets/layer_${String(k+1).padStart(2,"0")}.jpg`])),  // tuiles sans raccord
   building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
   npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power") }   // personnages des bâtiments
@@ -300,8 +300,7 @@ const TRADES = [ // métier de chaque mineur, dans l'ordre de CREW
 ];
 // le 4e et le 5e se recrutent à l'Atelier ; en attendant leurs images, ils reprennent celles de Nova et Brick, teintées
 const HIRE = {3:{layer:6,alliage:120}, 4:{layer:10,alliage:350}};
-const LOOK = ["nova","brick","iris","nova","brick"];
-const TINT = ["","","","hue-rotate(110deg)","hue-rotate(250deg)"];
+const LOOK = ["nova","brick","iris","max","rosa"];
 const CREW_UNLOCK = [1,3,6]; // couche à atteindre pour avoir chaque mineur
 const newWorker = k=>({name:CREW[k][0],e:100,o:100,h:100-k*12,eating:false,hurt:0,trapped:0,zone:[],aim:null,man:null,pos:START-1+k,goal:null,step:0,state:"idle"});
 const ENERGY_LAYERS = {7:.12, 16:.38, 20:.25}; // énergie/s par mineur qui y creuse
@@ -1148,7 +1147,6 @@ function render(){
     const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; } // calé sur l'horloge, comme le bruit
     m.style.backgroundImage = img?`url("${img}")`:"";
-    m.style.filter=TINT[k];
     const card=$("#crew").children[k];
     const label="● "+w.name; if(card.children[0].textContent!==label) card.children[0].textContent=label;
     setHTML(card.children[1], icons(stateTxt(w)));
@@ -1514,7 +1512,7 @@ function renderMiner(k){
     el._h="miner"+k;
     const gauge=(id,label,cls)=>`<div class="gauge">${label} : <b id="${id}t"></b><div class="bar ${cls}"><i id="${id}b"></i></div></div>`;
     el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
-      `<img class="portrait" src="assets/portrait_${LOOK[k]}.png" style="filter:${TINT[k]}" alt="">`+
+      `<img class="portrait" src="assets/portrait_${LOOK[k]}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p>${TRADES[k].icon} <b>${TRADES[k].name}</b> : ${TRADES[k].text}.</p>`+
       `<p id="mdo"></p><p id="mtime"></p>`+
