@@ -218,7 +218,7 @@ body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier
 .versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
 .wtabs{display:flex;gap:6px;margin-top:8px}.wtabs button{flex:1;padding:7px 2px;font-size:12px}
 .entry{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:8px;padding:8px 10px;border-radius:10px;background:#23213f;border:0}
-.entry>img,.entry>i{width:44px;height:44px;flex:none;object-fit:contain;font-style:normal;font-size:28px;text-align:center;line-height:44px}
+.entry>img,.entry>i{width:56px;height:56px;flex:none;object-fit:contain;font-style:normal;font-size:28px;text-align:center;line-height:56px}
 .entry>span{flex:1;min-width:0}
 .entry b{display:block}
 .entry small{display:block;font-size:12px;opacity:.8;margin-top:2px}
@@ -922,11 +922,11 @@ const entry = (img,title,small,extra="",attr="")=>`<${attr?"button":"div"} class
 const pic = src=>`<img src="${src}" alt="">`;
 function wikiHTML(tab){
   const tabs=[["res","Minerais"],["build","Bâtiments"],["team","Personnages"]];
-  let h=head("📖 Encyclopédie")+`<div class="wtabs">${tabs.map(([k,t])=>`<button data-act="wtab" data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div>`;
+  let h=head(`<img class="ni" src="assets/ui_encyclo.png" alt=""> Encyclopédie`)+`<div class="wtabs">${tabs.map(([k,t])=>`<button data-act="wtab" data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div>`;
   if(tab==="build"){
     h+=Object.entries(BUILD).map(([k,B])=>entry(pic(ASSETS.building[k][0]),B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}`)).join("");
-    h+=Object.values(DECK).map(D=>entry(`<i>${D.icon}</i>`,D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
+    h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, 3 niveaux chacun.</small></p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
@@ -935,7 +935,7 @@ function wikiHTML(tab){
       const name=S.workers[k]?esc(S.workers[k].name):n;
       return entry(pic(`assets/portrait_${key}.png`),name,`${T.icon} ${T.name} : ${T.text.toLowerCase()} · ${when}`,`<em>${tag} ${story}</em>`);
     }).join("")+`<h3>AU CAMP</h3>`+Object.entries(NPC_STORIES).map(([k,[n,story]])=>
-      entry(`<i>${NPC[k].carry}</i>`,n,`Travaille au bâtiment « ${BUILD[k].name} »`,`<em>${story}</em>`)).join("");
+      entry(pic(`assets/npc_${k}_idle.png`),n,`Travaille au bâtiment « ${BUILD[k].name} »`,`<em>${story}</em>`)).join("");
   } else {
     h+=`<p>Touchez une ressource pour voir à quoi elle sert.</p>`+Object.keys(RES).sort((a,b)=>sourceLayer(a)-sourceLayer(b)).map(n=>
       entry(pic(resImg(n)),n,`${n==="Bois"?"Arbres en surface":`Couche ${layersTxt(n)}`}${sourceLayer(n)>maxOpen()?" · pas encore atteinte":""}`,"",`data-act="res" data-n="${n}" data-from="wiki"`)).join("");
@@ -1703,6 +1703,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["2.7","23/12/2026",["Encyclopédie : les images du camp, des plateformes et des escaliers remplacent les emojis"]],
  ["2.6","23/12/2026",["Nouveau logo pour l'encyclopédie"]],
  ["2.5","23/12/2026",["Encyclopédie : minerais, bâtiments, plateformes et personnages"]],
  ["2.4","23/12/2026",["Nouvelles images pour les plateformes et les escaliers"]],
