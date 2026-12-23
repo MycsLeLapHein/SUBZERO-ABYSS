@@ -351,7 +351,7 @@ const BUILD = {
           desc:l=>`Couvre ${l} couche(s) à partir d'ici · 4 unités d'O2` },
   food: { name:"Serre / Cantine", icon:"FOOD", color:"#6dff8a", min:0, unlock:0,
           cost:[{bois:20},{bois:30,roche:20},{roche:60,alliage:8},{roche:200,alliage:60}],
-          desc:l=>`+${(FOOD_RATE*l).toFixed(2)} nourriture/s · stock +${50*l}` },
+          desc:l=>`+${(FOOD_RATE*l).toFixed(2)} nourriture/s · stock +${30*l}` },
   ref:  { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", min:0, unlock:2,
           cost:[{roche:40},{roche:60,alliage:10},{roche:120,alliage:30},{roche:250,alliage:100}],
           desc:l=>`${l} alliage(s) toutes les ${REF_EVERY} s (minerais bruts)` },
@@ -555,7 +555,7 @@ const maxOpen = ()=>openCache;
 const buildings = type=>Object.entries(S.b).filter(([,b])=>b.t===type).map(([i,b])=>({i:+i,L:layerOf(+i),l:b.l}));
 const buildCount = L=>Object.keys(S.b).filter(i=>layerOf(+i)===L).length;
 const sumLevels = type=>buildings(type).reduce((a,b)=>a+b.l,0);
-const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.1*S.logi))+(hasBonus(3)?50:0);
+const foodCap  = ()=>Math.round((100+30*sumLevels("food"))*(1+.1*S.logi))+(hasBonus(3)?50:0);
 const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.1*S.logi));
 /** Niveau du meilleur bâtiment d'un type (un seul suffit pour Forge, Infirmerie, Dortoir, Monte-charge et Laboratoire). */
 const best = type=>buildings(type).reduce((a,b)=>Math.max(a,b.l),0);
@@ -1361,13 +1361,14 @@ function goUp(w,dt,weak){
   if(k>0){ w.pos=path[k]; w.step-=k; }
   return false;
 }
-/** Mange au camp (0,55 ration par point de satiété). */
+const MEAL_COST=.75; // rations par point de satiété
+/** Mange au camp. */
 function eat(w,dt){
   if(!goUp(w,dt,w.h<=0)) return;
   if(w.state!=="eat"){ sfx("repas"); count("meal"); }
   w.state="eat";
-  const bite=Math.min(10*dt, 100-w.h, S.food/.55);
-  w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-.55*bite);
+  const bite=Math.min(10*dt, 100-w.h, S.food/MEAL_COST);
+  w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-MEAL_COST*bite);
 }
 /** Assommé : remonte au ralenti, puis se soigne au camp. */
 function recover(w,dt){
@@ -2079,6 +2080,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.5","23/12/2026",["La nourriture compte : les mineurs mangent plus et la réserve est plus petite"]],
  ["4.4","23/12/2026",["Le bois ne s'entasse plus : réserve de 500, puis les mineurs arrêtent de couper"]],
  ["4.3","23/12/2026",["Équilibrage : la pioche coûte un peu moins cher, pour des attentes moins longues"]],
  ["4.2","23/12/2026",["Dangers : sources d'eau (Pompe à eau), poches de gaz (Ventilateur), lave (Blocs de pierre) et Refroidisseur","La taupe : elle flaire les coffres et les fossiles tant qu'on la nourrit"]],

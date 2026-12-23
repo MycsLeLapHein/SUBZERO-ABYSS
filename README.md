@@ -39,6 +39,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Chaque récolte de filon donne aussi des cailloux, pour que la roche reste renouvelable.
 - Les couches profondes sont plus dures à creuser (jusqu'à 2 fois).
 - Bois : réserve limitée à 500 ; au-delà, les mineurs sans travail ne coupent plus.
+- Un repas coûte 0,75 ration par point de satiété ; chaque niveau de Serre ajoute 30 à la réserve.
 - Écran maintenu allumé (réglable dans Options), trois objectifs au début de la partie.
 
 ## Idées pour plus tard
