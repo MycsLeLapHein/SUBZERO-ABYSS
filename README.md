@@ -44,3 +44,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Plateformes (5 bois) et escaliers (8 bois) à poser dans les galeries. Dans le vide, un bâtiment demande une plateforme ; les deux retiennent les rochers.
 - Options : version du jeu, bouton de mise à jour et historique. À chaque mise en ligne, ajouter une entrée en tête de `VERSIONS` dans `index.html`.
 - Encyclopédie : où trouver chaque ressource, les bâtiments, plateformes et escaliers, et l'histoire des personnages. Logo : `assets/ui_encyclo.png` s'il existe.
+- Bâtiments : bouton « Déplacer » (gratuit, niveau gardé). Succès : les nouveaux sont marqués jusqu'à ce qu'on les touche ; tri Tous / Débloqués / Verrouillés.
