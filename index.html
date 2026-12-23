@@ -220,8 +220,8 @@ body.wide #banner{zoom:var(--ui)}
     <button data-nav="front"><img class="ni" src="assets/ui_front.png" alt="">Front</button>
     <button data-nav="up"><img class="ni" src="assets/ui_atelier.png" alt="">Atelier</button>
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
-    <button data-nav="museum"><span class="ni">🏛</span>Musée</button>
-    <button data-nav="ach"><span class="ni">🏆</span>Succès<em id="achnew"></em></button>
+    <button data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt="">Musée</button>
+    <button data-nav="ach"><img class="ni" src="assets/ui_succes.png" alt="">Succès<em id="achnew"></em></button>
     <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
   </nav>
   <div id="picker" hidden><p></p><div><button data-pick="rect">▭ Rectangle</button><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
@@ -1455,7 +1455,7 @@ function stockHTML(){
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
   return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><div class="reslist">${rows}</div>`+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
-    `<button class="opt" data-nav="museum">🏛 Musée<small>${S.fossils.length}/${FOSSILS.length} fossiles exposés</small></button>`+
+    `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length}/${FOSSILS.length} fossiles exposés</small></button>`+
     `<h3>JOURNAL DU VIEUX MINEUR ${S.pages}/${PAGES.length}</h3>`+
     (PAGES.slice(0,S.pages).map(t=>`<div class="page">${t}</div>`).join("")||"<p>Ses pages sont dans les coffres enfouis.</p>");
 }
