@@ -11,7 +11,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Un mineur affamé remonte manger à la surface, tant que la réserve n'est pas vide.
 - Un bâtiment posé sur un bloc le rend non minable tant qu'il est là.
 
-- Rochers : quand la case du dessous est creusée, ils tremblent puis tombent. Un mineur touché est assommé et remonte se soigner ; l'accident coûte des Alliages (plus cher en profondeur).
+- Rochers : quand la case du dessous est creusée, ils tremblent puis tombent. Un mineur touché est assommé et remonte se soigner ; l'accident coûte des Alliages (plus cher en profondeur, au plus une fois toutes les 10 min et jamais plus d'un dixième de la réserve).
 - Dangers : après 1 minute sans nourriture ou sans oxygène, un mineur s'évanouit et passe 6 minutes à l'infirmerie (moins avec l'Infirmerie).
 - Un coffre et un fossile cachés par couche : bonus, plans de construction gratuite, pages du journal (voir Stocks).
 - Au retour (plus d'une minute), un résumé de ce qui s'est passé depuis le dernier.
@@ -40,7 +40,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Chaque récolte de filon donne aussi des cailloux, pour que la roche reste renouvelable.
 - Les couches profondes sont plus dures à creuser (jusqu'à 2 fois).
 - Bois : réserve limitée à 500 ; au-delà, les mineurs sans travail ne coupent plus.
-- Un repas coûte 0,75 ration par point de satiété ; chaque niveau de Serre ajoute 30 à la réserve.
+- Un repas coûte 0,75 ration par point de satiété ; chaque niveau de Serre ajoute 30 à la réserve. Chaque nouvelle Serre coûte plus cher (bois, puis alliages et roche à partir de la 5e).
 - Écran maintenu allumé (réglable dans Options), trois objectifs au début de la partie.
 
 ## Idées pour plus tard
@@ -57,3 +57,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Marchand de passage (dès la couche 2, de jour, toutes les 20 min pendant 3 min ; ses pièces paient l'équipement) : achète des lots de 25 contre des pièces, vend 3 articles. Images attendues : `assets/merchant_idle.png`, `merchant_cart.png`, `portrait_merchant.png`.
 - Vestiaire (4.11, coûts en ressources, alliages et pièces du marchand) : six tenues par mineur (rang exigé selon la profondeur, sinon −15 % de vitesse par rang) et quatre protections (le bâtiment correspondant d'abord). Images attendues : `assets/wardrobe_1..4.png`.
 - 4.16 : colons (Maisons, +25 % par colon), chaîne Fonderie → Atelier d'usinage → Assembleuse, niveaux sans limite, voisinage +25 %, parcelles de surface, convois, tempêtes, mine suivante. Images attendues : `assets/{house,smelter,cutter,assembler}_1..4.png`.
+- 4.23 : colons plus gourmands (0,025 ration/s), la Fonderie consomme de la roche, entrepôts limités (200 lingots, 100 rouages, 30 machines), convoi manqué payé aussi en Alliages, tempêtes plus exigeantes en combustible.

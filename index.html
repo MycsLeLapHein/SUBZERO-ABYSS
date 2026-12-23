@@ -377,7 +377,7 @@ const BUILD = {
           desc:l=>`Couvre ${l} couche(s) à partir d'ici · 4 unités d'O2` },
   food: { name:"Serre / Cantine", icon:"FOOD", color:"#6dff8a", min:0, unlock:0,
           cost:[{bois:20},{bois:30,roche:20},{roche:60,alliage:8},{roche:200,alliage:60}],
-          desc:l=>`+${(FOOD_RATE*l).toFixed(2)} nourriture/s · stock +${30*l}` },
+          desc:l=>`+${(FOOD_RATE*l).toFixed(2)} nourriture/s · stock +${30*l} · chaque Serre coûte plus que la précédente` },
   ref:  { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", min:0, unlock:2,
           cost:[{roche:40},{roche:60,alliage:10},{roche:120,alliage:30},{roche:250,alliage:100}],
           desc:l=>`${l} alliage(s) toutes les ${REF_EVERY} s (minerais bruts)` },
@@ -419,7 +419,7 @@ const BUILD = {
           desc:l=>`Loge ${2*l} colons · à affecter aux bâtiments` },
   smelter:{ name:"Fonderie", icon:"🏭", color:"#ff9a52", min:0, unlock:4,
           cost:[{roche:100,alliage:40},{roche:180,alliage:120},{roche:300,alliage:250},{roche:450,alliage:500}],
-          desc:l=>`Colons : ${Math.min(l,3)} · chacun fond 4 minerais, 1 charbon et 5 énergie en 1 lingot toutes les 45 s` },
+          desc:l=>`Colons : ${Math.min(l,3)} · chacun fond 4 minerais, 1 charbon, 8 roches et 5 énergie en 1 lingot toutes les 45 s` },
   cutter:{ name:"Atelier d'usinage", icon:"⚙", color:"#c7d0e0", min:0, unlock:7,
           cost:[{roche:200,alliage:150,lingot:10},{alliage:300,lingot:25},{alliage:500,lingot:50},{alliage:800,lingot:90}],
           desc:l=>`Colons : ${Math.min(l,3)} · chacun tourne 3 lingots et 10 énergie en 1 rouage toutes les 90 s` },
@@ -684,7 +684,7 @@ const wear     = L=>L===6?1.1:L===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
 const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couches de 12 rangées)
 /** Temps d'une case pour UN mineur, en secondes. Les couches profondes pèsent jusqu'à 2 fois plus, pour rester dures à 5 mineurs. */
-const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)*(1+.4*hard())/pickSpeed()/(1+.15*perk("dig")); };
+const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)*(1+.6*hard())/pickSpeed()/(1+.15*perk("dig")); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
 const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i);
@@ -925,12 +925,15 @@ function knock(w,why){
   sfx("mineur_assomme",.25);
   w.hurt=40*(1-.07*(w.gear||0)); w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
   w.e=clamp(w.e-25); S.log.hurt++; count("hurt"); w.hits=(w.hits||0)+1; w.faint=false; w.dying=0;
-  const cost=Math.min(Math.floor(S.alliage), accidentCost(layerOf(w.pos))); S.alliage-=cost;
+  // les soins se paient au plus une fois par tranche de 10 minutes, et jamais plus d'un dixième de la réserve :
+  // une coulée de lave qu'on laisse courir coûte cher sans jamais empêcher d'acheter la suite
+  const cost=S.feeWait>0 ? 0 : Math.min(accidentCost(layerOf(w.pos)), Math.floor(S.alliage*.1)); S.alliage-=cost; if(cost) S.feeWait=FEE_WAIT;
   const bill=cost?` Soins : −${cost} Alliages.`:"";
   toast(why ? `${why} : ${esc(w.name)} !<br><small>Direction le camp pour se soigner.${bill}</small>` : `💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.${bill}</small>`);
 }
 /** Alliages que coûte un accident : plus il arrive profond, plus il coûte. */
 const accidentCost = L=>10+8*L;
+const FEE_WAIT=600;
 const STARVE_TIME=60, FAINT_TIME=360; // secondes à zéro avant de s'évanouir, puis à l'infirmerie
 /** Sans nourriture ou sans oxygène trop longtemps : évanoui, on le porte au camp. */
 function faint(w,why){
@@ -974,7 +977,9 @@ const costTxt = cost=>!Object.keys(cost).length?"Gratuit (plan trouvé)":Object.
 const mid = ()=>maxOpen()>=10?1.5:1;
 const scale = c=>Object.fromEntries(Object.entries(c).map(([k,v])=>[k,Math.round(v*mid())]));
 /** Un plan trouvé dans un coffre rend la construction gratuite. */
-const buildCost = key=>S.plans[key]?{}:scale(BUILD[key].cost[0]);
+const buildCost = key=>S.plans[key]?{}:scale(key==="food"?serreCost(buildings("food").length):BUILD[key].cost[0]);
+/** Chaque Serre coûte plus que la précédente ; à partir de la 5e, il faut aussi des alliages et de la roche. */
+const serreCost = n=>({bois:Math.min(450,20+8*n), ...(n>=4?{alliage:12*(n-3), roche:15*(n-3)}:{})});
 /* ---------- minerais : la pioche et les bâtiments en réclament ---------- */
 /** Minerais (et charbon) d'une couche ; si elle n'en a pas, ceux de la couche au-dessus. */
 const oresOf = L=>{ for(;L>1;L--){ const o=LAYERS[L].res.filter(r=>r!=="Bois" && RES[r].cat!=="roche"); if(o.length) return o; } return ["Fer"]; };
@@ -1033,19 +1038,22 @@ const fed = ()=>S.food>0 && !S.cold && !(stormRaw());
 /** Puissance d'un type : niveaux, voisinage et colons affectés (+25 % chacun). */
 const output = ()=>1+.15*perk("prod");
 const eff = type=>output()*buildings(type).filter(x=>x.L || !stormRaw()).reduce((a,x)=>a+x.l*boost(x.i)*(1+.25*(fed()?workersAt(S.b[x.i]):0)),0);
-const ARRIVAL=240, HEAT_EVERY=600, COLON_FOOD=.012; // secondes entre arrivées, entre deux corvées de chauffage ; rations/s
+const ARRIVAL=240, HEAT_EVERY=600, COLON_FOOD=.025; // secondes entre arrivées, entre deux corvées de chauffage ; rations/s
 // [durée par colon en secondes, ce que ça consomme]
 const CHAIN={
-  smelter:{out:"lingot",  time:45,  need:{minerai:4,Charbon:1,energie:5}},
+  smelter:{out:"lingot",  time:45,  need:{minerai:4,Charbon:1,roche:8,energie:5}},
   cutter:{out:"rouage",   time:90,  need:{lingot:3,energie:10}},
   assembler:{out:"machine",time:240, need:{rouage:4,lingot:2,alliage:20,energie:20}}
 };
+const GOODS_CAP={lingot:200,rouage:100,machine:30}; // entrepôt plein : l'atelier s'arrête et ne consomme plus rien
 /** Minerais que les chaînes peuvent prendre : ce qui dépasse les réserves. */
 const spareOres = ()=>{ const pc=pickCost(); return Object.keys(S.res).filter(r=>RES[r].cat==="minerai").map(r=>[r,Math.max(0,S.res[r]-reserveOf(r,pc))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]); };
+/** Ce qu'un atelier peut prendre : la roche de la prochaine pioche reste toujours de côté. */
+const chainHave = c=>c==="roche" ? have(c)-(S.pick<30?pickCost().roche:0) : have(c);
 function feedChain(need){
   const ores=need.minerai?spareOres():[];
   if(need.minerai && ores.reduce((a,x)=>a+x[1],0)<need.minerai) return false;
-  if(Object.entries(need).some(([c,q])=>c!=="minerai" && have(c)<q)) return false;
+  if(Object.entries(need).some(([c,q])=>c!=="minerai" && chainHave(c)<q)) return false;
   for(const [c,q] of Object.entries(need)){
     if(c!=="minerai"){ take(c,q); continue; }
     let left=q; for(const [r,n] of ores){ const u=Math.min(n,left); S.res[r]-=u; left-=u; if(!left) break; }
@@ -1056,7 +1064,8 @@ function feedChain(need){
 function chainLock(b){
   if(!workersAt(b)) return "Aucun colon affecté";
   if(!fed()) return stormRaw()?"La tempête bloque le camp":S.food<=0?"Les colons ont faim":"Les colons grelottent : plus rien pour se chauffer";
-  const c=CHAIN[b.t], miss=Object.entries(c.need).filter(([k,q])=>k==="minerai"?spareOres().reduce((a,x)=>a+x[1],0)<q:have(k)<q).map(([k])=>k==="minerai"?"minerais en trop":CATS[k]||k);
+  if(S.goods[CHAIN[b.t].out]>=GOODS_CAP[CHAIN[b.t].out]) return "Entrepôt plein";
+  const c=CHAIN[b.t], miss=Object.entries(c.need).filter(([k,q])=>k==="minerai"?spareOres().reduce((a,x)=>a+x[1],0)<q:chainHave(k)<q).map(([k])=>k==="minerai"?"minerais en trop":CATS[k]||k);
   return miss.length?`Il manque : ${miss.join(", ")}`:null;
 }
 /* ---------- convois : livraisons à honorer avant leur départ ---------- */
@@ -1072,12 +1081,14 @@ function newContract(){
   const worth=Object.entries(need).reduce((a,[r,q])=>a+q*(r==="machine"?150:r==="rouage"?25:r==="lingot"?8:1),0);
   return {need, t:CONTRACT_TIME, coins:10+Math.min(60,Math.round(worth/8)), alloy:20+3*deep+Math.round(worth/2)};
 }
+const lateFine = ()=>20+10*maxOpen();
 function contractTick(dt){
   const c=S.contract;
   if(c){
     if((c.t-=dt)>0) return;
     S.contract=null; const lost=Math.round(S.food*.2); S.food-=lost; count("late"); sfx("rate");
-    return toast(`<img class="emo" src="assets/ico_contrat.png" alt=""> Le convoi est reparti sans sa livraison.<br><small>Le camp a dû le dédommager : −${lost} nourriture.</small>`,6000);
+    const fine=Math.min(Math.floor(S.alliage),lateFine()); S.alliage-=fine;
+    return toast(`<img class="emo" src="assets/ico_contrat.png" alt=""> Le convoi est reparti sans sa livraison.<br><small>Le camp a dû le dédommager : −${lost} nourriture, −${fine} Alliages.</small>`,6000);
   }
   if(maxOpen()<4 || (S.nextContract-=dt)>0) return;
   S.nextContract=CONTRACT_WAIT; S.contract=newContract();
@@ -1092,12 +1103,12 @@ function honor(){
 function contractHTML(){
   const c=S.contract;
   if(!c) return head('<img class="emo" src="assets/ico_contrat.png" alt=""> Convoi')+"<p>Aucun convoi pour l'instant.</p>";
-  return head('<img class="emo" src="assets/ico_contrat.png" alt=""> Convoi')+`<p>Il repart dans <b>${fmt(c.t)}</b>. Sans livraison, le camp le dédommage : −20 % de nourriture.</p>`+
+  return head('<img class="emo" src="assets/ico_contrat.png" alt=""> Convoi')+`<p>Il repart dans <b>${fmt(c.t)}</b>. Sans livraison, le camp le dédommage : −20 % de nourriture et −${lateFine()} Alliages.</p>`+
     opt("honor","📦 Livrer",`${costTxt(c.need)}<br>Récompense : ${c.coins} 🪙 · ${c.alloy} Alliages`,!affordable(c.need));
 }
 /* ---------- tempêtes : annoncées, à préparer ---------- */
 /** Combustible qu'il faut avoir en réserve : charbon, le bois comptant pour un cinquième. */
-const stormFuel = ()=>6+Math.floor(maxOpen()/2)+Math.ceil(S.colons/2)+3*(S.world-1);
+const stormFuel = ()=>10+maxOpen()+S.colons+3*(S.world-1);
 const fuelStock = ()=>(S.res.Charbon||0)+Math.floor((S.res.Bois||0)/5);
 const stormReady = ()=>fuelStock()>=stormFuel() && S.food>=foodCap()/2;
 const stormRaw = ()=>S.storm.on>0 && !S.storm.ok; // tempête subie sans préparation
@@ -1174,7 +1185,7 @@ function colonyTick(dt){
   // chaînes de production
   for(const [i,b] of Object.entries(S.b)){
     const c=CHAIN[b.t], w=workersAt(b);
-    if(!c || !w || !fed()) continue;
+    if(!c || !w || !fed() || S.goods[c.out]>=GOODS_CAP[c.out]) continue;
     b.p=Math.min(1,(b.p||0)+dt*w*boost(+i)*output()/c.time);
     if(b.p>=1 && feedChain(c.need)){ b.p=0; S.goods[c.out]++; count(c.out); sfx("lingot"); }
   }
@@ -1737,6 +1748,7 @@ function tick(dt){
       sfx("coffre",.3); toast(`🎽 ${esc(w.name)} enfile : <b>${item==="tier"?TIERS[w.gear-1][0]:PROT[item].name}</b>`,5000); save();
     }
   }
+  S.feeWait=Math.max(0,(S.feeWait||0)-dt);
   fallRocks(dt);
   regrow(dt);
   hazards(dt);
@@ -1759,7 +1771,7 @@ function tick(dt){
     if(w.trapped>0){ w.trapped-=dt; w.state="idle"; return; }
     // brûlé une fois, le mineur a le temps de retraverser : sinon une coulée le renverrait au camp sans fin
     w.burn=Math.max(0,(w.burn||0)-dt);
-    if(S.haz[w.pos]==="l" && !w.burn){ w.burn=BURN_SAFE; count("burn"); knock(w,"🔥 Brûlé par la lave"); return; }
+    if(S.haz[w.pos]==="l" && !w.burn){ w.burn=BURN_SAFE; count("burn"); knock(w,"🔥 Brûlé par la lave (un bloc de pierre posé devant l'arrête)"); return; }
     const why = w.o<=0 && layerOf(w.pos)>0 ? "plus d'oxygène" : w.h<=0 && (S.food<10 || !(w.eating || w.state==="sleep")) ? "le ventre vide" : null;
     if(!why) w.dying=0;
     else{
@@ -1955,7 +1967,7 @@ function hydrate(d){
   }
   if(d.storm) o.storm={in:Math.min(STORM_EVERY,n(d.storm.in,STORM_EVERY)), on:Math.min(STORM_TIME,n(d.storm.on)), ok:!!d.storm.ok};
   GOODS.forEach(g=>{ o.goods[g]=Math.floor(n(d.goods&&d.goods[g])); });
-  o.plots=Math.min(PLOTS.length,Math.floor(n(d.plots))); o.colons=Math.min(999,Math.floor(n(d.colons)));
+  o.feeWait=Math.min(FEE_WAIT,n(d.feeWait)); o.plots=Math.min(PLOTS.length,Math.floor(n(d.plots))); o.colons=Math.min(999,Math.floor(n(d.colons)));
   o.arrive=Math.min(ARRIVAL,n(d.arrive)); o.heat=Math.min(HEAT_EVERY,n(d.heat)); o.cold=!!d.cold;
   if(d.craft && Number.isInteger(d.craft.k) && (d.craft.item==="tier"||Object.prototype.hasOwnProperty.call(PROT,d.craft.item))) o.craft={k:d.craft.k, item:d.craft.item, t:Math.min(3600,n(d.craft.t))};
   if(d.trader) o.trader={wait:Math.min(TRADER_WAIT,n(d.trader.wait,TRADER_WAIT)), left:Math.min(TRADER_STAY,n(d.trader.left)),
@@ -2699,6 +2711,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.23","24/12/2026",["Chaque Serre coûte plus cher que la précédente, et les colons mangent deux fois plus","La Fonderie consomme aussi la roche en trop ; les ateliers s'arrêtent quand l'entrepôt est plein","Un convoi manqué coûte aussi des Alliages","Les tempêtes demandent plus de combustible","Les mines suivantes sont plus dures à creuser","Les soins d'accident se paient au plus une fois toutes les 10 minutes"]],
  ["4.22","23/12/2026",["La surface retrouve sa taille d'avant, est deux fois plus longue, avec 4 nouvelles parcelles à vendre"]],
  ["4.21","23/12/2026",["Les escaliers ont la même taille partout et se suivent sans décalage","Nouveau correctif des traits noirs sous terre"]],
  ["4.20","23/12/2026",["La surface est plus grande : faites-la défiler de gauche à droite","Les panneaux « À vendre » ne cachent plus les arbres"]],
