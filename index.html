@@ -214,8 +214,8 @@ body.wide #banner{zoom:var(--ui)}
 .cell.stair::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cg stroke='%232a1606' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M0 40L40 0L40 7L7 40Z' fill='%236e4320'/%3E%3Crect x='0' y='33' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='8' y='25' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='16' y='17' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='24' y='9' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='32' y='1' width='10' height='4' fill='%23b9793a'/%3E%3C/g%3E%3Cpath d='M1 27L31 -3' stroke='%238a5a2c' stroke-width='1.6' fill='none'/%3E%3Cpath d='M5 23v11M21 7v11' stroke='%238a5a2c' stroke-width='1.6'/%3E%3C/svg%3E")}
 .cell.stair.flip::before{scale:-1 1}
 body.img-plat .cell.deck::before{background-image:url(assets/decor_plat.png)}
-/* l'escalier part du plancher de sa rangée et monte jusqu'à celui de la rangée du dessus, pour se raccorder aux plateformes */
-body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier.png);top:-29%;bottom:auto;height:118.5%}
+/* l'escalier part du sol de sa case et monte jusqu'au plancher de la rangée du dessus, pour se raccorder en haut et en bas */
+body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier.png);top:-29%;bottom:auto;height:129%}
 .cell.build.deep{background:#140d06;box-shadow:inset 0 0 0 99px #000a}
 .cell.build.deep .deco.art{inset:-40% -18% 10%}
 .cell.build.deep:not(.deck) .deco.art{inset:-40% -18% 2%}
@@ -1788,6 +1788,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["3.3","23/12/2026",["Le pied des escaliers touche le sol"]],
  ["3.2","23/12/2026",["Un bandeau prévient quand une mise à jour est disponible et recharge le jeu"]],
  ["3.1","23/12/2026",["Les escaliers rejoignent les plateformes"]],
  ["3.0","23/12/2026",["Les escaliers peuvent pivoter à gauche ou à droite"]],
