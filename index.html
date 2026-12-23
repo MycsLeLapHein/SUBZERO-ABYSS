@@ -214,7 +214,8 @@ body.wide #banner{zoom:var(--ui)}
 .cell.stair::before{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cg stroke='%232a1606' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M0 40L40 0L40 7L7 40Z' fill='%236e4320'/%3E%3Crect x='0' y='33' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='8' y='25' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='16' y='17' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='24' y='9' width='10' height='4' fill='%23b9793a'/%3E%3Crect x='32' y='1' width='10' height='4' fill='%23b9793a'/%3E%3C/g%3E%3Cpath d='M1 27L31 -3' stroke='%238a5a2c' stroke-width='1.6' fill='none'/%3E%3Cpath d='M5 23v11M21 7v11' stroke='%238a5a2c' stroke-width='1.6'/%3E%3C/svg%3E")}
 .cell.stair.flip::before{scale:-1 1}
 body.img-plat .cell.deck::before{background-image:url(assets/decor_plat.png)}
-body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier.png)}
+/* l'escalier part du plancher de sa rangée et monte jusqu'à celui de la rangée du dessus, pour se raccorder aux plateformes */
+body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier.png);top:-29%;bottom:auto;height:118.5%}
 .cell.build.deep{background:#140d06;box-shadow:inset 0 0 0 99px #000a}
 .cell.build.deep .deco.art{inset:-40% -18% 10%}
 .cell.build.deep:not(.deck) .deco.art{inset:-40% -18% 2%}
@@ -1287,8 +1288,16 @@ function buildMine(){
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
     `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
 }
-/** Sens d'un escalier : choisi par le joueur, sinon il suit ses voisins. Vrai s'il monte vers la gauche. */
-const stairLeft = i=>S.flip[i]!==undefined ? !!S.flip[i] : [i-COLS-1,i+COLS+1].some(j=>S.deck[j]==="s");
+/** Sens d'un escalier : choisi par le joueur, sinon celui qui se raccorde le mieux. Vrai s'il monte vers la gauche. */
+function stairLeft(i){
+  if(S.flip[i]!==undefined) return !!S.flip[i];
+  // voisins reliés en haut (plateforme ou escalier) et en bas (escalier), de chaque côté
+  const links=d=>{
+    const up=i-COLS+d, down=i+COLS-d, near=j=>Math.abs(j%COLS-i%COLS)===1;
+    return (near(up)&&S.deck[up]?1:0)+(near(down)&&S.deck[down]==="s"?1:0);
+  };
+  return links(-1)>links(1);
+}
 function cellClass(i){
   const B=S.b[i], k=kindOf(i);
   if(B) return "cell build"+(layerOf(i)?" deep"+(S.deck[i]||S.g[i+COLS]?" deck":""):"");
@@ -1773,6 +1782,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["3.1","23/12/2026",["Les escaliers rejoignent les plateformes"]],
  ["3.0","23/12/2026",["Les escaliers peuvent pivoter à gauche ou à droite"]],
  ["2.9","23/12/2026",["Déplacer les bâtiments déjà construits","Succès : les nouveaux sont repérés, et la liste se trie (débloqués, verrouillés)"]],
  ["2.8","23/12/2026",["Les commandes ne demandent plus que des ressources que vous pouvez obtenir"]],
