@@ -683,7 +683,7 @@ function autoTarget(w){
     return list.find((_,k)=>(r-=weight[k])<=0) ?? list[list.length-1];
   }
   // plus rien à creuser : exploiter le filon libre le plus profond
-  for(let i=N-1;i>=0;i--) if(isVein(i) && workable(i) && dist[i]<Infinity && !taken.has(i) && covered(layerOf(i))) return i;
+  for(let i=N-1;i>=0;i--) if(isVein(i) && !woodFull(i) && workable(i) && dist[i]<Infinity && !taken.has(i) && covered(layerOf(i))) return i;
   return null;
 }
 
@@ -714,7 +714,7 @@ function retarget(w){
       if(w.aim!==null){ w.goal=w.aim; return clear(route(prev,w.aim)); }
     }
   }
-  const stale = w.goal===null || !workable(w.goal) || (!S.g[w.goal] && !touchesTunnel(w.goal)) || (w.o<25 && !w.desperate && !covered(layerOf(w.goal)));
+  const stale = w.goal===null || !workable(w.goal) || (w.man===null && woodFull(w.goal)) || (!S.g[w.goal] && !touchesTunnel(w.goal)) || (w.o<25 && !w.desperate && !covered(layerOf(w.goal)));
   if(stale) w.goal=autoTarget(w);
   if(w.goal===null) return null;
   const {dist,prev}=paths(w.pos);
@@ -722,7 +722,12 @@ function retarget(w){
   return clear(route(prev,w.goal));
 }
 
-function addRes(name,q){ S.res[name]=(S.res[name]||0)+q; }
+const WOOD_CAP=500; // au-delà, le bois ne sert plus à rien : on arrête de le stocker
+function addRes(name,q){
+  const cur=S.res[name]||0;
+  S.res[name]=name==="Bois" ? Math.max(cur,Math.min(WOOD_CAP,cur+q)) : cur+q;
+}
+const woodFull = i=>KIND[i]==="tree" && (S.res.Bois||0)>=WOOD_CAP;
 /** Ouvre le coffre ou ramasse le fossile caché dans la case, et renvoie le message. */
 function discover(i){
   const type=S.secrets[i], L=layerOf(i);
@@ -1605,7 +1610,7 @@ function render(){
   const ore = Object.entries(S.res).reduce((a,[n,q])=>a+(["minerai","charbon"].includes(RES[n].cat)?q:0),0);
   setHTML($("#chips"),[
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
-    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
+    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${WOOD_CAP}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
     [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`]
   ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip());
 
@@ -2074,6 +2079,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.4","23/12/2026",["Le bois ne s'entasse plus : réserve de 500, puis les mineurs arrêtent de couper"]],
  ["4.3","23/12/2026",["Équilibrage : la pioche coûte un peu moins cher, pour des attentes moins longues"]],
  ["4.2","23/12/2026",["Dangers : sources d'eau (Pompe à eau), poches de gaz (Ventilateur), lave (Blocs de pierre) et Refroidisseur","La taupe : elle flaire les coffres et les fossiles tant qu'on la nourrit"]],
  ["4.1","23/12/2026",["Température par couche : trop froid on mange plus, trop chaud on fatigue plus vite","Chaudière (couche 4) et Ventilateur (couche 9) pour régler la température"]],

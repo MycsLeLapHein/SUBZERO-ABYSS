@@ -38,6 +38,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Pioche : +20 % de vitesse par niveau. Raffinerie : une fournée toutes les 15 s. Logistique : stocks +10 %, repos +10 %, conso nourriture −3 %, O2 −6 % (jusqu'à −60 %) par niveau. Cette économie allège la demande au Générateur, pas la baisse sans air (100 % à 0 en 1 min 30).
 - Chaque récolte de filon donne aussi des cailloux, pour que la roche reste renouvelable.
 - Les couches profondes sont plus dures à creuser (jusqu'à 2 fois).
+- Bois : réserve limitée à 500 ; au-delà, les mineurs sans travail ne coupent plus.
 - Écran maintenu allumé (réglable dans Options), trois objectifs au début de la partie.
 
 ## Idées pour plus tard
