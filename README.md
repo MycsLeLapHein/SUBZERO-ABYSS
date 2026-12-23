@@ -42,3 +42,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - Téléporteur : à poser dans une couche assez profonde, relié à la surface (cuisine) pour éviter le trajet.
 - Plateformes (5 bois) et escaliers (8 bois) à poser dans les galeries. Dans le vide, un bâtiment demande une plateforme ; les deux retiennent les rochers.
+- Options : version du jeu, bouton de mise à jour et historique. À chaque mise en ligne, ajouter une entrée en tête de `VERSIONS` dans `index.html`.
