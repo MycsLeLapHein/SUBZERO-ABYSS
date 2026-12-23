@@ -49,10 +49,14 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell.sky{background:none}
  .cell.ground{background:none}
 #surface .row{position:relative;z-index:1}
-#surface .lh+#scene+.row{margin-top:64px}
-#scene{position:absolute;left:0;right:0;bottom:0;top:var(--top,25px);background:url(assets/sky_night.jpg) center bottom/cover}
+#panin{padding-top:40px}
+/* la surface est plus large que l'écran : on la fait défiler de gauche à droite (au doigt, ou en la tirant à la souris) */
+#pan{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#6f6aa8 #0000;cursor:grab}
+#panin{position:relative;width:190%;overflow:hidden}
+#surface .miners{scale:1.35;transform-origin:center bottom}
+#scene{position:absolute;left:0;right:0;bottom:0;top:0;background:url(assets/sky_night.jpg) center bottom/cover}
 #skyday{position:absolute;inset:0;background:url(assets/sky_day.jpg) center bottom/cover}
-#ground{position:absolute;left:0;right:0;bottom:0;height:40px;background:url(assets/surface_ground.png) left top/auto 56px repeat-x}
+#ground{position:absolute;left:0;right:0;bottom:0;height:72px;background:url(assets/surface_ground.png) left top/auto 101px repeat-x}
 #surface .ground .miners,#surface .ground .deco{translate:0 -7px}
 #surface{position:relative}
 #astre{z-index:3;position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
@@ -261,7 +265,7 @@ body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain 
 body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
 .cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
-.cell.ground.plot::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%238a5a2e' stroke='%23231306' stroke-width='1.5'%3E%3Cpath d='M0 27h40v4H0zM0 34h40v4H0z'/%3E%3Cpath d='M5 40V24l4-4 4 4v16zM25 40V24l4-4 4 4v16z'/%3E%3C/g%3E%3C/svg%3E") center bottom/100% 100%;pointer-events:none}
+.cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%238a5a2e' stroke='%23231306' stroke-width='1.5'%3E%3Cpath d='M0 27h40v4H0zM0 34h40v4H0z'/%3E%3Cpath d='M5 40V24l4-4 4 4v16zM25 40V24l4-4 4 4v16z'/%3E%3C/g%3E%3C/svg%3E") center bottom/100% 100%;pointer-events:none}
 .cell.ground.plot .deco::after{content:none}
 .cell.ground.plot.sign::after{content:"À vendre";position:absolute;left:50%;bottom:30%;translate:-50% 0;padding:2px 6px 2px 20px;white-space:nowrap;font:800 10px/14px system-ui,sans-serif;color:#fff4d6;background:#6b4423 url(assets/ui_lock.png) 4px center/13px 13px no-repeat;border:2px solid #231306;border-radius:5px;z-index:3;pointer-events:none}
 /* une case creusée est assombrie en multipliant sa texture : une ombre posée par-dessus dessinait des traits noirs entre les rangées */
@@ -2080,7 +2084,7 @@ function buildMine(){
       b.innerHTML='<div class="deco"></div><div class="miners"></div><div class="pg"><i></i></div>';
       sec.lastChild.appendChild(b); cellEls[i]=b;
     });
-    if(!L){ sec.id="surface"; sec.firstChild.insertAdjacentHTML("afterend",'<div id="scene"><div id="skyday"></div><div id="ground"></div></div>'); sec.insertAdjacentHTML("beforeend",'<div id="astre"></div>'); }
+    if(!L){ sec.id="surface"; sec.firstChild.insertAdjacentHTML("afterend",'<div id="pan"><div id="panin"><div id="scene"><div id="skyday"></div><div id="ground"></div></div></div></div>'); sec.querySelector("#panin").append(...sec.querySelectorAll(".row")); sec.insertAdjacentHTML("beforeend",'<div id="astre"></div>'); dragPan(sec.querySelector("#pan")); }
     sec.dataset.rock = L>=15?3 : L>=8?2 : 1;
     mine.appendChild(sec); layerEls[L]=sec;
   });
@@ -2090,6 +2094,15 @@ function buildMine(){
   });
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
     `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
+}
+/** Tirer la surface à la souris (au doigt, le défilement est natif). Au départ, on montre le milieu du camp. */
+function dragPan(pan){
+  let from=null, moved=false;
+  requestAnimationFrame(()=>{ pan.scrollLeft=(pan.scrollWidth-pan.clientWidth)/2; });
+  pan.addEventListener("pointerdown",e=>{ moved=false; if(e.pointerType==="mouse" && !e.button) from={x:e.clientX,s:pan.scrollLeft}; });
+  addEventListener("pointermove",e=>{ if(!from) return; const d=e.clientX-from.x; if(Math.abs(d)>6) moved=true; if(moved) pan.scrollLeft=from.s-d; });
+  addEventListener("pointerup",()=>{ from=null; });
+  pan.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true);
 }
 /** Sens d'un escalier : choisi par le joueur, sinon celui qui se raccorde le mieux. Vrai s'il monte vers la gauche. */
 function stairLeft(i){
@@ -2183,7 +2196,7 @@ function render(){
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
-      const lockd=!L && !S.b[i] && plotLocked(i)?" plot"+(rowOf(i)===1 && PLOTS.some(p=>p.cols&&p.cols[1]===i%COLS)?" sign":""):"";
+      const lockd=!L && !S.b[i] && plotLocked(i)?" plot"+(rowOf(i)===1 && PLOTS.some(p=>p.cols&&p.cols.slice(1).find(c=>!TREES.includes(COLS+c))===i%COLS)?" sign":""):"";
       const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}`:"";
       const cls=cellClass(i)+lockd+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
@@ -2556,7 +2569,7 @@ function renderSky(){
   const rows=sec.querySelectorAll(".row"), sky=rows[0], h=sky.offsetHeight, top=sky.offsetTop;
   const a=$("#astre");
   a.classList.toggle("moon",night);
-  a.style.left=(6+88*x)+"%"; const sc=$("#scene"); a.style.top=(sc.offsetTop+sc.offsetHeight*(.5-.3*Math.sin(Math.PI*x)))+"px";
+  a.style.left=(6+88*x)+"%"; const sc=$("#scene"); a.style.top=($("#pan").offsetTop+sc.offsetHeight*(.5-.3*Math.sin(Math.PI*x)))+"px";
 }
 
 /* ============ MUSIQUE (une piste de jour, une piste de nuit) ============ */
@@ -2686,6 +2699,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.20","23/12/2026",["La surface est plus grande : faites-la défiler de gauche à droite","Les panneaux « À vendre » ne cachent plus les arbres"]],
  ["4.19","23/12/2026",["Les parcelles à acheter ont une clôture et un panneau « À vendre » à la place des rayures","Les fonds sous terre ne sont plus en miroir et les traits noirs ont disparu","Les bâtiments de surface se chevauchent moins","Les succès de la colonie ont leurs images"]],
  ["4.18","23/12/2026",["Les escaliers en diagonale se raccordent entre eux"]],
  ["4.17","23/12/2026",["Habitants : construisez des Maisons, nourrissez et chauffez vos colons, affectez-les aux bâtiments","Chaînes de production : Fonderie, Atelier d'usinage et Assembleuse (minerai → lingot → rouage → machine)","Plus de niveau maximum, bonus de voisinage (+25 %) et parcelles de surface à débloquer","Convois à livrer, tempêtes à préparer, et une mine suivante après le Cœur"]],
