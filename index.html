@@ -84,6 +84,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .cell.pinned{outline:2px solid #fff;outline-offset:-2px}
 .cell img{width:100%;height:100%;pointer-events:none;object-fit:contain;object-position:bottom}
 .cell.build .deco.art{inset:-48% -22% 2%;z-index:1}
+.cell.build:not(.deep):has(.deco.art){background:transparent;box-shadow:none}
 .pg{position:absolute;left:3px;right:3px;bottom:2px;height:4px;background:#000c;pointer-events:none;z-index:1}
 .pg i{display:block;height:100%;background:#a6ff7a}
 .miners{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;z-index:2}
@@ -345,7 +346,7 @@ const RES = {};
 LAYERS.forEach((l,L)=>l.res.forEach(r=>{
   if(!RES[r]) RES[r] = { cat: r==="Bois"?"bois": ROCK.includes(r)?"roche": r==="Charbon"?"charbon":"minerai", val: 1+Math.floor(L/5) };
 }));
-const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie" };
+const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or" };
 
 const FOOD_RATE=.25; // nourriture par seconde et par niveau de Serre
 const REF_EVERY=15; // secondes entre deux fournées de la Raffinerie
@@ -389,8 +390,33 @@ const BUILD = {
           desc:l=>`Assèche les inondations de sa couche · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
   cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:13,
           cost:[{roche:200,alliage:100},{roche:260,alliage:180},{roche:340,alliage:280},{roche:420,alliage:400}],
-          desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` }
+          desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
+  wardrobe:{ name:"Vestiaire", icon:"🎽", color:"#e58fc0", min:0, unlock:3, seul:true,
+          cost:[{bois:60,roche:60},{roche:150,alliage:60},{roche:250,alliage:150},{roche:400,alliage:350}],
+          desc:l=>`Coud l'équipement des mineurs : tenues jusqu'à « ${TIERS.filter(t=>t[1]<=l).pop()[0]} »` }
 };
+/* ---------- équipement des mineurs, fabriqué au Vestiaire ---------- */
+// [nom, niveau de Vestiaire exigé, coût, secondes de couture]
+const TIERS=[
+  ["Tenue de terre",    1, {Terre:40,Cailloux:30,Bois:30}, 300],
+  ["Tenue de fer",      1, {Fer:30,Argile:40,Calcaire:40,alliage:20,pieces:15}, 600],
+  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:50,Argent:20,alliage:60,pieces:25}, 900],
+  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:60,Or:20,alliage:150,pieces:40}, 1500],
+  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:60,"Améthyste":30,"Éther":30,alliage:300,pieces:55}, 2100],
+  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,pieces:75}, 2700]
+];
+// protections : chacune n'existe qu'après le bâtiment qui fait mieux qu'elle
+const PROT={
+  water:{name:"Bottes cuissardes", icon:"🥾", need:"pump",   cost:{Fossiles:40,Eau:30,Bois:30,pieces:15}, time:300, text:"dans l'eau, ralentit deux fois moins"},
+  cold: {name:"Combinaison fourrée", icon:"🧥", need:"boiler", cost:{Charbon:40,Argile:40,Cuivre:20,alliage:20,pieces:20}, time:600, text:"le froid ne fait plus manger qu'à moitié autant en trop"},
+  gas:  {name:"Masque à gaz", icon:"😷", need:"fan",    cost:{Spores:30,"Lumière":20,Cristaux:20,alliage:80,pieces:30}, time:900, text:"dans le gaz, étouffe et fatigue deux fois moins"},
+  heat: {name:"Combinaison ignifugée", icon:"🧯", need:"fan", cost:{Soufre:30,"Soufre pur":30,Vapeur:40,"Tungstène":20,alliage:150,pieces:45}, time:1200, text:"la chaleur fatigue deux fois moins en trop (pas contre la brûlure de la lave)"}
+};
+/** Tenue qu'il faut pour travailler à plein rythme dans une couche. */
+const needGear = L=>L>=18?5 : L>=14?4 : L>=10?3 : L>=7?2 : L>=4?1 : 0;
+const gearSpeed = (w,i)=>Math.max(.4,1-.15*Math.max(0,needGear(layerOf(i))-(w.gear||0)));
+const gearTire = w=>1-.04*(w.gear||0);
+const wears = (w,k)=>!!(w.prot && w.prot[k]);
 const BURN_SAFE=180; // secondes sans nouvelle brûlure après une brûlure
 const PUMP_FOOD=.15; // nourriture par seconde et par niveau de Pompe posée sur une nappe
 /* Température naturelle de chaque couche (°C). Confortable de 0 à 30 ; 0 = surface, à l'abri. */
@@ -405,7 +431,8 @@ const LEVEL_ORE = {
   dorm:  ["Or","Soufre pur","Noyau Magmatique"], lift:["Cobalt","Tungstène","Matière Noire"],
   lab:   ["Soufre pur","Feu","Fragments du Vide"],
   boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"],
-  pump:["Cuivre","Titane","Platine"], cooler:["Cobalt","Tungstène","Adamantium"]
+  pump:["Cuivre","Titane","Platine"], cooler:["Cobalt","Tungstène","Adamantium"],
+  wardrobe:["Argent","Or","Platine"]
 };
 const ORE_QTY=[30,45,60];
 /* recherches du Laboratoire : bonus définitifs, 5 rangs chacune */
@@ -430,7 +457,8 @@ const NPC = {
   boiler:{ job:"Chaudronnier", color:"#b8432a", carry:"🔥" },
   fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" },
   pump: { job:"Pompiste",    color:"#2a7fc4", carry:"🪣" },
-  cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" }
+  cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" },
+  wardrobe:{ job:"Couturière", color:"#c4558f", carry:"🧵" }
 };
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const TRADES = [ // métier de chaque mineur, dans l'ordre de CREW
@@ -543,12 +571,12 @@ function placeSources(g,b,secrets){
   }
   return out;
 }
-const TRADER_WAIT=420, TRADER_STAY=180; // marchand : secondes de mine entre deux visites, durée d'une visite
+const TRADER_WAIT=1200, TRADER_STAY=180; // marchand : secondes de mine entre deux visites, durée d'une visite
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:4, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -603,7 +631,8 @@ function tempAt(i){
 const coldMult = t=>t<0 ? 1+Math.min(1,-t/20) : 1;     // sous 0 °C : on mange plus
 const heatMult = t=>t>30 ? 1+Math.min(1,(t-30)/30) : 1; // au-delà de 30 °C : on fatigue plus vite
 const foodMult = L=>coldMult(temp(L))*(L===17?1.5:1)*(1-.03*S.logi);
-const tired    = i=>heatMult(tempAt(i))*(layerOf(i)===12?.5:1);
+const tired    = (i,w)=>{ const h=heatMult(tempAt(i)); return (w&&wears(w,"heat")?1+(h-1)/2:h)*(layerOf(i)===12?.5:1); };
+const eats     = (L,w)=>foodMult(L)/coldMult(temp(L))*(wears(w,"cold")?1+(coldMult(temp(L))-1)/2:coldMult(temp(L)));
 const wear     = L=>L===6?1.1:L===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
 const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couches de 12 rangées)
@@ -611,7 +640,7 @@ const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couc
 const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
-const digBoost = (w,i)=>tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1;
+const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i);
 const airUse = w=>(tradeOf(w)===2 ? .6 : 1)*(hasBonus(9)?.9:1)*(1-.06*rank("lung"));
 
 /** Niveau de pioche exigé par une couche : 5 à la couche 11, puis 2 de plus par couche. */
@@ -644,7 +673,7 @@ const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i)
 ["plat","escalier"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/decor_${n}.png`; });
 
 // images des nouveaux bâtiments, quand elles existent ; sinon leur symbole reste
-["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
+["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
 const artOf = (t,l)=>{ for(;l>0;l--){ const a=ASSETS.building[t]?.[l-1]; if(a) return a; } return null; };
 
@@ -771,7 +800,10 @@ function complete(i,w){
   const qty=k==="gem" ? Math.ceil(base*(w && tradeOf(w)===0?1.5:1)*(hasBonus(12)?1.25:1)*(1+.1*rank("geo"))) : k==="tree" && w && tradeOf(w)===3 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   // les filons laissent aussi des gravats : la roche ne manque jamais, même une fois tout creusé
-  if(k==="gem"){ const rubble=2+Math.ceil(L/2); addRes("Cailloux",rubble); S.log.loot.Cailloux=(S.log.loot.Cailloux||0)+rubble; }
+  if(k==="gem"){ const rubble=2+Math.ceil(L/2); addRes("Cailloux",rubble); S.log.loot.Cailloux=(S.log.loot.Cailloux||0)+rubble;
+    // et un peu de la roche de leur couche (la couche 2 rend aussi de la terre), pour que le Vestiaire n'en manque jamais
+    for(const r of [...LAYERS[L].res.filter(r=>RES[r].cat==="roche"&&r!=="Cailloux"),...(L===2?["Terre"]:[])]){ const q=Math.ceil(rubble/2); addRes(r,q); S.log.loot[r]=(S.log.loot[r]||0)+q; }
+  }
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
   if(k==="tree") count("tree"); else if(k==="boulder") count("boulder"); else if(k==="gem") count("vein");
   if(k==="gem"){
@@ -811,7 +843,7 @@ function regrow(dt){
   const open=i=>layerOf(i)<=maxOpen() && !blocked(layerOf(i)) && !S.b[i] && !S.deck[i];
   const gems=KIND.map((k,i)=>k==="gem"?i:-1).filter(i=>i>=0 && open(i));
   // minerais attendus par la pioche ou une amélioration, qu'il manque et qu'aucun filon ne donne plus
-  const wanted=Object.entries(S.pick<30?pickCost():{});
+  const wanted=[...Object.entries(S.pick<30?pickCost():{}),...Object.entries(gearWish())];
   Object.entries(S.b).forEach(([i,x])=>{ if(x.l<MAX_LEVEL) wanted.push(...Object.entries(upCost(+i))); });
   const lack=wanted.find(([r,q])=>RES[r] && (S.res[r]||0)<q && gems.some(i=>gemName(i)===r) && !gems.some(i=>gemName(i)===r && usesLeft(i)>0));
   const empty=!gems.some(i=>usesLeft(i)>0);
@@ -842,21 +874,23 @@ function fallRocks(dt){
 }
 function knock(w,why){
   sfx("mineur_assomme",.25);
-  w.hurt=40; w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
+  w.hurt=40*(1-.07*(w.gear||0)); w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
   w.e=clamp(w.e-25); S.log.hurt++; count("hurt"); w.hits=(w.hits||0)+1;
   toast(why ? `${why} : ${esc(w.name)} !<br><small>Direction le camp pour se soigner.</small>` : `💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.</small>`);
 }
 
 /* ---------- ressources par catégorie ---------- */
-const have = cat=>RES[cat]?(S.res[cat]||0) : cat==="alliage"?S.alliage : cat==="energie"?S.energie :
+const have = cat=>RES[cat]?(S.res[cat]||0) : cat==="alliage"?S.alliage : cat==="energie"?S.energie : cat==="pieces"?S.coins :
   Object.entries(S.res).reduce((a,[n,q])=>a+(RES[n].cat===cat?q:0),0);
 /** Retire q unités d'une catégorie, en puisant dans le stock le plus fourni. */
 function take(cat,q){
   if(RES[cat]){ S.res[cat]-=q; return; }
   if(cat==="alliage"){ S.alliage-=q; return; }
+  if(cat==="pieces"){ S.coins-=q; return; }
   if(cat==="energie"){ S.energie-=q; return; }
   while(q>0){
-    const best = Object.keys(S.res).filter(n=>RES[n].cat===cat && S.res[n]>0).sort((a,b)=>S.res[b]-S.res[a])[0];
+    // les cailloux partent d'abord : les autres roches restent pour le Vestiaire
+    const best = S.res.Cailloux>0 && cat==="roche" ? "Cailloux" : Object.keys(S.res).filter(n=>RES[n].cat===cat && S.res[n]>0).sort((a,b)=>S.res[b]-S.res[a])[0];
     if(!best) return;
     const n = Math.min(q,S.res[best]); S.res[best]-=n; q-=n;
   }
@@ -890,8 +924,15 @@ const RESERVE=30;
 /** Quantité d'un minerai que la Raffinerie et la Centrale laissent de côté : pour la pioche et les améliorations. */
 function reserveOf(r,pc){
   let need=Math.max(RESERVE, S.pick<30 ? pc[r]||0 : 0);
+  need=Math.max(need,gearWish()[r]||0);
   for(const x of Object.values(S.b)) if(x.l<MAX_LEVEL && LEVEL_ORE[x.t][x.l-1]===r) need=Math.max(need,Math.round(ORE_QTY[x.l-1]*mid()));
   return need;
+}
+/** Ce que coûte la prochaine tenue du mineur le moins équipé, s'il y a un Vestiaire. */
+function gearWish(){
+  if(!buildings("wardrobe").length) return {};
+  const t=TIERS[Math.min(...S.workers.map(w=>w.gear||0))];
+  return t?t[2]:{};
 }
 const logiCost = ()=>scale({alliage:Math.round(30*Math.pow(S.logi+1,1.5)), energie:10*(S.logi+1)});
 
@@ -984,12 +1025,12 @@ function traderTick(dt){
 function sell(k){
   const o=traderHere() && S.trader.buys[k];
   if(!o || o.done || (S.res[o.r]||0)<TRADER_LOT) return;
-  S.res[o.r]-=TRADER_LOT; o.done=true; S.coins+=lotPrice(o.r); sfx("ressource");
+  S.res[o.r]-=TRADER_LOT; o.done=true; S.coins+=lotPrice(o.r); count("sell"); sfx("ressource");
 }
 function buy(k){
   const o=traderHere() && S.trader.shop[k], w=o && WARES[o.id];
   if(!w || o.done || S.coins<w[1]) return;
-  S.coins-=w[1]; o.done=true; w[3](); sfx("coffre",.3);
+  S.coins-=w[1]; o.done=true; w[3](); count("buy"); if(!S.coins) S.stats.broke=1; sfx("coffre",.3);
 }
 function traderHTML(){
   let h=head("🧳 Marchand errant");
@@ -1053,6 +1094,8 @@ function resUses(n){
     const up=Object.entries(LEVEL_ORE).flatMap(([t,list])=>list.map((r,j)=>r===n?`${BUILD[t].name} niveau ${j+2}`:"")).filter(Boolean);
     if(up.length) out.push(`<b>Améliorations</b> : ${up.join(", ")}.`);
   }
+  const sewn=[...TIERS.map(t=>[t[0],t[2]]),...Object.values(PROT).map(p=>[p.name,p.cost])].filter(([,c])=>c[n]||(cat==="alliage"&&c.alliage)).map(([name])=>name);
+  if(sewn.length) out.push(`<b>Vestiaire</b> : ${sewn.join(", ")}.`);
   if(cat==="alliage") out.push("<b>Atelier</b> : améliore la pioche et la logistique.");
   if(cat==="energie") out.push("<b>Atelier</b> : améliore la logistique.","<b>Forage profond</b> : indispensable aux couches 7, 16 et 20.");
   return out;
@@ -1109,6 +1152,25 @@ const ACHIEVEMENTS = [
  ["fos12","Trésors","🏛","Conservateur en chef","Exposer les 12 fossiles",12,()=>S.fossils.length,{a:100}],
  ["pages","Trésors","📖","La fin de l'histoire","Lire les 10 pages du journal",10,()=>S.pages,{a:50}],
 
+ ["gear1","L'équipement","🎽","Premier costume","Coudre une première tenue",1,()=>S.workers.reduce((a,w)=>a+(w.gear||0),0),{f:40}],
+ ["gearall","L'équipement","👔","Toute l'équipe en tenue","Habiller 3 mineurs de la tenue de fer",3,()=>S.workers.filter(w=>(w.gear||0)>=2).length,{a:30}],
+ ["gear4","L'équipement","🦾","Cousu de titane","Un mineur porte la tenue de titane",4,()=>Math.max(...S.workers.map(w=>w.gear||0)),{a:60}],
+ ["gear6","L'équipement","🛡","Haute couture","Un mineur porte la tenue d'adamantium",6,()=>Math.max(...S.workers.map(w=>w.gear||0)),{a:150}],
+ ["prot1","L'équipement","🥾","Prévoyant","Coudre une première protection",1,()=>S.workers.reduce((a,w)=>a+Object.keys(w.prot||{}).length,0),{f:40}],
+ ["prot4","L'équipement","🧯","Paré à tout","Un mineur porte les quatre protections",4,()=>Math.max(...S.workers.map(w=>Object.keys(w.prot||{}).length)),{a:80}],
+
+ ["sell1","Le marchand","🤝","Première affaire","Vendre un lot au marchand errant",1,()=>st("sell"),{f:25}],
+ ["sell25","Le marchand","💼","Bon commerçant","Vendre 25 lots",25,()=>st("sell"),{a:40}],
+ ["buy5","Le marchand","🛍","Client fidèle","Acheter 5 articles",5,()=>st("buy"),{e:30}],
+ ["coins100","Le marchand","🪙","Bas de laine","Avoir 100 pièces d'or en poche",100,()=>S.coins,{a:25}],
+
+ ["pump1","Les dangers","🚰","Les pieds au sec","Construire une Pompe à eau",1,()=>has("pump"),{f:30}],
+ ["climate","Les dangers","🌡","Clim et chauffage","Avoir une Chaudière et un Ventilateur",2,()=>has("boiler")+has("fan"),{a:30}],
+ ["cool1","Les dangers","❄","Au frais","Construire un Refroidisseur",1,()=>has("cooler"),{a:40}],
+ ["wall10","Les dangers","🧱","Maçon de l'abîme","Avoir 10 blocs de pierre posés",10,()=>Object.values(S.deck).filter(t=>t==="b").length,{a:20}],
+ ["mole","Les dangers","🐹","Meilleure amie","Adopter la taupe",1,()=>S.mole?1:0,{f:30}],
+ ["molefed","Les dangers","🥕","Taupe bien nourrie","La nourrir 10 fois",10,()=>st("feed"),{a:25}],
+
  ["bonk","Rigolos","💥","Tête dure","Prendre un rocher sur la tête",1,()=>st("hurt"),{f:25}],
  ["bonk5","Rigolos","⛑","Le casque, c'est en option","5 rochers sur la tête, toute l'équipe confondue",5,()=>st("hurt"),{a:15}],
  ["magnet","Rigolos","🧲","Aimant à cailloux","Le même mineur assommé 3 fois",3,()=>Math.max(0,...S.workers.map(w=>w.hits||0)),{a:20}],
@@ -1123,7 +1185,9 @@ const ACHIEVEMENTS = [
  ["wood","Rigolos","🌲","Les sapins te détestent","Couper 100 fois du bois",100,()=>st("tree"),{f:30}],
  ["fog","Rigolos","🌫","Curieux comme une fouine","Toucher 10 fois le brouillard",10,()=>st("fog"),{e:10}],
  ["owl","Rigolos","🦉","Heures supplémentaires","Creuser 20 cases en pleine nuit",20,()=>st("night"),{f:30}],
- ["holiday","Rigolos","🏖","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday"),{f:50}]
+ ["holiday","Rigolos","🏖","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday"),{f:50}],
+ ["toast","Rigolos","🔥","Bien grillé","Un mineur se brûle à la lave",1,()=>st("burn"),{f:30}],
+ ["broke","Rigolos","🕳","Poches percées","Dépenser toutes ses pièces chez le marchand",1,()=>st("broke"),{f:20}]
 ].map(([id,cat,icon,name,how,goal,value,gift])=>({id,cat,icon,name,how,goal,value,gift}));
 const giftTxt = g=>[g.a&&`+${g.a} Alliages`,g.f&&`+${g.f} nourriture`,g.e&&`+${g.e} énergie`].filter(Boolean).join(" · ");
 const achCount = ()=>Object.keys(S.ach).length;
@@ -1206,6 +1270,7 @@ const NPC_STORIES = {
   boiler:["Marius, le chaudronnier","Règle la chaudière à l'oreille. Quand elle siffle, c'est chaud ; quand il siffle, c'est la pause."],
   fan:["Zéphyrine, la ventiliste","Garde le ventilateur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
   pump:["Ginette, la pompiste","Pompe, rince, recommence. Elle soutient que l'eau de la couche 3 a un petit goût de chaussette, et la sert quand même à la cantine."],
+  wardrobe:["Suzette, la couturière","A habillé trois générations de mineurs. Elle prend les mesures avec une mèche de dynamite et jure que c'est plus précis."],
   cooler:["Olaf, le frigoriste","Vient du grand Nord et trouve la lave « un peu tiède pour la saison ». Il transpire énormément en disant ça."],
   power:["Dédé, le chauffeur","Enfourne le charbon en chantant faux. La Centrale tourne surtout pour couvrir le bruit."]
 };
@@ -1220,7 +1285,7 @@ function wikiHTML(tab){
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin, la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
-    h+=`<h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il achète des lots de ressources contre des pièces 🪙 et vend provisions, lingots et plans.</p>`;
+    h+=`<h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, ${MAX_LEVEL} niveaux chacun.</small></p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
@@ -1374,13 +1439,21 @@ function tick(dt){
       });
       ratio = got/demand;
     }
-    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Base(L)*airUse(w)*(1-ratio))*dt - (L>0 && S.haz[w.pos]==="g" ? 14*dt : 0));
+    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Base(L)*airUse(w)*(1-ratio))*dt - (L>0 && S.haz[w.pos]==="g" ? (wears(w,"gas")?7:14)*dt : 0));
   });
 
   // recherche en cours : elle n'avance que pendant que la mine tourne et avec un Laboratoire
   if(S.study && best("lab") && (S.study.t-=dt)<=0){
     const k=S.study.k; S.research[k]=rank(k)+1; S.study=null; sfx("coffre",.3);
     toast(`🧪 Recherche terminée : <b>${RESEARCH[k].name} ${rank(k)}</b><br><small>${RESEARCH[k].text(rank(k))}</small>`,6000); save();
+  }
+  // couture en cours : comme la recherche, elle n'avance que mine en marche, avec un Vestiaire
+  if(S.craft && best("wardrobe") && (S.craft.t-=dt)<=0){
+    const {k,item}=S.craft, w=S.workers[k]; S.craft=null;
+    if(w){
+      if(item==="tier") w.gear=Math.min(TIERS.length,(w.gear||0)+1); else (w.prot=w.prot||{})[item]=true;
+      sfx("coffre",.3); toast(`🎽 ${esc(w.name)} enfile : <b>${item==="tier"?TIERS[w.gear-1][0]:PROT[item].name}</b>`,5000); save();
+    }
   }
   fallRocks(dt);
   regrow(dt);
@@ -1401,7 +1474,7 @@ function tick(dt){
     if(w.trapped>0){ w.trapped-=dt; w.state="idle"; return; }
     // brûlé une fois, le mineur a le temps de retraverser : sinon une coulée le renverrait au camp sans fin
     w.burn=Math.max(0,(w.burn||0)-dt);
-    if(S.haz[w.pos]==="l" && !w.burn){ w.burn=BURN_SAFE; knock(w,"🔥 Brûlé par la lave"); return; }
+    if(S.haz[w.pos]==="l" && !w.burn){ w.burn=BURN_SAFE; count("burn"); knock(w,"🔥 Brûlé par la lave"); return; }
     if(w.state==="sleep"){
       w.e = clamp(w.e + 4*restBoost()*(starving?.5:1)*dt);
       if(w.e<90) return;
@@ -1418,13 +1491,13 @@ function tick(dt){
 
     const L = layerOf(w.pos);
     const exhausted = w.h<=0 || (w.o<=0 && L>0);
-    w.h = clamp(w.h - .35*foodMult(L)*dt);
-    w.e = clamp(w.e - .4*tired(w.pos)*(S.haz[w.pos]==="g"?2:1)*(exhausted?5:1)*(tradeOf(w)===4?.7:1)*dt);
+    w.h = clamp(w.h - .35*eats(L,w)*dt);
+    w.e = clamp(w.e - .4*tired(w.pos,w)*gearTire(w)*(S.haz[w.pos]==="g"?(wears(w,"gas")?1.5:2):1)*(exhausted?5:1)*(tradeOf(w)===4?.7:1)*dt);
 
     // marche dans les tunnels (4 cases/s), puis creuse depuis la case voisine
     const reach = S.g[w.goal] ? 1 : 2;
     if(path.length>reach || (S.g[w.goal] && w.pos!==w.goal)){
-      w.state="walk"; w.step+=dt*walkSpeed()*(exhausted?.35:1)*(S.haz[w.pos]==="w"?.5:1);
+      w.state="walk"; w.step+=dt*walkSpeed()*(exhausted?.35:1)*(S.haz[w.pos]==="w"?(wears(w,"water")?.75:.5):1);
       let k=Math.min(Math.floor(w.step), path.length-reach);
       if(k>0){ w.pos=path[k]; w.step-=k; }
       return;
@@ -1432,7 +1505,7 @@ function tick(dt){
     w.state="dig"; w.step=0;
     const T=layerOf(w.goal);
     if(ENERGY_LAYERS[T]) S.energie = Math.max(0, S.energie - ENERGY_LAYERS[T]*dt);
-    dig(w,w.goal,dt*(exhausted?.25:1)*(S.haz[w.pos]==="w"?.5:1));
+    dig(w,w.goal,dt*(exhausted?.25:1)*(S.haz[w.pos]==="w"?(wears(w,"water")?.75:.5):1));
   });
 }
 
@@ -1552,7 +1625,7 @@ function deepen(d){
 function rocksAt(g,b,rocks){
   for(let i=2*COLS;i<N;i++) if(seedOf(i)>=100000 && KIND[i]==="boulder" && !g[i] && !b[i]) rocks[i]=1;
 }
-const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke"];
+const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke"];
 /** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
 function hydrate(d){
   if(d && d.v===2 && Array.isArray(d.g) && d.g.length===V2_N) d=migrate(d);
@@ -1578,6 +1651,7 @@ function hydrate(d){
   o.src = d.src ? Object.fromEntries(Object.entries(d.src).filter(([i,t])=>cell(+i)!==null && layerOf(+i) && HAZ[t])) : placeSources(o.g,o.b,o.secrets);
   Object.entries(d.haz||{}).forEach(([i,t])=>{ if(cell(+i)!==null && o.g[+i] && !o.b[i] && HAZ[t]) o.haz[i]=t; });
   o.coins=Math.floor(n(d.coins));
+  if(d.craft && Number.isInteger(d.craft.k) && (d.craft.item==="tier"||Object.prototype.hasOwnProperty.call(PROT,d.craft.item))) o.craft={k:d.craft.k, item:d.craft.item, t:Math.min(3600,n(d.craft.t))};
   if(d.trader) o.trader={wait:Math.min(TRADER_WAIT,n(d.trader.wait,TRADER_WAIT)), left:Math.min(TRADER_STAY,n(d.trader.left)),
     buys:(Array.isArray(d.trader.buys)?d.trader.buys:[]).filter(x=>x&&RES[x.r]).slice(0,3).map(x=>({r:x.r,done:!!x.done})),
     shop:(Array.isArray(d.trader.shop)?d.trader.shop:[]).filter(x=>x&&Object.prototype.hasOwnProperty.call(WARES,x.id)).slice(0,3).map(x=>({id:x.id,done:!!x.done}))};
@@ -1618,6 +1692,8 @@ function hydrate(d){
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)&&(!o.g[i]||(KIND[i]==="gem"&&(o.uses[i]||0)<VEIN_USES))))];
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
     w.hurt=clamp(n(x.hurt),0,40); w.hits=Math.floor(n(x.hits));
+    w.gear=Math.min(TIERS.length,Math.floor(n(x.gear))); w.prot={};
+    Object.keys(PROT).forEach(p=>{ if(x.prot && x.prot[p]) w.prot[p]=true; });
     w.state = w.hurt>0?"hurt":x.state==="sleep"?"sleep":"idle";
   });
   return o;
@@ -1736,7 +1812,7 @@ function render(){
   setHTML($("#chips"),[
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
     [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${WOOD_CAP}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
-    [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`]
+    [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`], ...(S.coins?[[`🪙 ${S.coins}`]]:[])
   ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip());
 
   const pins=new Set(S.workers.map(w=>w.man));
@@ -1962,6 +2038,7 @@ function cellHTML(i){
     h=head(`${B.name} · Niv.${b.l}`)+h+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
     if(b.t==="lab") h+=labHTML(b.l);
+    if(b.t==="wardrobe") h+=S.workers.map((w,k)=>opt("gear",`🎽 ${esc(w.name)}`,gearTxt(w),false,`data-k="${k}"`)).join("");
     if(b.l<MAX_LEVEL){
       const c=upCost(i);
       h+=opt("upgrade", b.t==="o2"?`Réservoir / Portée O2 → Niv.${b.l+1}`:`Améliorer → Niv.${b.l+1}`, costTxt(c)+" — "+B.desc(b.l+1), !affordable(c));
@@ -1975,6 +2052,7 @@ function cellHTML(i){
   h=head(`${what} · couche ${L}`)+h;
   if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
   h+=tempHTML(L,i)+hazHTML(i);
+  if(S.workers.some(w=>(w.gear||0)<needGear(L))) h+=`<p><small>🎽 Couche à creuser en tenue de rang ${needGear(L)} : ${TIERS[needGear(L)-1][0]}. Sinon, c'est plus lent.</small></p>`;
   if(!covered(L)) h+=`<p class="warn">${ui("o2")}Pas d'oxygène dans cette couche : construisez un Générateur d'O2 sur une case creusée de cette couche ou au-dessus.</p>`;
   if(S.rocks[i]) h+=`<p class="warn">🪨 Si la case du dessous est creusée, ce rocher tombe et peut assommer un mineur.</p>`;
   if(kindOf(i)==="gem") h+=`<p>Filon : <b>${usesLeft(i)}</b> récolte(s) restante(s) sur ${VEIN_USES}.</p>`;
@@ -2002,6 +2080,34 @@ const studyCost = r=>({alliage:60*r*r, energie:15*r});
 /** Pourquoi la recherche ne peut pas commencer (hors coût), ou null. */
 const studyLock = (k,lab)=>rank(k)>=MAX_RANK ? "Terminée" : rank(k)+1>lab+1 ? `Laboratoire niveau ${rank(k)} requis`
   : S.fossils.length<2*(rank(k)+1) ? `Exposez ${2*(rank(k)+1)} fossiles au Musée (${S.fossils.length} pour l'instant)` : null;
+const gearTxt = w=>(w.gear?TIERS[w.gear-1][0]:"Vêtements de tous les jours")+Object.keys(PROT).filter(k=>wears(w,k)).map(k=>" "+PROT[k].icon).join("");
+/** Pourquoi la pièce ne peut pas être cousue (hors coût), ou null. */
+function craftLock(w,item){
+  const v=best("wardrobe");
+  if(!v) return "Construisez d'abord un Vestiaire (dès la couche 3)";
+  if(S.craft) return "Le Vestiaire coud déjà une pièce";
+  if(item==="tier") return TIERS[w.gear||0][1]>v ? `Vestiaire niveau ${TIERS[w.gear||0][1]} requis` : null;
+  return buildings(PROT[item].need).length ? null : `Construisez d'abord : ${BUILD[PROT[item].need].name}`;
+}
+const craftCost = (w,item)=>item==="tier"?TIERS[w.gear||0][2]:PROT[item].cost;
+function craft(k,item){
+  const w=S.workers[k];
+  if(!w || (item==="tier"?!TIERS[w.gear||0]:!PROT[item]||wears(w,item)) || craftLock(w,item) || !pay(craftCost(w,item))) return;
+  S.craft={k,item,t:item==="tier"?TIERS[w.gear||0][3]:PROT[item].time}; sfx("bouton");
+}
+function gearHTML(k){
+  const w=S.workers[k], g=w.gear||0;
+  const line=(item,title,effect,time,done)=>{
+    if(done) return opt("craft",`${title} ✅`,effect,true);
+    const busy=S.craft&&S.craft.k===k&&S.craft.item===item, lock=craftLock(w,item), cost=craftCost(w,item);
+    return opt("craft",title,busy?`Couture en cours : encore ${fmt(S.craft.t)}`:`${effect}<br>${lock?lock+" · ":""}${costTxt(cost)} · ${fmt(time)}`,
+      busy||!!lock||!affordable(cost),`data-k="${k}" data-item="${item}"`);
+  };
+  return head(`🎽 Équipement de ${esc(w.name)}`)+`<p>Porte : <b>${gearTxt(w)}</b></p><p><small>🪙 Vous avez ${S.coins} pièce(s) d'or. Les attaches de l'équipement se paient avec : vendez des lots au marchand errant.</small></p><h3>TENUE</h3>`+
+    (g<TIERS.length ? line("tier",TIERS[g][0],"Plein rythme une profondeur plus bas, moins de fatigue, se relève plus vite",TIERS[g][3]) : `<p>${TIERS[g-1][0]} : la meilleure.</p>`)+
+    `<p><small>Sans la tenue voulue, un mineur creuse 15 % moins vite par rang manquant : rang 1 dès la couche 4, 2 dès la 7, 3 dès la 10, 4 dès la 14, 5 dès la 18.</small></p><h3>PROTECTIONS</h3>`+
+    Object.entries(PROT).map(([id,p])=>line(id,`${p.icon} ${p.name}`,p.text,p.time,wears(w,id))).join("");
+}
 function labHTML(lab){
   return `<h3>RECHERCHES</h3><p><small>Elles avancent pendant que la mine tourne.</small></p>`+Object.entries(RESEARCH).map(([k,R])=>{
     const r=rank(k), next=r+1, now=r?`Rang ${r}/${MAX_RANK} : ${R.text(r)}`:`Rang 0/${MAX_RANK}`;
@@ -2205,6 +2311,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.11","23/12/2026",["18 nouveaux succès","Plus de carré de couleur autour des bâtiments en surface","Les pièces d'or du marchand servent à coudre l'équipement ; il passe moins souvent","Le Vestiaire : équipez vos mineurs, de la tenue de terre à l'adamantium, avec des protections contre l'eau, le froid, le gaz et la chaleur","Sans la bonne tenue, on creuse moins vite dans les couches profondes"]],
  ["4.10","23/12/2026",["Le marchand errant débarque en personne : touchez-le pour vendre et acheter"]],
  ["4.9","23/12/2026",["Le marchand est prêt à recevoir ses dessins"]],
  ["4.8","23/12/2026",["Un marchand passe en surface le jour : il achète vos ressources contre des pièces et tient une petite boutique"]],
@@ -2318,6 +2425,7 @@ function renderMiner(k){
       `<p>${TRADES[k].icon} <b>${TRADES[k].name}</b> : ${TRADES[k].text}.</p>`+
       `<p id="mdo"></p><p id="mtime"></p>`+
       gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
+      `<p id="mgear"></p>`+opt("gear","🎽 Équipement","Tenue et protections",false,`data-k="${k}"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
       opt("zone","▦ Choisir sa zone de minage","Il la creuse en entier, puis reprend au hasard",false,`data-k="${k}"`)+
       opt("auto","Repasser en automatique","Annule sa zone et vos ordres",false,`data-k="${k}"`)+
@@ -2325,6 +2433,7 @@ function renderMiner(k){
   }
   const set=(id,t)=>{ const n=$("#"+id); if(n.textContent!==t) n.textContent=t; };
   const left=w.zone.filter(toMine).length;
+  set("mgear",gearTxt(w));
   set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
   let time="";
   if(w.hurt>0){
@@ -2346,7 +2455,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="gear"?gearHTML(panel.k) : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -2359,6 +2468,8 @@ function assign(k,i){
 function act(btn){
   const a=btn.dataset.act;
   if(a==="close") return closePanel();
+  if(a==="gear") return openPanel({type:"gear",k:+btn.dataset.k});
+  if(a==="craft"){ craft(+btn.dataset.k,btn.dataset.item); save(); return render(); }
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
   if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; w.zone=[]; w.aim=null; save(); return render(); }
@@ -2370,7 +2481,7 @@ function act(btn){
   if(a==="sell"){ sell(+btn.dataset.k); save(); return render(); }
   if(a==="buy"){ buy(+btn.dataset.k); save(); return render(); }
   if(a==="adopt"){ if(!S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole={fed:MOLE_TIME,t:0,at:null}; toast("🐹 La taupe rejoint le camp !"); } save(); return render(); }
-  if(a==="feed"){ if(S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole.fed=MOLE_TIME; } save(); return render(); }
+  if(a==="feed"){ if(S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole.fed=MOLE_TIME; count("feed"); } save(); return render(); }
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
   if(a==="stopmove"){ moving=null; return render(); }
