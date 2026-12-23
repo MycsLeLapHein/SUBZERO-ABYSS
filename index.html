@@ -136,7 +136,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 #picker button{padding:8px 2px}
 body.wide #picker div{grid-template-columns:repeat(2,1fr)}
 #picker[hidden],nav[hidden]{display:none}
-nav{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
+nav{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
 nav button{white-space:nowrap;padding:8px 2px}
 #veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #veil.show{display:flex}
@@ -185,9 +185,28 @@ body.wide .card::before{width:40px;height:40px}
 body.wide main{grid-area:1/2/span 2;min-height:0;border-inline:1px solid #322e5c}
 body.wide nav,body.wide #picker{grid-area:2/1;border-left:1px solid #322e5c}
 body.wide nav{grid-template-columns:repeat(2,1fr)}
-body.wide nav button:last-child{grid-column:1/-1}
 body.wide #sheet{zoom:var(--ui);max-height:calc(78dvh / var(--ui))}
 body.wide #toast{zoom:var(--ui)}
+nav button{position:relative;min-width:0;overflow:hidden}
+nav button[data-nav="ach"] em{position:absolute;top:2px;right:2px;min-width:16px;padding:0 4px;border-radius:8px;background:#ff5d73;font:bold 11px/16px sans-serif;font-style:normal}
+nav button em:empty{display:none}
+#banner{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-160%);width:min(94%,440px);min-height:92px;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 46px;text-align:center;z-index:10;pointer-events:none;visibility:hidden;transition:transform .35s,visibility .35s}
+#banner.show{transform:translate(-50%,0);visibility:visible}
+#banner i{font-style:normal;font-size:32px}
+#banner b{display:block;font-size:15px}
+#banner small{display:block;font-size:12px}
+.ribbon{background:linear-gradient(#ffd66b,#e0902a);border:3px solid #7a4a12;border-radius:14px;color:#2b1700;box-shadow:0 4px 14px #0008}
+body.hasribbon .ribbon{background:url(assets/ui_bandeau_succes.png) center/100% 100% no-repeat;border-color:transparent;box-shadow:none}
+body.wide #banner{zoom:var(--ui)}
+.ach{display:flex;gap:10px;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;background:#23213f}
+.ach i{font-style:normal;font-size:24px;width:30px;text-align:center;flex:none}
+.ach div{flex:1;min-width:0}
+.ach b{display:block;font-size:13px}
+.ach small{display:block;font-size:12px;opacity:.75}
+.ach.got{background:#3a2f5c;box-shadow:inset 0 0 0 1px #ffd66b}
+.ach:not(.got) i{filter:grayscale(1);opacity:.45}
+.ach .bar{height:5px;margin-top:4px;border-radius:3px;background:#0b0a1a;overflow:hidden}
+.ach .bar u{display:block;height:100%;background:#a66bff}
 </style>
 </head>
 <body>
@@ -204,12 +223,14 @@ body.wide #toast{zoom:var(--ui)}
     <button data-nav="up"><img class="ni" src="assets/ui_atelier.png" alt="">Atelier</button>
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
     <button data-nav="museum"><span class="ni">🏛</span>Musée</button>
+    <button data-nav="ach"><span class="ni">🏆</span>Succès<em id="achnew"></em></button>
     <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
   </nav>
   <div id="picker" hidden><p></p><div><button data-pick="rect">▭ Rectangle</button><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
+<div id="banner" class="ribbon"></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
 <div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><button>Continuer</button></div>
 
@@ -388,7 +409,7 @@ function placeSecrets(g,b){
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   return {
-    orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
+    ach:{}, seen:0, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
     v:3, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -539,7 +560,7 @@ function discover(i){
     return `🦴 Fossile : <b>${FOSSILS[k]}</b> (${S.fossils.length}/${FOSSILS.length})<br><small>+${bonus} Alliages · exposé au Musée</small>`+
       (gain?`<br>🏛 Nouveau bonus : ${gain[1]}`:"");
   }
-  S.log.chests++; sfx("coffre",.3);
+  S.log.chests++; count("chest"); sfx("coffre",.3);
   const got=[];
   const food=20+5*L, alloy=3+L;
   S.food=clamp(S.food+food,0,foodCap()); S.alliage+=alloy; got.push(`+${food} nourriture`,`+${alloy} Alliages`);
@@ -557,6 +578,7 @@ function complete(i,w){
   const qty=k==="gem" ? Math.ceil(base*(w && tradeOf(w)===0?1.5:1)*(hasBonus(12)?1.25:1)) : k==="tree" && w && tradeOf(w)===3 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
+  if(k==="tree") count("tree"); else if(k==="boulder") count("boulder"); else if(k==="gem") count("vein");
   if(k==="gem"){
     S.uses[i]=(S.uses[i]||0)+1;
     if(usesLeft(i)<=0) S.workers.forEach(o=>{ if(o.goal===i) o.goal=null; if(o.man===i) o.man=null; });
@@ -564,6 +586,7 @@ function complete(i,w){
   if(!first){ sfx("ressource"); return; }
   sfx("bloc_casse"); if(k==="gem"||k==="tree"||k==="boulder") sfx("ressource",.3);
   S.g[i]=1; refreshOpen(); S.log.dug++;
+  if(skyState().night) count("night");
   S.workers.forEach(o=>{ if(o.goal===i) o.goal=null; if(o.man===i && !isVein(i)) o.man=null; });
   const msg=[];
   if(maxOpen()>before){ const n=maxOpen(); S.log.layers++; sfx("nouvelle_couche",.4); msg.push(`Nouvelle couche : ${n} · ${LAYERS[n].name}<br><small>${LAYERS[n].rule}</small>`); }
@@ -624,7 +647,7 @@ function fallRocks(dt){
 function knock(w){
   sfx("mineur_assomme",.25);
   w.hurt=40; w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
-  w.e=clamp(w.e-25); S.log.hurt++;
+  w.e=clamp(w.e-25); S.log.hurt++; count("hurt"); w.hits=(w.hits||0)+1;
   toast(`💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.</small>`);
 }
 
@@ -690,7 +713,7 @@ function ensureOrders(){
 function deliver(k){
   const o=S.orders.list[k];
   if(!o || o.done || (S.res[o.r]||0)<o.q) return;
-  S.res[o.r]-=o.q; o.done=true; S.alliage+=o.alloy; S.food=clamp(S.food+o.food,0,foodCap()); sfx("coffre",.3);
+  S.res[o.r]-=o.q; o.done=true; count("order"); S.alliage+=o.alloy; S.food=clamp(S.food+o.food,0,foodCap()); sfx("coffre",.3);
   let msg=`📋 Commande livrée : +${o.alloy} Alliages · +${o.food} nourriture`;
   if(!S.orders.bonus && S.orders.list.every(x=>x.done)){
     S.orders.bonus=true;
@@ -747,6 +770,106 @@ function resHTML(n){
     `<button class="opt" data-nav="stock">← Retour aux stocks</button>`;
 }
 
+/* ============ SUCCÈS ============ */
+const st = k=>S.stats[k]||0;
+const count = (k,n=1)=>{ S.stats[k]=st(k)+n; };
+const dugCells = ()=>S.g.reduce((a,v,i)=>a+(v&&i>=2*COLS?1:0),0);
+const nBuild = ()=>Object.keys(S.b).length;
+const has = t=>buildings(t).length?1:0;
+// [id, rubrique, icône, titre, comment l'obtenir, objectif, où on en est, récompense {a:alliages, f:nourriture, e:énergie}]
+const ACHIEVEMENTS = [
+ ["pick1","La mine","⛏","Premier coup de pioche","Creuser la première case",1,dugCells,{f:10}],
+ ["dig100","La mine","🕳","Taupe débutante","Creuser 100 cases",100,dugCells,{f:40}],
+ ["dig500","La mine","🦡","Blaireau confirmé","Creuser 500 cases",500,dugCells,{a:20}],
+ ["dig1000","La mine","🚇","Ingénieur du métro","Creuser 1 000 cases",1000,dugCells,{a:60}],
+ ["deep3","La mine","⬇","Sous la terre","Atteindre la couche 3",3,maxOpen,{f:30}],
+ ["deep5","La mine","🔦","Il fait noir ici","Atteindre la couche 5",5,maxOpen,{a:10}],
+ ["deep10","La mine","🌗","Mi-chemin","Atteindre la couche 10",10,maxOpen,{a:30,e:30}],
+ ["deep15","La mine","🌋","Ça chauffe","Atteindre la couche 15",15,maxOpen,{a:60,e:40}],
+ ["deep20","La mine","🕳","Au fond de l'Abysse","Atteindre le Néant, couche 20",20,maxOpen,{a:120}],
+ ["heart","La mine","👑","Maître mineur","Toucher le Cœur du Néant",1,()=>S.won?1:0,{a:200}],
+ ["vein25","La mine","💎","Œil brillant","Récolter 25 fois un filon",25,()=>st("vein"),{a:15}],
+ ["rock20","La mine","🪨","Casse-cailloux","Briser 20 rochers",20,()=>st("boulder"),{a:10}],
+ ["pick5","La mine","⚒","Pioche sérieuse","Monter la pioche au niveau 5",5,()=>S.pick,{a:10}],
+ ["pick15","La mine","🛠","Pioche de légende","Monter la pioche au niveau 15",15,()=>S.pick,{a:50}],
+
+ ["o2","Le camp","🫧","Première bouffée","Construire un générateur d'O2",1,()=>has("o2"),{f:20}],
+ ["camp","Le camp","🏕","Camp installé","Avoir une serre, un générateur d'O2 et une raffinerie",3,()=>has("food")+has("o2")+has("ref"),{a:15}],
+ ["power","Le camp","⚡","Que la lumière soit","Construire une centrale",1,()=>has("power"),{e:40}],
+ ["build10","Le camp","🏗","Promoteur immobilier","Avoir 10 bâtiments en même temps",10,nBuild,{a:40}],
+ ["max","Le camp","⭐","Tout confort","Monter un bâtiment au niveau 3",3,()=>Math.max(0,...Object.values(S.b).map(b=>b.l)),{a:25}],
+ ["duo","Le camp","🤝","Un coup de main","Accueillir un 2e mineur",2,()=>S.workers.length,{f:30}],
+ ["team","Le camp","👷","Équipe au complet","Avoir les 5 mineurs",5,()=>S.workers.length,{e:50}],
+ ["order1","Le camp","📋","Livraison à domicile","Livrer une commande du jour",1,()=>st("order"),{f:20}],
+ ["order20","Le camp","📦","Employé du mois","Livrer 20 commandes",20,()=>st("order"),{a:50}],
+ ["rich","Le camp","💰","Picsou des profondeurs","Avoir 500 alliages en stock",500,()=>S.alliage,{e:50}],
+
+ ["chest1","Trésors","🧰","Oh, un coffre !","Ouvrir un premier coffre",1,()=>Math.max(st("chest"),S.pages),{f:20}],
+ ["chest10","Trésors","🗝","Chasseur de trésors","Ouvrir 10 coffres",10,()=>Math.max(st("chest"),S.pages),{a:40}],
+ ["fos1","Trésors","🦴","C'est quoi cet os ?","Trouver un premier fossile",1,()=>S.fossils.length,{a:5}],
+ ["fos12","Trésors","🏛","Conservateur en chef","Exposer les 12 fossiles",12,()=>S.fossils.length,{a:100}],
+ ["pages","Trésors","📖","La fin de l'histoire","Lire les 10 pages du journal",10,()=>S.pages,{a:50}],
+
+ ["bonk","Rigolos","💥","Tête dure","Prendre un rocher sur la tête",1,()=>st("hurt"),{f:25}],
+ ["bonk5","Rigolos","⛑","Le casque, c'est en option","5 rochers sur la tête, toute l'équipe confondue",5,()=>st("hurt"),{a:15}],
+ ["magnet","Rigolos","🧲","Aimant à cailloux","Le même mineur assommé 3 fois",3,()=>Math.max(0,...S.workers.map(w=>w.hits||0)),{a:20}],
+ ["nap","Rigolos","😴","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap"),{f:15}],
+ ["apnea","Rigolos","🥵","Champion d'apnée","Un mineur n'a plus du tout d'oxygène",1,()=>st("apnea"),{f:15}],
+ ["fridge","Rigolos","🍽","Le frigo est vide","Tomber à zéro nourriture",1,()=>st("fridge"),{f:40}],
+ ["ogre","Rigolos","🍲","Ventre sur pattes","50 repas servis au camp",50,()=>st("meal"),{f:80}],
+ ["poke","Rigolos","👉","Mais arrête de me toucher !","Ouvrir 30 fois la fiche d'un mineur",30,()=>st("poke"),{e:10}],
+ ["name","Rigolos","🪪","Nouvelle identité","Rebaptiser un mineur",1,()=>S.workers.some((w,k)=>w.name!==CREW[k][0])?1:0,{f:10}],
+ ["pile","Rigolos","🐜","Réunion de chantier","Envoyer toute l'équipe (3 ou plus) sur la même case",1,()=>st("pile"),{f:20}],
+ ["oops","Rigolos","🧨","Architecte indécis","Démolir 3 bâtiments",3,()=>st("demolish"),{a:5}],
+ ["wood","Rigolos","🌲","Les sapins te détestent","Couper 100 fois du bois",100,()=>st("tree"),{f:30}],
+ ["fog","Rigolos","🌫","Curieux comme une fouine","Toucher 10 fois le brouillard",10,()=>st("fog"),{e:10}],
+ ["owl","Rigolos","🦉","Heures supplémentaires","Creuser 20 cases en pleine nuit",20,()=>st("night"),{f:30}],
+ ["holiday","Rigolos","🏖","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday"),{f:50}]
+].map(([id,cat,icon,name,how,goal,value,gift])=>({id,cat,icon,name,how,goal,value,gift}));
+const giftTxt = g=>[g.a&&`+${g.a} Alliages`,g.f&&`+${g.f} nourriture`,g.e&&`+${g.e} énergie`].filter(Boolean).join(" · ");
+const achCount = ()=>Object.keys(S.ach).length;
+
+/** Débloque les succès atteints, donne la récompense et annonce le tout. */
+function checkAch(){
+  const fresh=ACHIEVEMENTS.filter(a=>!S.ach[a.id] && a.value()>=a.goal);
+  if(!fresh.length) return;
+  fresh.forEach(a=>{
+    S.ach[a.id]=1;
+    const g=a.gift;
+    if(g.a) S.alliage+=g.a;
+    if(g.f) S.food=Math.max(S.food,Math.min(S.food+g.f,foodCap()));
+    if(g.e) S.energie=Math.max(S.energie,Math.min(S.energie+g.e,powerCap()));
+  });
+  // une ancienne partie peut en gagner beaucoup d'un coup : un seul bandeau
+  if(fresh.length>3) announce("🏆",`${fresh.length} succès débloqués !`,"Récompenses ajoutées · voir l'onglet Succès");
+  else fresh.forEach(a=>announce(a.icon,a.name,`Succès débloqué · ${giftTxt(a.gift)}`));
+  save();
+}
+const banners=[]; let bannerOn=false;
+function announce(icon,title,sub){ banners.push([icon,title,sub]); if(!bannerOn) nextBanner(); }
+function nextBanner(){
+  const el=$("#banner"), b=banners.shift();
+  bannerOn=!!b;
+  if(!b) return;
+  el.innerHTML=`<i>${b[0]}</i><span><b>${b[1]}</b><small>${b[2]}</small></span>`;
+  el.classList.add("show"); sfx("coffre",.3);
+  setTimeout(()=>{ el.classList.remove("show"); setTimeout(nextBanner,400); },3200);
+}
+// image du bandeau, si elle existe ; sinon le bandeau dessiné en CSS reste
+{ const img=new Image(); img.onload=()=>document.body.classList.add("hasribbon"); img.src="assets/ui_bandeau_succes.png"; }
+
+function achHTML(){
+  const cats=[...new Set(ACHIEVEMENTS.map(a=>a.cat))];
+  return head("🏆 Succès")+`<p><b>${achCount()}/${ACHIEVEMENTS.length}</b> débloqués${S.ach.heart?" · Titre : <b>Maître mineur</b> 👑":""}</p>`+
+    cats.map(c=>`<h3>${c.toUpperCase()}</h3>`+ACHIEVEMENTS.filter(a=>a.cat===c).map(a=>{
+      const got=!!S.ach[a.id], v=got?a.goal:Math.min(a.goal,Math.floor(a.value()));
+      const secret=!got && c==="Rigolos";
+      return `<div class="ach${got?" got":""}"><i>${a.icon}</i><div><b>${a.name}</b>`+
+        `<small>${secret?"❓ À toi de trouver comment":a.how}</small><small>${got?"✅ ":""}${giftTxt(a.gift)}${!got&&!secret&&a.goal>1?` · ${v}/${a.goal}`:""}</small>`+
+        (!got&&!secret&&a.goal>1?`<div class="bar"><u style="width:${100*v/a.goal}%"></u></div>`:"")+`</div></div>`;
+    }).join("")).join("");
+}
+
 /* ============ SIMULATION ============ */
 let timers = { ref:0, power:0 };
 function tick(dt){
@@ -801,6 +924,8 @@ function tick(dt){
 
   fallRocks(dt);
   regrow(dt);
+  if(S.food<=0) S.stats.fridge=1;
+  if(S.workers.some(w=>w.o<=0)) S.stats.apnea=1;
 
   S.workers.forEach(w=>{
     const starving = S.food<=0;
@@ -811,7 +936,7 @@ function tick(dt){
       if(w.e<90) return;
       w.state="idle";
     }
-    if(w.e<=0){ w.state="sleep"; w.pos=START; w.goal=null; return; }
+    if(w.e<=0){ count("nap"); w.state="sleep"; w.pos=START; w.goal=null; return; }
 
     // faim : remonter manger au camp, tant qu'il reste de la nourriture en réserve
     if(w.h<=HUNGRY && S.food>=10) w.eating=true;
@@ -860,7 +985,7 @@ function goUp(w,dt,weak){
 /** Mange au camp (0,55 ration par point de satiété). */
 function eat(w,dt){
   if(!goUp(w,dt,w.h<=0)) return;
-  if(w.state!=="eat") sfx("repas");
+  if(w.state!=="eat"){ sfx("repas"); count("meal"); }
   w.state="eat";
   const bite=Math.min(10*dt, 100-w.h, S.food/.55);
   w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-.55*bite);
@@ -877,6 +1002,7 @@ function sleepOffline(){
   const away = Math.max(0,(Date.now()-S.last)/1000);
   S.last = Date.now();
   if(away<5) return;
+  if(away>=8*3600) count("holiday");
   const gain = 100*away/SLEEP_FULL;
   S.workers.forEach((w,k)=>{
     w.e = clamp(w.e+gain); w.o = 100; w.trapped=0;
@@ -927,6 +1053,7 @@ function migrate(d){
   Object.keys(rocks).forEach(i=>{ if(g[+i+COLS]) delete rocks[i]; });
   return {...d,v:3,g,b,secrets,workers,rocks,prog:{}};
 }
+const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke"];
 /** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
 function hydrate(d){
   if(d && d.v===2 && Array.isArray(d.g) && d.g.length===V2_N) d=migrate(d);
@@ -963,6 +1090,11 @@ function hydrate(d){
   if(od && typeof od.day==="string" && Array.isArray(od.list))
     o.orders={day:od.day.slice(0,10), bonus:!!od.bonus, list:od.list.slice(0,3).filter(x=>x && Object.prototype.hasOwnProperty.call(RES,x.r))
       .map(x=>({r:x.r, q:Math.floor(n(x.q,1)), alloy:Math.floor(n(x.alloy)), food:Math.floor(n(x.food)), done:!!x.done}))};
+  // succès et compteurs
+  ACHIEVEMENTS.forEach(a=>{ if(d.ach && d.ach[a.id]) o.ach[a.id]=1; });
+  o.seen=Math.floor(n(d.seen));
+  STATS.forEach(k=>{ if(d.stats && n(d.stats[k])) o.stats[k]=Math.floor(d.stats[k]); });
+  if(!d.stats && d.log){ if(o.log.hurt) o.stats.hurt=o.log.hurt; }
   // une partie commencée avant garde ses trois mineurs
   const team = clamp(Array.isArray(d.workers)?d.workers.length:1,1,CREW.length);
   o.workers = Array.from({length:team},(_,k)=>newWorker(k));
@@ -972,7 +1104,7 @@ function hydrate(d){
     w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100)); w.h=clamp(n(x.h,100)); w.eating=!!x.eating;
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)&&(!o.g[i]||(KIND[i]==="gem"&&(o.uses[i]||0)<VEIN_USES))))];
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
-    w.hurt=clamp(n(x.hurt),0,40);
+    w.hurt=clamp(n(x.hurt),0,40); w.hits=Math.floor(n(x.hits));
     w.state = w.hurt>0?"hurt":x.state==="sleep"?"sleep":"idle";
   });
   return o;
@@ -1148,7 +1280,7 @@ function render(){
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; } // calé sur l'horloge, comme le bruit
     m.style.backgroundImage = img?`url("${img}")`:"";
     const card=$("#crew").children[k];
-    const label="● "+w.name; if(card.children[0].textContent!==label) card.children[0].textContent=label;
+    const label="● "+w.name+(w.hits?" ⛑":""); if(card.children[0].textContent!==label) card.children[0].textContent=label;
     setHTML(card.children[1], icons(stateTxt(w)));
     card.children[2].firstChild.style.width=w.o+"%";
     card.children[3].firstChild.style.width=w.e+"%";
@@ -1248,6 +1380,8 @@ let panel = null; // {type:"cell",i} | {type:"up"|"stock"|"menu"}
 let armed = null;  // confirmation en deux touches
 function openPanel(p){
   picking=null;
+  if(p.type==="miner") count("poke");
+  if(p.type==="ach") S.seen=achCount();
   panel=p; armed=null; $("#sheet")._h=null;
   $("#veil").classList.add("show"); renderSheet();
 }
@@ -1545,7 +1679,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="ach"?achHTML() : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -1581,7 +1715,7 @@ function act(btn){
     const k=+btn.dataset.k;
     if(S.workers[k].man===i){ S.workers[k].man=null; S.workers[k].goal=null; } else assign(k,i);
   }
-  else if(a==="all") S.workers.forEach((_,k)=>assign(k,i));
+  else if(a==="all"){ S.workers.forEach((_,k)=>assign(k,i)); if(S.workers.length>=3) S.stats.pile=1; }
   else if(a==="build"){
     const key=btn.dataset.b, B=BUILD[key], L=layerOf(i);
     if(canBuild(i) && buildCount(L)<MAX_BUILD && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
@@ -1593,7 +1727,7 @@ function act(btn){
   else if(a==="upgrade"){ if(b && b.l<3 && pay(upCost(i))) b.l++; }
   else if(a==="demolish"){
     if(armed!=="demolish"){ armed="demolish"; return renderSheet(); }
-    delete S.b[i]; armed=null;
+    delete S.b[i]; armed=null; count("demolish");
   }
   else if(a==="hire"){
     const k=S.workers.length, h=HIRE[k];
@@ -1624,7 +1758,7 @@ function act(btn){
 document.addEventListener("click",e=>{
   const b=e.target.closest("button");
   if(e.target.id==="veil") return closePanel();
-  if(e.target.closest("section.fog")) return toast("🌫 Atteignez le fond de la couche au-dessus pour dissiper le brouillard.",2500);
+  if(e.target.closest("section.fog")) return count("fog"), toast("🌫 Atteignez le fond de la couche au-dessus pour dissiper le brouillard.",2500);
   if(!b || b.disabled) return;
   sfx("bouton");
   if(b.dataset.act) return act(b);
@@ -1687,6 +1821,10 @@ function frame(){
   const now=Date.now(), dt=(now-prev)/1000; prev=now;
   if(dt>5){ sleepOffline(); }               // appareil en veille : repos, pas de farm
   else { tick(dt); S.last=now; ambientSfx(); }
+  checkAch();
+  if(panel && panel.type==="ach") S.seen=achCount();
+  const unseen=achCount()-S.seen, dot=$("#achnew"), txt=unseen>0?String(unseen):"";
+  if(dot.textContent!==txt) dot.textContent=txt;
   render();
 }
 function resume(){ sleepOffline(); prev=Date.now(); render(); }

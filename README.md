@@ -29,6 +29,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Trois commandes par jour (pastille 📋 en haut), avec récompenses.
 
 - Onglet Musée : les 12 fossiles exposés ; bonus à 3, 6, 9 et 12.
+- Onglet Succès : 44 succès avec récompenses, dont une série « Rigolos » au mode d'emploi caché. Bandeau d'annonce : `assets/ui_bandeau_succes.png` s'il existe, sinon dessiné en CSS.
 - Minerais : chaque niveau de pioche coûte des alliages, de la roche et un minerai précis, de plus en plus profond. Améliorer un bâtiment demande le minerai de sa couche.
 - Pioche exigée : niveau 5 à la couche 11, puis 2 de plus par couche (niveau 23 à la couche 20).
 - La Raffinerie et la Centrale laissent 30 de chaque minerai en stock.
