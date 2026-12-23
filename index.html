@@ -259,6 +259,9 @@ body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain 
 body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
 .cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
+.cell.plot::before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(45deg,#0000 0 5px,#ffc83d55 5px 9px);pointer-events:none}
+body.storm #mine::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(#fff 1px,#0000 2px) 0 0/34px 46px,radial-gradient(#fff 1.5px,#0000 2.5px) 17px 9px/57px 71px,#bcd8ff22;animation:snow 1.2s linear infinite}
+@keyframes snow{to{background-position:-68px 92px,-97px 151px,0 0}}
 .trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:52px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
 .trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:hop .6s infinite alternate}
 .trader.walk{animation:trader-pas .7s linear infinite}
@@ -296,7 +299,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 <div id="updbar" hidden><span></span><button data-act="reload" class="on">🔄 Mettre à jour</button><button data-act="later" aria-label="Plus tard">✕</button></div>
 <div id="banner"></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
-<div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><button>Continuer</button></div>
+<div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><p><small>Une autre mine vous attend : voir l'Atelier.</small></p><button>Continuer</button></div>
 
 <script>
 "use strict";
@@ -315,7 +318,7 @@ const ASSETS = {
   layer: Object.fromEntries(Array.from({length:20},(_,k)=>[k+1,`assets/layer_${String(k+1).padStart(2,"0")}.jpg`])),  // tuiles sans raccord
   building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
   npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power"),
-         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].map(k=>[k,pnjImg(k)])) }   // personnages des bâtiments
+         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].map(k=>[k,pnjImg(k)])), house:pnjImg("colon") }   // personnages des bâtiments
 };
 
 /* ============ DONNÉES (cahier des charges) ============ */
@@ -351,7 +354,8 @@ const RES = {};
 LAYERS.forEach((l,L)=>l.res.forEach(r=>{
   if(!RES[r]) RES[r] = { cat: r==="Bois"?"bois": ROCK.includes(r)?"roche": r==="Charbon"?"charbon":"minerai", val: 1+Math.floor(L/5) };
 }));
-const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or" };
+const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or", lingot:'<img class="emo" src="assets/ico_lingot.png" alt=""> Lingots', rouage:"⚙ Rouages", machine:"🤖 Machines" };
+const GOODS=["lingot","rouage","machine"];
 
 const FOOD_RATE=.12; // nourriture par seconde et par niveau de Serre
 const REF_EVERY=15; // secondes entre deux fournées de la Raffinerie
@@ -398,7 +402,19 @@ const BUILD = {
           desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
   wardrobe:{ name:"Vestiaire", icon:"🎽", color:"#e58fc0", min:0, unlock:3, seul:true,
           cost:[{bois:60,roche:60},{roche:150,alliage:60},{roche:250,alliage:150},{roche:400,alliage:350}],
-          desc:l=>`Coud l'équipement des mineurs : tenues jusqu'à « ${TIERS.filter(t=>t[1]<=l).pop()[0]} »` }
+          desc:l=>`Coud l'équipement des mineurs : tenues jusqu'à « ${TIERS.filter(t=>t[1]<=l).pop()[0]} »` },
+  house:{ name:"Maisons", icon:"🏠", color:"#ffd08a", min:0, unlock:3,
+          cost:[{bois:60,roche:60},{bois:90,alliage:60},{bois:140,roche:200,alliage:120},{bois:200,alliage:260}],
+          desc:l=>`Loge ${2*l} colons · à affecter aux bâtiments` },
+  smelter:{ name:"Fonderie", icon:"🏭", color:"#ff9a52", min:0, unlock:4,
+          cost:[{roche:100,alliage:40},{roche:180,alliage:120},{roche:300,alliage:250},{roche:450,alliage:500}],
+          desc:l=>`Colons : ${Math.min(l,3)} · chacun fond 4 minerais, 1 charbon et 5 énergie en 1 lingot toutes les 45 s` },
+  cutter:{ name:"Atelier d'usinage", icon:"⚙", color:"#c7d0e0", min:0, unlock:7,
+          cost:[{roche:200,alliage:150,lingot:10},{alliage:300,lingot:25},{alliage:500,lingot:50},{alliage:800,lingot:90}],
+          desc:l=>`Colons : ${Math.min(l,3)} · chacun tourne 3 lingots et 10 énergie en 1 rouage toutes les 90 s` },
+  assembler:{ name:"Assembleuse", icon:"🤖", color:"#9fffd0", min:0, unlock:10,
+          cost:[{alliage:400,lingot:30,rouage:10},{alliage:600,lingot:60,rouage:20},{alliage:900,rouage:45},{alliage:1400,rouage:80}],
+          desc:l=>`Colons : ${Math.min(l,3)} · chacun monte 4 rouages, 2 lingots, 20 alliages et 20 énergie en 1 machine toutes les 4 min` }
 };
 /* ---------- équipement des mineurs, fabriqué au Vestiaire ---------- */
 // [nom, niveau de Vestiaire exigé, coût, secondes de couture]
@@ -427,7 +443,8 @@ const PUMP_FOOD=.15; // nourriture par seconde et par niveau de Pompe posée sur
 /* Température naturelle de chaque couche (°C). Confortable de 0 à 30 ; 0 = surface, à l'abri. */
 const TEMP=[15, 10,12,13,8,-4,6,2,-14,4, 34,28,22,45,40,52,72,60,-8,-24,-30];
 const COMFORT=20; // les appareils ne dépassent jamais cette valeur
-const MAX_LEVEL=4;
+const BASE_LEVEL=4;     // niveaux à prix fixe ; au-delà, sans limite et de plus en plus chers
+const MAX_LEVEL=99;
 /** Minerai réclamé pour passer au niveau 2, 3 et 4 : il faut descendre le chercher. */
 const LEVEL_ORE = {
   o2:    ["Fer","Quartz","Éther"],          food:  ["Charbon","Cuivre","Spores"],
@@ -437,7 +454,9 @@ const LEVEL_ORE = {
   lab:   ["Soufre pur","Feu","Fragments du Vide"],
   boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"],
   pump:["Cuivre","Titane","Platine"], cooler:["Cobalt","Tungstène","Adamantium"],
-  wardrobe:["Argent","Or","Platine"]
+  wardrobe:["Argent","Or","Platine"],
+  house:["Granit","Basalte","Obsidienne"], smelter:["Cuivre","Titane","Tungstène"],
+  cutter:["Argent","Or","Platine"], assembler:["Cobalt","Adamantium","Matière Noire"]
 };
 const ORE_QTY=[30,45,60];
 /* recherches du Laboratoire : bonus définitifs, 5 rangs chacune */
@@ -463,7 +482,11 @@ const NPC = {
   fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" },
   pump: { job:"Pompiste",    color:"#2a7fc4", carry:"🪣" },
   cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" },
-  wardrobe:{ job:"Couturière", color:"#c4558f", carry:"🧵" }
+  wardrobe:{ job:"Couturière", color:"#c4558f", carry:"🧵" },
+  house:{ job:"Voisin",     color:"#c98a4a", carry:"📦" },
+  smelter:{ job:"Fondeur",    color:"#d9602d", carry:"⚙" },
+  cutter:{ job:"Tourneur",   color:"#7a8598", carry:"⚙" },
+  assembler:{ job:"Mécanicienne", color:"#3fae7d", carry:"🤖" }
 };
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const TRADES = [ // métier de chaque mineur, dans l'ordre de CREW
@@ -512,7 +535,11 @@ const newLog = ()=>({dug:0,loot:{},chests:0,fossils:0,pages:0,falls:0,hurt:0,lay
    12 colonnes. Surface : 2 rangées. Couches 1 à 20 : 12 rangées chacune (6 avant la 4.6). */
 const COLS=12, DEPTH=12, ROWS=2+20*DEPTH, N=ROWS*COLS;
 const OLD_DEPTH=6, OLD_N=(2+20*OLD_DEPTH)*COLS; // grille des sauvegardes d'avant la 4.5
-const MAX_BUILD=5;                         // bâtiments max par couche
+const MAX_BUILD=5;                         // bâtiments max par couche souterraine
+// la surface est découpée en parcelles de 3 colonnes : deux au départ, les autres s'achètent
+const PLOTS=[{cols:[9,10,11],cost:{alliage:200,lingot:10}},{cols:[0,1,2],cost:{alliage:500,lingot:30,rouage:5}},{cols:null,cost:{alliage:1200,rouage:30,machine:3}}];
+const plotCap = L=>L?MAX_BUILD:6+3*S.plots;
+const plotLocked = i=>!layerOf(i) && PLOTS.slice(S.plots).some(p=>p.cols&&p.cols.includes(i%COLS));
 const TREES=[COLS,COLS+1,2*COLS-1];          // bois renouvelable en surface
 const HEART=N-7;                           // Cœur du Néant, tout en bas au centre
 const START=COLS+5;
@@ -576,12 +603,13 @@ function placeSources(g,b,secrets){
   }
   return out;
 }
+const CONTRACT_WAIT=900, CONTRACT_TIME=1200, STORM_EVERY=2700, STORM_WARN=300, STORM_TIME=180;
 const TRADER_WAIT=1200, TRADER_STAY=180; // marchand : secondes de mine entre deux visites, durée d'une visite
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:4, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -620,7 +648,7 @@ const lavaIn = L=>Object.entries(S.haz).filter(([i,t])=>t==="l" && layerOf(+i)==
 /** Température d'une couche : la sienne, plus la lave présente, moins ou plus les appareils. */
 function temp(L){
   if(!L) return TEMP[0];
-  let t=TEMP[L]+Math.min(20,lavaIn(L).length);
+  let t=TEMP[L]-5*hard()+Math.min(20,lavaIn(L).length);
   if(t<COMFORT) t=Math.min(COMFORT,t+reach("boiler",L,8,4));
   if(t>COMFORT) t=Math.max(COMFORT,t-cooling(L));
   return t;
@@ -642,7 +670,7 @@ const wear     = L=>L===6?1.1:L===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
 const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couches de 12 rangées)
 /** Temps d'une case pour UN mineur, en secondes. Les couches profondes pèsent jusqu'à 2 fois plus, pour rester dures à 5 mineurs. */
-const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
+const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)*(1+.4*hard())/pickSpeed()/(1+.15*perk("dig")); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
 const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i);
@@ -663,7 +691,7 @@ function blocked(L){
 /** Une case est travaillable : à creuser, ou filon à exploiter. */
 const workable = i=>!S.b[i] && (!S.g[i] || isVein(i)) && !blocked(layerOf(i));
 /** Un bâtiment se pose sur une galerie, un filon ou un bloc qui touche un tunnel. Le bloc n'est alors plus minable. */
-const canBuild = i=>!S.b[i] && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
+const canBuild = i=>!S.b[i] && !plotLocked(i) && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
 
 /* ---------- plateformes et escaliers, dans les galeries des couches ---------- */
 const DECK = { p:{name:"Plateforme", icon:"🪵", cost:{bois:5}, desc:"Un plancher pour y poser un bâtiment ; il retient aussi les rochers"},
@@ -678,7 +706,7 @@ const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i)
 ["plat","escalier"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/decor_${n}.png`; });
 
 // images des nouveaux bâtiments, quand elles existent ; sinon leur symbole reste
-["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
+["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","house","smelter","cutter","assembler"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
 // niveau 4 des quatre premiers bâtiments
 ["o2","food","ref","power"].forEach(k=>{ const img=new Image(), src=`assets/${k}_4.png`; img.onload=()=>{ ASSETS.building[k][3]=src; }; img.src=src; });
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
@@ -904,13 +932,14 @@ function healed(w){
 }
 
 /* ---------- ressources par catégorie ---------- */
-const have = cat=>RES[cat]?(S.res[cat]||0) : cat==="alliage"?S.alliage : cat==="energie"?S.energie : cat==="pieces"?S.coins :
+const have = cat=>RES[cat]?(S.res[cat]||0) : cat==="alliage"?S.alliage : cat==="energie"?S.energie : cat==="pieces"?S.coins : GOODS.includes(cat)?S.goods[cat] :
   Object.entries(S.res).reduce((a,[n,q])=>a+(RES[n].cat===cat?q:0),0);
 /** Retire q unités d'une catégorie, en puisant dans le stock le plus fourni. */
 function take(cat,q){
   if(RES[cat]){ S.res[cat]-=q; return; }
   if(cat==="alliage"){ S.alliage-=q; return; }
   if(cat==="pieces"){ S.coins-=q; return; }
+  if(GOODS.includes(cat)){ S.goods[cat]-=q; return; }
   if(cat==="energie"){ S.energie-=q; return; }
   while(q>0){
     // les cailloux partent d'abord : les autres roches restent pour le Vestiaire
@@ -942,9 +971,21 @@ const pickCost = ()=>{
   return scale({alliage:a, roche:a, [pickOre(n)]:15+5*n});
 };
 /** Améliorer un bâtiment demande le minerai propre à son niveau (en premier, pour être payé d'abord). */
+const levelOre = b=>LEVEL_ORE[b.t][(b.l-1)%3];
+const oreQty = l=>l<BASE_LEVEL ? ORE_QTY[l-1] : Math.round(ORE_QTY[2]*Math.pow(1.35,l-3));
+/** Coût du niveau suivant, hors minerai : au-delà du 4e, il réclame aussi lingots, rouages puis machines. */
+function levelCost(b){
+  if(b.l<BASE_LEVEL) return BUILD[b.t].cost[b.l];
+  const n=b.l-BASE_LEVEL+1, k=Math.pow(1.6,n);
+  const c=Object.fromEntries(Object.entries(BUILD[b.t].cost[BASE_LEVEL-1]).map(([r,q])=>[r, r==="bois"?Math.min(450,Math.round(q*k)):Math.round(q*k)]));
+  c.lingot=(c.lingot||0)+10*n;
+  if(n>=2) c.rouage=(c.rouage||0)+4*(n-1);
+  if(n>=4) c.machine=n-3;
+  return c;
+}
 function upCost(i){
   const b=S.b[i];
-  const ore=LEVEL_ORE[b.t][b.l-1], c=scale({[ore]:ORE_QTY[b.l-1], ...BUILD[b.t].cost[b.l]});
+  const ore=levelOre(b), c=scale({[ore]:oreQty(b.l), ...levelCost(b)});
   // les roches en trop partent aussi dans le chantier ; on n'en réclame jamais plus qu'il n'en reste, donc rien ne se bloque
   const bulk=BULK.filter(([,L])=>L<=sourceLayer(ore)).pop(); if(!bulk) return c;
   const r=bulk[0], q=Math.min(Math.round(BULK_QTY*b.l*mid()), spareRock(r), Math.floor(have("roche")-(c.roche||0)));
@@ -959,8 +1000,183 @@ const RESERVE=30;
 function reserveOf(r,pc){
   let need=Math.max(RESERVE, S.pick<30 ? pc[r]||0 : 0);
   need=Math.max(need,gearWish()[r]||0);
-  for(const x of Object.values(S.b)) if(x.l<MAX_LEVEL && LEVEL_ORE[x.t][x.l-1]===r) need=Math.max(need,Math.round(ORE_QTY[x.l-1]*mid()));
+  for(const x of Object.values(S.b)) if(x.l<MAX_LEVEL && levelOre(x)===r) need=Math.max(need,Math.min(300,Math.round(oreQty(x.l)*mid())));
   return need;
+}
+/* ---------- voisinages : deux bâtiments partenaires côte à côte s'aident ---------- */
+const PARTNERS={food:["pump","house"], house:["food"], power:["smelter","ref"], ref:["power"], smelter:["power","cutter"], cutter:["smelter","assembler"], assembler:["cutter"]};
+const friends = i=>{ const b=S.b[i]; if(!b||!PARTNERS[b.t]) return [];
+  return [...new Set(NB[i].filter(j=>S.b[j] && layerOf(j)===layerOf(i) && PARTNERS[b.t].includes(S.b[j].t)).map(j=>S.b[j].t))]; };
+const boost = i=>1+.25*friends(i).length;
+/* ---------- colons ---------- */
+const JOBS=["food","ref","power","smelter","cutter","assembler"];
+const jobSlots = b=>JOBS.includes(b.t) ? Math.min(b.l,3) : 0;
+const workersAt = b=>Math.min(b.w||0, jobSlots(b));
+const housing = ()=>2*sumLevels("house");
+const busy = ()=>Object.values(S.b).reduce((a,b)=>a+workersAt(b),0);
+const idle = ()=>Math.max(0,S.colons-busy());
+const fed = ()=>S.food>0 && !S.cold && !(stormRaw());
+/** Puissance d'un type : niveaux, voisinage et colons affectés (+25 % chacun). */
+const output = ()=>1+.15*perk("prod");
+const eff = type=>output()*buildings(type).filter(x=>x.L || !stormRaw()).reduce((a,x)=>a+x.l*boost(x.i)*(1+.25*(fed()?workersAt(S.b[x.i]):0)),0);
+const ARRIVAL=240, HEAT_EVERY=600, COLON_FOOD=.012; // secondes entre arrivées, entre deux corvées de chauffage ; rations/s
+// [durée par colon en secondes, ce que ça consomme]
+const CHAIN={
+  smelter:{out:"lingot",  time:45,  need:{minerai:4,Charbon:1,energie:5}},
+  cutter:{out:"rouage",   time:90,  need:{lingot:3,energie:10}},
+  assembler:{out:"machine",time:240, need:{rouage:4,lingot:2,alliage:20,energie:20}}
+};
+/** Minerais que les chaînes peuvent prendre : ce qui dépasse les réserves. */
+const spareOres = ()=>{ const pc=pickCost(); return Object.keys(S.res).filter(r=>RES[r].cat==="minerai").map(r=>[r,Math.max(0,S.res[r]-reserveOf(r,pc))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]); };
+function feedChain(need){
+  const ores=need.minerai?spareOres():[];
+  if(need.minerai && ores.reduce((a,x)=>a+x[1],0)<need.minerai) return false;
+  if(Object.entries(need).some(([c,q])=>c!=="minerai" && have(c)<q)) return false;
+  for(const [c,q] of Object.entries(need)){
+    if(c!=="minerai"){ take(c,q); continue; }
+    let left=q; for(const [r,n] of ores){ const u=Math.min(n,left); S.res[r]-=u; left-=u; if(!left) break; }
+  }
+  return true;
+}
+/** Pourquoi un atelier de la chaîne n'avance pas, ou null. */
+function chainLock(b){
+  if(!workersAt(b)) return "Aucun colon affecté";
+  if(!fed()) return stormRaw()?"La tempête bloque le camp":S.food<=0?"Les colons ont faim":"Les colons grelottent : plus rien pour se chauffer";
+  const c=CHAIN[b.t], miss=Object.entries(c.need).filter(([k,q])=>k==="minerai"?spareOres().reduce((a,x)=>a+x[1],0)<q:have(k)<q).map(([k])=>k==="minerai"?"minerais en trop":CATS[k]||k);
+  return miss.length?`Il manque : ${miss.join(", ")}`:null;
+}
+/* ---------- convois : livraisons à honorer avant leur départ ---------- */
+// CONTRACT_WAIT : secondes de mine entre deux convois ; CONTRACT_TIME : délai pour livrer
+function newContract(){
+  const deep=maxOpen(), need={};
+  if(st("lingot")) { need.lingot=4+Math.floor(Math.random()*8)+S.world*2; if(st("rouage")) need.rouage=2+Math.floor(Math.random()*5); if(st("machine") && Math.random()<.5) need.machine=1; }
+  else{
+    const got=supply(), pool=Object.keys(RES).filter(r=>(got[r]||0)>=40 && r!=="Cailloux");
+    while(Object.keys(need).length<2 && pool.length){ const r=pool.splice(Math.floor(Math.random()*pool.length),1)[0]; need[r]=Math.min(30+5*deep,Math.floor(got[r]/10)*5); }
+  }
+  if(!Object.keys(need).length) return null;
+  const worth=Object.entries(need).reduce((a,[r,q])=>a+q*(r==="machine"?150:r==="rouage"?25:r==="lingot"?8:1),0);
+  return {need, t:CONTRACT_TIME, coins:10+Math.min(60,Math.round(worth/8)), alloy:20+3*deep+Math.round(worth/2)};
+}
+function contractTick(dt){
+  const c=S.contract;
+  if(c){
+    if((c.t-=dt)>0) return;
+    S.contract=null; const lost=Math.round(S.food*.2); S.food-=lost; count("late"); sfx("rate");
+    return toast(`<img class="emo" src="assets/ico_contrat.png" alt=""> Le convoi est reparti sans sa livraison.<br><small>Le camp a dû le dédommager : −${lost} nourriture.</small>`,6000);
+  }
+  if(maxOpen()<4 || (S.nextContract-=dt)>0) return;
+  S.nextContract=CONTRACT_WAIT; S.contract=newContract();
+  if(S.contract) toast('<img class="emo" src="assets/ico_contrat.png" alt=""> Un convoi attend une livraison !<br><small>Touchez le bouton Convoi en haut.</small>',5000);
+}
+function honor(){
+  const c=S.contract;
+  if(!c || !affordable(c.need)) return;
+  pay(c.need); S.coins+=c.coins; S.alliage+=c.alloy; S.contract=null; count("contract"); sfx("contrat");
+  toast(`<img class="emo" src="assets/ico_contrat.png" alt=""> Convoi livré : +${c.coins} 🪙 · +${c.alloy} Alliages`,5000);
+}
+function contractHTML(){
+  const c=S.contract;
+  if(!c) return head('<img class="emo" src="assets/ico_contrat.png" alt=""> Convoi')+"<p>Aucun convoi pour l'instant.</p>";
+  return head('<img class="emo" src="assets/ico_contrat.png" alt=""> Convoi')+`<p>Il repart dans <b>${fmt(c.t)}</b>. Sans livraison, le camp le dédommage : −20 % de nourriture.</p>`+
+    opt("honor","📦 Livrer",`${costTxt(c.need)}<br>Récompense : ${c.coins} 🪙 · ${c.alloy} Alliages`,!affordable(c.need));
+}
+/* ---------- tempêtes : annoncées, à préparer ---------- */
+/** Combustible qu'il faut avoir en réserve : charbon, le bois comptant pour un cinquième. */
+const stormFuel = ()=>6+Math.floor(maxOpen()/2)+Math.ceil(S.colons/2)+3*(S.world-1);
+const fuelStock = ()=>(S.res.Charbon||0)+Math.floor((S.res.Bois||0)/5);
+const stormReady = ()=>fuelStock()>=stormFuel() && S.food>=foodCap()/2;
+const stormRaw = ()=>S.storm.on>0 && !S.storm.ok; // tempête subie sans préparation
+function stormTick(dt){
+  const m=S.storm;
+  if(m.on>0){
+    if((m.on-=dt)>0) return;
+    m.on=0;
+    if(m.ok){ S.coins+=15; count("storm"); toast("🌨 La tempête est passée. Le camp a tenu : +15 🪙",5000); }
+    else toast("🌨 La tempête est passée.",4000);
+    return;
+  }
+  if(maxOpen()<5) return;
+  const before=m.in; m.in-=dt;
+  if(before>STORM_WARN && m.in<=STORM_WARN){ sfx("alerte"); toast(`🌨 Tempête dans 5 minutes !<br><small>Il faut ${stormFuel()} charbon (ou 5 bois pour 1) et un garde-manger à moitié plein.</small>`,7000); }
+  if(m.in>0) return;
+  m.in=STORM_EVERY; m.on=STORM_TIME; m.ok=stormReady();
+  if(m.ok){
+    let q=stormFuel(); const coal=Math.min(q,S.res.Charbon||0); if(coal) S.res.Charbon-=coal; q-=coal; if(q) S.res.Bois-=q*5;
+    toast("🌨 La tempête éclate. Les poêles ronflent, le camp tient bon.",5000);
+  } else{
+    const lost=Math.round(S.food*.35); S.food-=lost; count("frozen"); sfx("rate");
+    toast(`🌨 La tempête vous prend au dépourvu !<br><small>−${lost} nourriture. Le camp s'arrête et les mineurs s'épuisent plus vite jusqu'à la fin.</small>`,7000);
+  }
+  sfx("tempete");
+}
+function stormHTML(){
+  const m=S.storm, ok=(v,t)=>`<p>${v?"✅":"⚠"} ${t}</p>`;
+  return head("🌨 Tempête")+(m.on>0?`<p>Elle souffle encore ${fmt(m.on)}. ${m.ok?"Le camp tient bon.":"Le camp est à l'arrêt."}</p>`
+    :`<p>Elle arrive dans <b>${fmt(Math.max(0,m.in))}</b>.</p>`+ok(fuelStock()>=stormFuel(),`Combustible : ${fuelStock()}/${stormFuel()} (charbon, ou 5 bois pour 1)`)+ok(S.food>=foodCap()/2,`Garde-manger : ${Math.floor(S.food)}/${Math.round(foodCap()/2)}`));
+}
+/* ---------- monde suivant ---------- */
+const DEPART={alliage:1500,machine:10};
+const PERKS={ dig:["⛏ Bras d'acier","creusage +15 %"], prod:["🏭 Savoir-faire","production +15 %"], food:["🍲 Estomacs aguerris","repas −10 %"] };
+const perk = k=>S.perks[k]||0;
+const hard = ()=>S.world-1; // chaque nouvelle mine est plus dure que la précédente
+function departHTML(){
+  if(!S.won) return "";
+  return `<h3>MINE SUIVANTE</h3><p>Le Cœur est atteint. Partez vers la mine ${S.world+1} : plus froide, plus dure, avec un bonus qui reste pour toujours.</p>`+
+    `<p><small>Vous gardez : succès, fossiles, journal, recherches, pièces d'or et noms. Vous repartez de zéro pour la mine, les bâtiments, les stocks et l'équipement.</small></p>`+
+    Object.entries(PERKS).map(([k,[t,d]])=>opt("depart",t,`${d}${perk(k)?` (déjà ${perk(k)})`:""} · ${armed==="depart-"+k?"<b>Touchez encore pour partir</b>":costTxt(DEPART)}`,!affordable(DEPART),`data-k="${k}"`)).join("");
+}
+function depart(k){
+  if(!S.won || !PERKS[k] || !affordable(DEPART)) return;
+  try{ localStorage.setItem(SAVE_KEY+"-mine-"+S.world,JSON.stringify(S)); }catch(_){}
+  const old=S;
+  S=newState();
+  S.world=old.world+1; S.perks={...old.perks,[k]:(old.perks[k]||0)+1};
+  ["ach","unread","stats","fossils","pages","research","coins"].forEach(x=>S[x]=old[x]);
+  S.workers[0].name=old.workers[0].name;
+  refreshOpen(); openCache=1; save(); buildMine(); closePanel(); render(); sfx("depart");
+  toast(`🌟 Mine ${S.world} ! Il y fait plus froid, et la roche est plus dure.`,6000);
+}
+function colonyTick(dt){
+  const room=housing();
+  if(S.colons>room) S.colons=room;
+  // arrivées : un logement libre et un garde-manger à moitié plein
+  if(S.colons<room && S.food>foodCap()/2){
+    if((S.arrive+=dt)>=ARRIVAL){ S.arrive=0; S.colons++; count("colon"); sfx("colon"); toast(`🧑 Un colon s'installe (${S.colons}/${room}).<br><small>Affectez-le à un bâtiment en le touchant.</small>`,4000); }
+  } else S.arrive=0;
+  if(!S.colons){ S.cold=false; return; }
+  const near=buildings("house").filter(x=>friends(x.i).length).length;
+  S.food=Math.max(0,S.food-COLON_FOOD*S.colons*(near?.75:1)*dt);
+  // chauffage : une corvée de charbon (ou de bois) pour quatre colons
+  if((S.heat+=dt)>=HEAT_EVERY){
+    S.heat=0;
+    const q=Math.ceil(S.colons/4), coal=Math.min(q,S.res.Charbon||0), wood=Math.min(q-coal,Math.floor((S.res.Bois||0)/5)*1);
+    if(coal) S.res.Charbon-=coal;
+    if(wood) S.res.Bois-=wood*5;
+    const was=S.cold; S.cold=coal+wood<q;
+    if(S.cold&&!was) toast("🧑 Les colons grelottent : gardez du charbon ou du bois.",5000);
+  }
+  if(S.cold && ((S.res.Charbon||0)>=Math.ceil(S.colons/4) || (S.res.Bois||0)>=5*Math.ceil(S.colons/4))) S.heat=HEAT_EVERY;
+  // chaînes de production
+  for(const [i,b] of Object.entries(S.b)){
+    const c=CHAIN[b.t], w=workersAt(b);
+    if(!c || !w || !fed()) continue;
+    b.p=Math.min(1,(b.p||0)+dt*w*boost(+i)*output()/c.time);
+    if(b.p>=1 && feedChain(c.need)){ b.p=0; S.goods[c.out]++; count(c.out); sfx("lingot"); }
+  }
+}
+function jobsHTML(i){
+  const b=S.b[i], f=friends(i);
+  let h=f.length?`<p>🤝 Bon voisinage : +${25*f.length} % (${f.map(t=>BUILD[t].name).join(", ")})</p>`
+    : PARTNERS[b.t]?`<p><small>🤝 +25 % à côté de : ${PARTNERS[b.t].map(t=>BUILD[t].name).join(" ou ")}.</small></p>`:"";
+  if(b.t==="house") h+=`<p>🧑 Colons : <b>${S.colons}/${housing()}</b>, dont ${idle()} libre(s).${S.colons<housing()?(S.food>foodCap()/2?" Un nouveau est en route.":" Ils attendent un garde-manger à moitié plein."):""}</p>`+
+    `<p><small>Ils mangent et se chauffent : 1 charbon (ou 5 bois) pour quatre, toutes les 10 min.${S.cold?" En ce moment, ils grelottent et ne travaillent pas.":""}</small></p>`;
+  if(!jobSlots(b)) return h;
+  if(!buildings("house").length) return h+(CHAIN[b.t]?`<p class="warn">Il faut des colons : construisez des Maisons.</p>`:"");
+  h+=`<p>👤 Colons affectés : <b>${workersAt(b)}/${jobSlots(b)}</b> · ${idle()} libre(s)</p><div class="three"><button data-act="job" data-d="-1" ${workersAt(b)?"":"disabled"}>−1</button><button data-act="job" data-d="1" ${idle()&&workersAt(b)<jobSlots(b)?"":"disabled"}>+1 colon</button></div>`;
+  if(CHAIN[b.t]){ const lock=chainLock(b); h+=`<p>${lock?`<span class="warn">${lock}</span>`:`En production : ${Math.round((b.p||0)*100)} %`} · en stock : ${S.goods[CHAIN[b.t].out]} ${CATS[CHAIN[b.t].out]}</p>`; }
+  else h+=`<p><small>Chaque colon : +25 % de production.</small></p>`;
+  return h;
 }
 /** Ce que coûte la prochaine tenue du mineur le moins équipé, s'il y a un Vestiaire. */
 function gearWish(){
@@ -1206,6 +1422,19 @@ const ACHIEVEMENTS = [
  ["mole","Les dangers","🐹","Meilleure amie","Adopter la taupe",1,()=>S.mole?1:0,{f:30}],
  ["molefed","Les dangers","🥕","Taupe bien nourrie","La nourrir 10 fois",10,()=>st("feed"),{a:25}],
 
+ ["colon1","La colonie","🧑","Premier voisin","Accueillir un colon",1,()=>st("colon"),{f:30}],
+ ["colon10","La colonie","🏘","Village","Loger 10 colons",10,()=>S.colons,{a:60}],
+ ["ingot1","La colonie",`<img class="emo" src="assets/ico_lingot.png" alt="">`,"Première coulée","Produire un lingot",1,()=>st("lingot"),{a:20}],
+ ["gearwheel","La colonie","⚙","Ça tourne","Produire 25 rouages",25,()=>st("rouage"),{a:60}],
+ ["machine1","La colonie","🤖","Ère industrielle","Produire une machine",1,()=>st("machine"),{a:100}],
+ ["plot1","La colonie","🚧","Propriétaire","Débloquer une parcelle",1,()=>S.plots,{f:40}],
+ ["lvl6","La colonie","🏗","Toujours plus haut","Monter un bâtiment au niveau 6",6,()=>Math.max(0,...Object.values(S.b).map(b=>b.l)),{a:80}],
+
+ ["convoy1","La colonie",`<img class="emo" src="assets/ico_contrat.png" alt="">`,"Dans les temps","Honorer un premier convoi",1,()=>st("contract"),{f:40}],
+ ["convoy10","La colonie","🚂","Fournisseur officiel","Honorer 10 convois",10,()=>st("contract"),{a:120}],
+ ["storm1","La colonie","🌨","Même pas froid","Tenir une tempête bien préparé",1,()=>st("storm"),{a:50}],
+ ["world2","La colonie","🌟","Nouveau départ","Partir vers une deuxième mine",2,()=>S.world,{f:100}],
+
  ["bonk","Rigolos","💥","Tête dure","Prendre un rocher sur la tête",1,()=>st("hurt"),{f:25}],
  ["bonk5","Rigolos","⛑","Le casque, c'est en option","5 rochers sur la tête, toute l'équipe confondue",5,()=>st("hurt"),{a:15}],
  ["magnet","Rigolos","🧲","Aimant à cailloux","Le même mineur assommé 3 fois",3,()=>Math.max(0,...S.workers.map(w=>w.hits||0)),{a:20}],
@@ -1223,7 +1452,7 @@ const ACHIEVEMENTS = [
  ["holiday","Rigolos","🏖","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday"),{f:50}],
  ["toast","Rigolos","🔥","Bien grillé","Un mineur se brûle à la lave",1,()=>st("burn"),{f:30}],
  ["broke","Rigolos","🕳","Poches percées","Dépenser toutes ses pièces chez le marchand",1,()=>st("broke"),{f:20}]
-].map(([id,cat,,name,how,goal,value,gift])=>({id,cat,icon:`<img class="emo" src="assets/ach_${id}.png" alt="">`,name,how,goal,value,gift}));
+].map(([id,cat,emoji,name,how,goal,value,gift])=>({id,cat,icon:cat==="La colonie"?emoji:`<img class="emo" src="assets/ach_${id}.png" alt="">`,name,how,goal,value,gift}));
 const giftTxt = g=>[g.a&&`+${g.a} Alliages`,g.f&&`+${g.f} nourriture`,g.e&&`+${g.e} énergie`].filter(Boolean).join(" · ");
 const achCount = ()=>Object.keys(S.ach).length;
 
@@ -1306,6 +1535,10 @@ const NPC_STORIES = {
   fan:["Zéphyrine, la ventiliste","Garde le ventilateur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
   pump:["Ginette, la pompiste","Pompe, rince, recommence. Elle soutient que l'eau de la couche 3 a un petit goût de chaussette, et la sert quand même à la cantine."],
   wardrobe:["Suzette, la couturière","A habillé trois générations de mineurs. Elle prend les mesures avec une mèche de dynamite et jure que c'est plus précis."],
+  house:["La famille Gravier","Sept cousins, une bouilloire. Ils s'inscrivent à toutes les corvées, puis se disputent pour savoir lequel s'était inscrit."],
+  smelter:["Yvette, la fondeuse","Sort les lingots du four à mains nues, avec trois paires de gants. Elle dit que c'est la même chose."],
+  cutter:["Gérard, le tourneur","Compte ses rouages à voix haute. Quand on l'interrompt, il recommence depuis le premier, de la semaine précédente."],
+  assembler:["Nadia, la mécanicienne","Ses machines marchent du premier coup, ce qui l'inquiète beaucoup."],
   cooler:["Olaf, le frigoriste","Vient du grand Nord et trouve la lave « un peu tiède pour la saison ». Il transpire énormément en disant ça."],
   power:["Dédé, le chauffeur","Enfourne le charbon en chantant faux. La Centrale tourne surtout pour couvrir le bruit."]
 };
@@ -1320,8 +1553,8 @@ function wikiHTML(tab){
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin, la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
-    h+=`<h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
-    h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, ${MAX_LEVEL} niveaux chacun.</small></p>`;
+    h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>🌟 <b>Mine suivante</b> : après le Cœur, l'Atelier propose de repartir avec un bonus définitif.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
+    h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
       const key=LOOK[k], [tag,story]=STORIES[key], T=TRADES[k];
@@ -1429,13 +1662,13 @@ function renderMole(){
 let timers = { ref:0, power:0 };
 function tick(dt){
   // bâtiments
-  const farms = sumLevels("food");
+  const farms = eff("food");
   S.food = clamp(S.food + FOOD_RATE*farms*(1+.1*rank("bota"))*dt, 0, foodCap());
 
   timers.ref += dt;
   if(timers.ref>=refEvery()){
     timers.ref -= refEvery();
-    for(let n=sumLevels("ref"); n>0; n--){
+    for(let n=Math.floor(eff("ref")+Math.random()); n>0; n--){
       // 2 points de valeur = 1 alliage ; le charbon reste à la Centrale, et une réserve reste en stock
       let need = 2;
       const pc = pickCost(), spare = r=>Math.max(0,(S.res[r]||0)-reserveOf(r,pc));
@@ -1451,7 +1684,7 @@ function tick(dt){
   timers.power += dt;
   if(timers.power>=POWER_EVERY){
     timers.power -= POWER_EVERY;
-    for(let n=sumLevels("power"); n>0 && S.energie<=powerCap()-10; n--){
+    for(let n=Math.floor(eff("power")+Math.random()); n>0 && S.energie<=powerCap()-10; n--){
       const pc=pickCost(), spare=r=>(S.res[r]||0)-reserveOf(r,pc);
       const ores=Object.keys(S.res).filter(r=>RES[r].cat==="minerai" && S.res[r]>0).sort((a,b)=>spare(b)-spare(a));
       // on brûle le surplus ; la réserve ne part en fumée que si l'énergie va manquer
@@ -1495,6 +1728,9 @@ function tick(dt){
   hazards(dt);
   moleTick(dt);
   traderTick(dt);
+  colonyTick(dt);
+  contractTick(dt);
+  stormTick(dt);
   // l'eau pompée nourrit la cantine
   if(sumLevels("food")) for(const [i,v] of Object.entries(S.src)) if(v==="w" && S.g[i]){
     const pumps=buildings("pump").filter(x=>x.L===layerOf(+i)).reduce((a,x)=>a+x.l,0);
@@ -1534,7 +1770,7 @@ function tick(dt){
     const L = layerOf(w.pos);
     const exhausted = w.h<=0 || (w.o<=0 && L>0);
     w.h = clamp(w.h - .35*eats(L,w)*dt);
-    w.e = clamp(w.e - .4*tired(w.pos,w)*gearTire(w)*(S.haz[w.pos]==="g"?(wears(w,"gas")?1.5:2):1)*(exhausted?5:1)*(tradeOf(w)===4?.7:1)*dt);
+    w.e = clamp(w.e - .4*tired(w.pos,w)*gearTire(w)*(stormRaw()?1.5:1)*(S.haz[w.pos]==="g"?(wears(w,"gas")?1.5:2):1)*(exhausted?5:1)*(tradeOf(w)===4?.7:1)*dt);
 
     // marche dans les tunnels (4 cases/s), puis creuse depuis la case voisine
     const reach = S.g[w.goal] ? 1 : 2;
@@ -1574,8 +1810,9 @@ function eat(w,dt){
   if(!goUp(w,dt,w.h<=0)) return;
   if(w.state!=="eat"){ sfx("repas"); count("meal"); }
   w.state="eat";
-  const bite=Math.min(10*dt, 100-w.h, S.food/MEAL_COST);
-  w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-MEAL_COST*bite);
+  const ration=MEAL_COST*(1+.1*hard())*Math.pow(.9,perk("food"));
+  const bite=Math.min(10*dt, 100-w.h, S.food/ration);
+  w.h=clamp(w.h+bite); S.food=Math.max(0,S.food-ration*bite);
 }
 /** Assommé : remonte au ralenti, puis se soigne au camp. */
 function recover(w,dt){
@@ -1667,7 +1904,7 @@ function deepen(d){
 function rocksAt(g,b,rocks){
   for(let i=2*COLS;i<N;i++) if(seedOf(i)>=100000 && KIND[i]==="boulder" && !g[i] && !b[i]) rocks[i]=1;
 }
-const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke"];
+const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke","colon","lingot","rouage","machine","contract","late","storm","frozen"];
 /** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
 function hydrate(d){
   if(d && d.v===2 && Array.isArray(d.g) && d.g.length===V2_N) d=migrate(d);
@@ -1685,7 +1922,9 @@ function hydrate(d){
   for(let i=0;i<N;i++){
     if(d.prog && n(d.prog[i])) o.prog[i]=Math.min(1,d.prog[i]);
     const b=d.b && d.b[i];
-    if(b && KIND[i]!=="tree" && i!==HEART && Object.prototype.hasOwnProperty.call(BUILD,b.t)) o.b[i]={t:b.t,l:clamp(Math.floor(n(b.l,1)),1,MAX_LEVEL)};
+    if(b && KIND[i]!=="tree" && i!==HEART && Object.prototype.hasOwnProperty.call(BUILD,b.t)) { o.b[i]={t:b.t,l:clamp(Math.floor(n(b.l,1)),1,MAX_LEVEL)};
+      if(n(b.w)) o.b[i].w=Math.min(3,Math.floor(b.w));
+      if(n(b.p)) o.b[i].p=Math.min(1,b.p); }
   }
   Object.keys(RESEARCH).forEach(k=>{ const v=d.research && Math.floor(n(d.research[k])); if(v) o.research[k]=Math.min(MAX_RANK,v); });
   if(d.study && RESEARCH[d.study.k] && n(d.study.t)) o.study={k:d.study.k, t:Math.min(600*MAX_RANK,d.study.t)};
@@ -1693,6 +1932,17 @@ function hydrate(d){
   o.src = d.src ? Object.fromEntries(Object.entries(d.src).filter(([i,t])=>cell(+i)!==null && layerOf(+i) && HAZ[t])) : placeSources(o.g,o.b,o.secrets);
   Object.entries(d.haz||{}).forEach(([i,t])=>{ if(cell(+i)!==null && o.g[+i] && !o.b[i] && HAZ[t]) o.haz[i]=t; });
   o.coins=Math.floor(n(d.coins));
+  o.world=clamp(Math.floor(n(d.world,1)),1,99);
+  Object.keys(PERKS).forEach(k=>{ const v=Math.floor(n(d.perks&&d.perks[k])); if(v) o.perks[k]=Math.min(99,v); });
+  o.nextContract=Math.min(CONTRACT_WAIT,n(d.nextContract,CONTRACT_WAIT));
+  if(d.contract && d.contract.need && typeof d.contract.need==="object"){
+    const need=Object.fromEntries(Object.entries(d.contract.need).filter(([r,q])=>(RES[r]||GOODS.includes(r))&&n(q)));
+    if(Object.keys(need).length) o.contract={need, t:Math.min(CONTRACT_TIME,n(d.contract.t)), coins:n(d.contract.coins), alloy:n(d.contract.alloy)};
+  }
+  if(d.storm) o.storm={in:Math.min(STORM_EVERY,n(d.storm.in,STORM_EVERY)), on:Math.min(STORM_TIME,n(d.storm.on)), ok:!!d.storm.ok};
+  GOODS.forEach(g=>{ o.goods[g]=Math.floor(n(d.goods&&d.goods[g])); });
+  o.plots=Math.min(PLOTS.length,Math.floor(n(d.plots))); o.colons=Math.min(999,Math.floor(n(d.colons)));
+  o.arrive=Math.min(ARRIVAL,n(d.arrive)); o.heat=Math.min(HEAT_EVERY,n(d.heat)); o.cold=!!d.cold;
   if(d.craft && Number.isInteger(d.craft.k) && (d.craft.item==="tier"||Object.prototype.hasOwnProperty.call(PROT,d.craft.item))) o.craft={k:d.craft.k, item:d.craft.item, t:Math.min(3600,n(d.craft.t))};
   if(d.trader) o.trader={wait:Math.min(TRADER_WAIT,n(d.trader.wait,TRADER_WAIT)), left:Math.min(TRADER_STAY,n(d.trader.left)),
     buys:(Array.isArray(d.trader.buys)?d.trader.buys:[]).filter(x=>x&&RES[x.r]).slice(0,3).map(x=>({r:x.r,done:!!x.done})),
@@ -1759,6 +2009,7 @@ const importCode = code=>hydrate(JSON.parse(new TextDecoder().decode(Uint8Array.
 
 /* ============ INTERFACE ============ */
 const $ = s=>document.querySelector(s);
+const clock = s=>{ s=Math.max(0,Math.ceil(s)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
 const fmt = s=>{ s=Math.ceil(s); return s<60?`${s} s`: s<3600?`${Math.floor(s/60)} min ${s%60} s`:`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`; };
 let toastT;
 function toast(html,ms=3500){
@@ -1887,7 +2138,10 @@ function render(){
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
     [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${WOOD_CAP}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
     [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`], ...(S.coins?[[`🪙 ${S.coins}`]]:[])
-  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip());
+  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip()+
+    (S.contract?`<button class="chip orders${affordable(S.contract.need)?" ready":""}" data-nav="contract"><img class="emo" src="assets/ico_contrat.png" alt=""> Convoi ${clock(S.contract.t)}</button>`:"")+
+    (S.storm.on>0||(maxOpen()>=5&&S.storm.in<=STORM_WARN)?`<button class="chip orders${stormReady()||S.storm.ok&&S.storm.on>0?"":" bad"}" data-nav="storm">🌨 ${S.storm.on>0?"Tempête":"Dans"} ${clock(S.storm.on>0?S.storm.on:S.storm.in)}</button>`:""));
+  document.body.classList.toggle("storm",S.storm.on>0);
 
   const pins=new Set(S.workers.map(w=>w.man));
   const zones=new Map();
@@ -1912,8 +2166,9 @@ function render(){
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
+      const lockd=!L && !S.b[i] && plotLocked(i)?" plot":"";
       const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}`:"";
-      const cls=cellClass(i)+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
+      const cls=cellClass(i)+lockd+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
         const tex=ASSETS.layer[L], st=el.style;
@@ -2026,7 +2281,7 @@ function canMove(from,to){
   const b=S.b[from];
   if(!b || from===to || !canBuild(to)) return false;
   const L=layerOf(to), B=BUILD[b.t];
-  return L>=B.min && maxOpen()>=B.unlock && (!S.g[to] || supported(to)) && buildCount(L)-(layerOf(from)===L?1:0)<MAX_BUILD;
+  return L>=B.min && maxOpen()>=B.unlock && (!S.g[to] || supported(to)) && buildCount(L)-(layerOf(from)===L?1:0)<plotCap(L);
 }
 function moveBuilding(to){
   const from=moving;
@@ -2111,12 +2366,14 @@ function cellHTML(i){
     const B=BUILD[b.t];
     h=head(`${B.name} · Niv.${b.l}`)+h+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
+    h+=jobsHTML(i);
     if(b.t==="lab") h+=labHTML(b.l);
     if(b.t==="wardrobe") h+=S.workers.map((w,k)=>opt("gear",`🎽 ${esc(w.name)}`,gearTxt(w),false,`data-k="${k}"`)).join("");
     if(b.l<MAX_LEVEL){
       const c=upCost(i);
       h+=opt("upgrade", b.t==="o2"?`Réservoir / Portée O2 → Niv.${b.l+1}`:`Améliorer → Niv.${b.l+1}`, costTxt(c)+" — "+B.desc(b.l+1), !affordable(c));
-    } else h+=`<p>Niveau maximum (${MAX_LEVEL}).</p>`;
+      if(b.l>=BASE_LEVEL) h+=`<p><small>Au-delà du niveau ${BASE_LEVEL}, les chantiers réclament des lingots, des rouages puis des machines.</small></p>`;
+    }
     h+=opt("move","🚚 Déplacer","Gratuit, garde son niveau : touchez ensuite la nouvelle case");
     return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","La case redevient comme avant, sans remboursement");
   }
@@ -2137,13 +2394,14 @@ function cellHTML(i){
       opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur la même case = plus rapide",!!why);
   }
   if(S.deck[i]) h+=`<p>${DECK[S.deck[i]].desc}.</p>`+(S.deck[i]==="s"?opt("flip",`⇄ Pivoter : monte vers la ${stairLeft(i)?"droite":"gauche"}`,"Gratuit"):"")+opt("undeck",armed==="undeck"?"Confirmer le démontage":"Démonter","Sans remboursement");
+  if(!L) h+=plotHTML(i);
   if(canDeck(i)) h+=Object.entries(DECK).filter(([k])=>k==="b"||!S.haz[i]).map(([k,D])=>opt("deck",`${D.icon} ${D.name}`,`${costTxt(D.cost)} — ${D.desc}`,!affordable(D.cost),`data-d="${k}"`)).join("");
   if(canBuild(i)){
-    h+=`<p><b>Construire ici</b> (${buildCount(L)}/${MAX_BUILD} dans la couche)</p>`;
+    h+=`<p><b>Construire ici</b> (${buildCount(L)}/${plotCap(L)} ${L?"dans la couche":"en surface"})</p>`;
     if(work) h+=`<p class="warn">La case ne sera plus minable tant que le bâtiment est là.</p>`;
     for(const [key,B] of Object.entries(BUILD)){
       const c=buildCost(key);
-      const lock = buildCount(L)>=MAX_BUILD ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : B.seul && buildings(key).length ? "Déjà construit : un seul suffit" : S.g[i] && !supported(i) ? "Rien sous les pieds : posez d'abord une plateforme" : null;
+      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : B.seul && buildings(key).length ? "Déjà construit : un seul suffit" : S.g[i] && !supported(i) ? "Rien sous les pieds : posez d'abord une plateforme" : null;
       h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
@@ -2183,6 +2441,12 @@ function gearHTML(k){
     `<p><small>Sans la tenue voulue, un mineur creuse 15 % moins vite par rang manquant : rang 1 dès la couche 4, 2 dès la 7, 3 dès la 10, 4 dès la 14, 5 dès la 18.</small></p><h3>PROTECTIONS</h3>`+
     Object.entries(PROT).map(([id,p])=>line(id,`${p.icon} ${p.name}`,p.text,p.time,wears(w,id))).join("");
 }
+function plotHTML(i){
+  const p=PLOTS[S.plots];
+  if(!p) return "";
+  return (plotLocked(i)?`<p class="warn">🚧 Parcelle fermée : achetez-la pour y construire.</p>`:"")+
+    opt("plot",`🚧 Débloquer une parcelle (${S.plots+1}/${PLOTS.length})`,`${costTxt(p.cost)} — 3 bâtiments de plus en surface`,!affordable(p.cost));
+}
 function labHTML(lab){
   return `<h3>RECHERCHES</h3><p><small>Elles avancent pendant que la mine tourne.</small></p>`+Object.entries(RESEARCH).map(([k,R])=>{
     const r=rank(k), next=r+1, now=r?`Rang ${r}/${MAX_RANK} : ${R.text(r)}`:`Rang 0/${MAX_RANK}`;
@@ -2203,7 +2467,7 @@ function hireHTML(){
 }
 function upHTML(){
   const pc=pickCost(), lc=logiCost();
-  return head(ui("atelier")+"Atelier")+hireHTML()+moleHTML()+
+  return head(ui("atelier")+"Atelier")+departHTML()+hireHTML()+moleHTML()+
     opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(BASE_TIME/pickSpeed())} → ${fmt(BASE_TIME/(pickSpeed()+.35))}`,S.pick>=30||best("forge")<forgeNeeded()||!affordable(pc))+
     (S.pick<30 && best("forge")<forgeNeeded() ? `<p class="warn">⚒ Il faut une Forge niveau ${forgeNeeded()} pour monter la pioche plus haut.</p>` : "")+
     opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — stocks +10 %, repos +10 %, conso nourriture −3 %, O2 −6 %`,S.logi>=10||!affordable(lc))+
@@ -2213,10 +2477,12 @@ function upHTML(){
 }
 function stockHTML(){
   const btn=(n,img,q)=>`<button class="res" data-act="res" data-n="${n}">${img}<span>${n}</span><b>${q}</b></button>`;
+  const goods=GOODS.filter(g=>S.goods[g]).map(g=>`<span class="chip">${CATS[g]} : ${S.goods[g]}</span>`).join(" ");
   const rows=btn("Alliages",ui("alliage"),S.alliage)+btn("Énergie",ui("energie"),Math.floor(S.energie))+
     Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>btn(n,`<img class="ri" src="${resImg(n)}" alt="">`,q)).join("");
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
-  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><div class="reslist">${rows}</div>`+
+  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p>${goods?`<p>${goods}</p>`:""}<div class="reslist">${rows}</div>`+
+    (S.colons||housing()?`<p>🧑 Colons : ${S.colons}/${housing()}, ${idle()} libre(s)${S.cold?" · ils grelottent !":""}</p>`:"")+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
     `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length}/${FOSSILS.length} fossiles exposés</small></button>`+
     `<h3>JOURNAL DU VIEUX MINEUR ${S.pages}/${PAGES.length}</h3>`+
@@ -2386,6 +2652,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.17","23/12/2026",["Habitants : construisez des Maisons, nourrissez et chauffez vos colons, affectez-les aux bâtiments","Chaînes de production : Fonderie, Atelier d'usinage et Assembleuse (minerai → lingot → rouage → machine)","Plus de niveau maximum, bonus de voisinage (+25 %) et parcelles de surface à débloquer","Convois à livrer, tempêtes à préparer, et une mine suivante après le Cœur"]],
  ["4.16","23/12/2026",["Le marchand marche vraiment quand il arrive et repart"]],
  ["4.15","23/12/2026",["Le jeu est plus dur : les Serres produisent deux fois moins","Sans nourriture ou sans oxygène pendant 1 minute, un mineur s'évanouit et passe plusieurs minutes à l'infirmerie","Un accident coûte des Alliages","Les tenues demandent plus de roches, et les améliorations emploient celles qui s'entassent"]],
  ["4.14","23/12/2026",["Tous les émojis sont remplacés par des images dessinées : succès, fossiles, tenues, boutique, métiers et boutons"]],
@@ -2535,7 +2802,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="gear"?gearHTML(panel.k) : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="gear"?gearHTML(panel.k) : panel.type==="contract"?contractHTML() : panel.type==="storm"?stormHTML() : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -2548,6 +2815,9 @@ function assign(k,i){
 function act(btn){
   const a=btn.dataset.act;
   if(a==="close") return closePanel();
+  if(a==="honor"){ honor(); save(); return render(); }
+  if(a==="depart"){ const k=btn.dataset.k; if(armed!=="depart-"+k){ armed="depart-"+k; return renderSheet(); } armed=null; return depart(k); }
+  if(a==="plot"){ const p=PLOTS[S.plots]; if(p && pay(p.cost)){ S.plots++; sfx("parcelle"); toast("🚧 Nouvelle parcelle débloquée en surface !"); } save(); return render(); }
   if(a==="gear") return openPanel({type:"gear",k:+btn.dataset.k});
   if(a==="craft"){ craft(+btn.dataset.k,btn.dataset.item); save(); return render(); }
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
@@ -2591,7 +2861,7 @@ function act(btn){
   else if(a==="all"){ S.workers.forEach((_,k)=>assign(k,i)); if(S.workers.length>=3) S.stats.pile=1; }
   else if(a==="build"){
     const key=btn.dataset.b, B=BUILD[key], L=layerOf(i);
-    if(canBuild(i) && !(B.seul && buildings(key).length) && (!S.g[i] || supported(i)) && buildCount(L)<MAX_BUILD && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
+    if(canBuild(i) && !(B.seul && buildings(key).length) && (!S.g[i] || supported(i)) && buildCount(L)<plotCap(L) && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
       if(S.plans[key]) S.plans[key]--;
       S.b[i]={t:key,l:1}; delete S.prog[i];
       S.workers.forEach(w=>{ if(w.goal===i) w.goal=null; if(w.man===i) w.man=null; });
@@ -2603,6 +2873,7 @@ function act(btn){
     delete S.deck[i]; delete S.flip[i]; armed=null;
   }
   else if(a==="flip"){ if(S.deck[i]==="s") S.flip[i]=stairLeft(i)?0:1; }
+  else if(a==="job"){ const d=+btn.dataset.d; if(b && jobSlots(b) && (d<0?workersAt(b)>0:idle()>0&&workersAt(b)<jobSlots(b))) b.w=workersAt(b)+Math.sign(d); }
   else if(a==="upgrade"){ if(b && b.l<MAX_LEVEL && pay(upCost(i))) b.l++; }
   else if(a==="study"){
     const k=btn.dataset.r, r=rank(k)+1;
