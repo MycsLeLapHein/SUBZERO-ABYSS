@@ -310,7 +310,8 @@ const ASSETS = {
   skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris"), mineurImg("max"), mineurImg("rosa") ],   // dans l'ordre de CREW
   layer: Object.fromEntries(Array.from({length:20},(_,k)=>[k+1,`assets/layer_${String(k+1).padStart(2,"0")}.jpg`])),  // tuiles sans raccord
   building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
-  npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power") }   // personnages des bâtiments
+  npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power"),
+         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].map(k=>[k,pnjImg(k)])) }   // personnages des bâtiments
 };
 
 /* ============ DONNÉES (cahier des charges) ============ */
@@ -674,6 +675,8 @@ const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i)
 
 // images des nouveaux bâtiments, quand elles existent ; sinon leur symbole reste
 ["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
+// niveau 4 des quatre premiers bâtiments
+["o2","food","ref","power"].forEach(k=>{ const img=new Image(), src=`assets/${k}_4.png`; img.onload=()=>{ ASSETS.building[k][3]=src; }; img.src=src; });
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
 const artOf = (t,l)=>{ for(;l>0;l--){ const a=ASSETS.building[t]?.[l-1]; if(a) return a; } return null; };
 
@@ -2311,6 +2314,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.13","23/12/2026",["Images des ouvriers de tous les bâtiments, du marchand et de la taupe","Images du Vestiaire, de la Chaudière, du Ventilateur, de la Pompe et du Refroidisseur, et niveau 4 des premiers bâtiments","Images de l'eau, de la lave, du gaz et des blocs de pierre"]],
  ["4.12","23/12/2026",["Images de la Forge, de l'Infirmerie, du Dortoir, du Monte-charge et du Laboratoire (4 niveaux)"]],
  ["4.11","23/12/2026",["18 nouveaux succès","Plus de carré de couleur autour des bâtiments en surface","Les pièces d'or du marchand servent à coudre l'équipement ; il passe moins souvent","Le Vestiaire : équipez vos mineurs, de la tenue de terre à l'adamantium, avec des protections contre l'eau, le froid, le gaz et la chaleur","Sans la bonne tenue, on creuse moins vite dans les couches profondes"]],
  ["4.10","23/12/2026",["Le marchand errant débarque en personne : touchez-le pour vendre et acheter"]],
