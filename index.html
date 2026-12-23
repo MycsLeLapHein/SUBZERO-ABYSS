@@ -349,7 +349,7 @@ LAYERS.forEach((l,L)=>l.res.forEach(r=>{
 }));
 const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or" };
 
-const FOOD_RATE=.25; // nourriture par seconde et par niveau de Serre
+const FOOD_RATE=.12; // nourriture par seconde et par niveau de Serre
 const REF_EVERY=15; // secondes entre deux fournées de la Raffinerie
 const POWER_EVERY=80; // secondes entre deux ressources brûlées par niveau de Centrale (10 énergie chacune)
 const BUILD = {
@@ -370,7 +370,7 @@ const BUILD = {
           desc:l=>`Creusage +${5*l} % · permet la pioche jusqu'au niveau ${10+5*l}` },
   infirm:{ name:"Infirmerie", icon:"➕", color:"#ff7d8e", min:0, unlock:2, seul:true,
           cost:[{bois:40,roche:40},{bois:60,alliage:30},{bois:90,alliage:70},{bois:120,alliage:160}],
-          desc:l=>`Un mineur assommé se soigne ${String(1+.5*l).replace(".",",")} fois plus vite` },
+          desc:l=>`Un mineur assommé ou évanoui se soigne ${String(1+.5*l).replace(".",",")} fois plus vite` },
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", min:0, unlock:2, seul:true,
           cost:[{bois:60},{bois:80,alliage:25},{bois:120,alliage:60},{bois:160,alliage:140}],
           desc:l=>`Les mineurs récupèrent leur énergie ${25*l} % plus vite` },
@@ -400,11 +400,11 @@ const BUILD = {
 // [nom, niveau de Vestiaire exigé, coût, secondes de couture]
 const TIERS=[
   ["Tenue de terre",    1, {Terre:40,Cailloux:30,Bois:30}, 300],
-  ["Tenue de fer",      1, {Fer:30,Argile:40,Calcaire:40,alliage:20,pieces:15}, 600],
-  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:50,Argent:20,alliage:60,pieces:25}, 900],
-  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:60,Or:20,alliage:150,pieces:40}, 1500],
-  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:60,"Améthyste":30,"Éther":30,alliage:300,pieces:55}, 2100],
-  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,pieces:75}, 2700]
+  ["Tenue de fer",      1, {Fer:30,Argile:40,Calcaire:80,alliage:20,pieces:15}, 600],
+  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:100,Fossiles:60,Eau:60,Argent:20,alliage:60,pieces:25}, 900],
+  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:120,Or:20,alliage:150,pieces:40}, 1500],
+  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:120,Vapeur:80,"Améthyste":30,"Éther":30,alliage:300,pieces:55}, 2100],
+  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:180,Vapeur:100,Obsidienne:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,pieces:75}, 2700]
 ];
 // protections : chacune n'existe qu'après le bâtiment qui fait mieux qu'elle
 const PROT={
@@ -878,8 +878,25 @@ function fallRocks(dt){
 function knock(w,why){
   sfx("mineur_assomme",.25);
   w.hurt=40*(1-.07*(w.gear||0)); w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
-  w.e=clamp(w.e-25); S.log.hurt++; count("hurt"); w.hits=(w.hits||0)+1;
-  toast(why ? `${why} : ${esc(w.name)} !<br><small>Direction le camp pour se soigner.</small>` : `💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.</small>`);
+  w.e=clamp(w.e-25); S.log.hurt++; count("hurt"); w.hits=(w.hits||0)+1; w.faint=false; w.dying=0;
+  const cost=Math.min(Math.floor(S.alliage), accidentCost(layerOf(w.pos))); S.alliage-=cost;
+  const bill=cost?` Soins : −${cost} Alliages.`:"";
+  toast(why ? `${why} : ${esc(w.name)} !<br><small>Direction le camp pour se soigner.${bill}</small>` : `💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.${bill}</small>`);
+}
+/** Alliages que coûte un accident : plus il arrive profond, plus il coûte. */
+const accidentCost = L=>10+8*L;
+const STARVE_TIME=60, FAINT_TIME=360; // secondes à zéro avant de s'évanouir, puis à l'infirmerie
+/** Sans nourriture ou sans oxygène trop longtemps : évanoui, on le porte au camp. */
+function faint(w,why){
+  sfx("mineur_assomme",.25);
+  w.hurt=FAINT_TIME; w.faint=true; w.dying=0; w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
+  w.pos=START-1+S.workers.indexOf(w); S.log.faint=(S.log.faint||0)+1;
+  toast(`🏥 ${esc(w.name)} s'est évanoui (${why}) !<br><small>À l'infirmerie pour ${fmt(FAINT_TIME/healBoost())}.</small>`,6000);
+}
+/** Fin des soins ; après un évanouissement, le mineur repart avec un repas et de l'air. */
+function healed(w){
+  w.hurt=0; w.state="idle";
+  if(w.faint){ w.faint=false; w.h=Math.max(w.h,50); w.o=100; w.e=Math.max(w.e,50); }
 }
 
 /* ---------- ressources par catégorie ---------- */
@@ -893,9 +910,11 @@ function take(cat,q){
   if(cat==="energie"){ S.energie-=q; return; }
   while(q>0){
     // les cailloux partent d'abord : les autres roches restent pour le Vestiaire
-    const best = S.res.Cailloux>0 && cat==="roche" ? "Cailloux" : Object.keys(S.res).filter(n=>RES[n].cat===cat && S.res[n]>0).sort((a,b)=>S.res[b]-S.res[a])[0];
+    // puis les roches dont les tenues n'auront pas besoin
+    const spare = r=>cat==="roche" ? spareRock(r) : 0;
+    const best = S.res.Cailloux>0 && cat==="roche" ? "Cailloux" : Object.keys(S.res).filter(n=>RES[n].cat===cat && S.res[n]>0).sort((a,b)=>spare(b)-spare(a) || S.res[b]-S.res[a])[0];
     if(!best) return;
-    const n = Math.min(q,S.res[best]); S.res[best]-=n; q-=n;
+    const n = Math.min(q,spare(best)||S.res[best],S.res[best]); S.res[best]-=n; q-=n;
   }
 }
 /* un minerai précis demandé par ailleurs ne compte pas deux fois dans sa catégorie (roche) */
@@ -921,8 +940,16 @@ const pickCost = ()=>{
 /** Améliorer un bâtiment demande le minerai propre à son niveau (en premier, pour être payé d'abord). */
 function upCost(i){
   const b=S.b[i];
-  return scale({[LEVEL_ORE[b.t][b.l-1]]:ORE_QTY[b.l-1], ...BUILD[b.t].cost[b.l]});
+  const ore=LEVEL_ORE[b.t][b.l-1], c=scale({[ore]:ORE_QTY[b.l-1], ...BUILD[b.t].cost[b.l]});
+  // les roches en trop partent aussi dans le chantier ; on n'en réclame jamais plus qu'il n'en reste, donc rien ne se bloque
+  const bulk=BULK.filter(([,L])=>L<=sourceLayer(ore)).pop(); if(!bulk) return c;
+  const r=bulk[0], q=Math.min(Math.round(BULK_QTY*b.l*mid()), spareRock(r), Math.floor(have("roche")-(c.roche||0)));
+  return q>0 ? {[ore]:c[ore], [r]:q, ...c} : c;
 }
+/* roches qui s'entassent : chaque amélioration en prend aussi, celle de la couche de son minerai */
+const BULK=[["Calcaire",3],["Fossiles",4],["Eau",5],["Granit",6],["Basalte",8],["Vapeur",13],["Obsidienne",14],["Cendre",15]], BULK_QTY=40;
+/** Ce qui reste d'une roche une fois mises de côté toutes les tenues pas encore cousues. */
+const spareRock = r=>Math.max(0, Math.floor((S.res[r]||0) - CREW.reduce((a,_,k)=>a+TIERS.slice(S.workers[k]?.gear||0).reduce((x,t)=>x+(t[2][r]||0),0),0)));
 const RESERVE=30;
 /** Quantité d'un minerai que la Raffinerie et la Centrale laissent de côté : pour la pioche et les améliorations. */
 function reserveOf(r,pc){
@@ -1478,6 +1505,13 @@ function tick(dt){
     // brûlé une fois, le mineur a le temps de retraverser : sinon une coulée le renverrait au camp sans fin
     w.burn=Math.max(0,(w.burn||0)-dt);
     if(S.haz[w.pos]==="l" && !w.burn){ w.burn=BURN_SAFE; count("burn"); knock(w,"🔥 Brûlé par la lave"); return; }
+    const why = w.o<=0 && layerOf(w.pos)>0 ? "plus d'oxygène" : w.h<=0 && (S.food<10 || !(w.eating || w.state==="sleep")) ? "le ventre vide" : null;
+    if(!why) w.dying=0;
+    else{
+      if(!w.dying) toast(`⚠ ${esc(w.name)} : ${why} !<br><small>Évanouissement dans ${fmt(STARVE_TIME)}.</small>`,5000);
+      w.dying=(w.dying||0)+dt;
+      if(w.dying>=STARVE_TIME) return faint(w,why);
+    }
     if(w.state==="sleep"){
       w.e = clamp(w.e + 4*restBoost()*(starving?.5:1)*dt);
       if(w.e<90) return;
@@ -1542,7 +1576,7 @@ function eat(w,dt){
 function recover(w,dt){
   if(!goUp(w,dt,true)) return;
   w.state="hurt"; w.hurt-=dt*healBoost();
-  if(w.hurt<=0){ w.hurt=0; w.state="idle"; }
+  if(w.hurt<=0) healed(w);
 }
 
 /* ============ SOMMEIL HORS-LIGNE (0 farm, repos via Date.now) ============ */
@@ -1554,7 +1588,7 @@ function sleepOffline(){
   const gain = 100*away/SLEEP_FULL*(1+.25*best("dorm"));
   S.workers.forEach((w,k)=>{
     w.e = clamp(w.e+gain); w.o = 100; w.trapped=0;
-    if(w.hurt>0 && away*healBoost()>=w.hurt){ w.hurt=0; w.state="idle"; w.pos=START-1+k; }
+    if(w.hurt>0){ if(away*healBoost()>=w.hurt){ healed(w); w.pos=START-1+k; } else w.hurt-=away*healBoost(); }
     if(w.state==="sleep" && w.e>=90) w.state="idle";
   });
   if(away>=60){
@@ -1694,7 +1728,7 @@ function hydrate(d){
     w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100)); w.h=clamp(n(x.h,100)); w.eating=!!x.eating;
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)&&(!o.g[i]||(KIND[i]==="gem"&&(o.uses[i]||0)<VEIN_USES))))];
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
-    w.hurt=clamp(n(x.hurt),0,40); w.hits=Math.floor(n(x.hits));
+    w.hurt=clamp(n(x.hurt),0,FAINT_TIME); w.faint=!!x.faint; w.hits=Math.floor(n(x.hits));
     w.gear=Math.min(TIERS.length,Math.floor(n(x.gear))); w.prot={};
     Object.keys(PROT).forEach(p=>{ if(x.prot && x.prot[p]) w.prot[p]=true; });
     w.state = w.hurt>0?"hurt":x.state==="sleep"?"sleep":"idle";
@@ -1779,7 +1813,7 @@ function cellClass(i){
 }
 
 function stateTxt(w){
-  if(w.hurt>0) return layerOf(w.pos)?"💫 Assommé, remonte":"💫 Se soigne";
+  if(w.hurt>0) return w.faint?"🏥 Évanoui":layerOf(w.pos)?"💫 Assommé, remonte":"💫 Se soigne";
   if(w.trapped>0) return "⚠ Attention, rocher !";
   if(w.state==="sleep") return "💤 Dort";
   if(w.state==="eat") return "🍲 Mange";
@@ -2160,7 +2194,7 @@ function backHTML({away,gain,log}){
     log.fossils&&`🦴 ${log.fossils} fossile(s)`,
     log.pages&&`📖 ${log.pages} page(s) du journal`,
     log.falls&&`🪨 ${log.falls} rocher(s) descellé(s)`,
-    log.hurt&&`💥 ${log.hurt} mineur(s) assommé(s)`
+    log.hurt&&`💥 ${log.hurt} mineur(s) assommé(s)`, log.faint&&`🏥 ${log.faint} évanouissement(s)`
   ].filter(Boolean);
   return head("Pendant votre absence")+
     `<p>💤 Absence de ${fmt(away)}. La mine était à l'arrêt, l'équipe s'est reposée (+${gain} % d'endurance).</p>`+
@@ -2314,6 +2348,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.14","23/12/2026",["Le jeu est plus dur : les Serres produisent deux fois moins","Sans nourriture ou sans oxygène pendant 1 minute, un mineur s'évanouit et passe plusieurs minutes à l'infirmerie","Un accident coûte des Alliages","Les tenues demandent plus de roches, et les améliorations emploient celles qui s'entassent"]],
  ["4.13","23/12/2026",["Images des ouvriers de tous les bâtiments, du marchand et de la taupe","Images du Vestiaire, de la Chaudière, du Ventilateur, de la Pompe et du Refroidisseur, et niveau 4 des premiers bâtiments","Images de l'eau, de la lave, du gaz et des blocs de pierre"]],
  ["4.12","23/12/2026",["Images de la Forge, de l'Infirmerie, du Dortoir, du Monte-charge et du Laboratoire (4 niveaux)"]],
  ["4.11","23/12/2026",["18 nouveaux succès","Plus de carré de couleur autour des bâtiments en surface","Les pièces d'or du marchand servent à coudre l'équipement ; il passe moins souvent","Le Vestiaire : équipez vos mineurs, de la tenue de terre à l'adamantium, avec des protections contre l'eau, le froid, le gaz et la chaleur","Sans la bonne tenue, on creuse moins vite dans les couches profondes"]],
