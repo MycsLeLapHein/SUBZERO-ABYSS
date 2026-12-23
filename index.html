@@ -464,7 +464,8 @@ const sumLevels = type=>buildings(type).reduce((a,b)=>a+b.l,0);
 const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.1*S.logi))+(hasBonus(3)?50:0);
 const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.1*S.logi));
 const covered  = L=>L===0 || buildings("o2").some(g=>L>=g.L && L<g.L+g.l);
-const o2Mult   = L=>(L===9?2:L===13?1.5:L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
+const o2Base   = L=>L===9?2:L===13?1.5:L===17?1.5:1;
+const o2Mult   = L=>o2Base(L)*Math.max(.4,1-.06*S.logi); // ce qu'un mineur prend au générateur
 const foodMult = L=>(L===8||L===17?1.5:1)*(1-.03*S.logi);
 const tired    = L=>L===12?.5:L===17?1.5:1;
 const wear     = L=>L===6?1.1:L===15?1.35:1;
@@ -1046,7 +1047,7 @@ function tick(dt){
       });
       ratio = got/demand;
     }
-    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Mult(L)*airUse(w)*(1-ratio))*dt);
+    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Base(L)*airUse(w)*(1-ratio))*dt);
   });
 
   fallRocks(dt);
@@ -1791,6 +1792,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["3.6","23/12/2026",["Sans Générateur d'O2, l'oxygène des mineurs baisse vite, même avec la Logistique"]],
  ["3.5","23/12/2026",["Les mineurs s'épuisent de nouveau moins vite : la Logistique réduit l'oxygène et accélère le repos comme avant"]],
  ["3.4","23/12/2026",["Équilibrage : la partie dure bien plus longtemps","Les filons donnent aussi des cailloux : la roche ne manque plus","Pioche plus chère et moins rapide","Raffinerie, Serre et Logistique ralenties"]],
  ["3.3","23/12/2026",["Le pied des escaliers touche le sol"]],
