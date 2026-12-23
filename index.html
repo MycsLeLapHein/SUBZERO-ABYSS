@@ -79,7 +79,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .cell.wobble .deco{animation:wobble .18s infinite alternate}
 @keyframes wobble{from{transform:translateX(-2px) rotate(-7deg)}to{transform:translateX(2px) rotate(7deg)}}
 .miner.hurt{transform:rotate(-90deg)}
-.miner.hurt::after{content:"💫";position:absolute;right:-8px;top:-9px;font-size:11px;transform:rotate(90deg)}
+.miner.hurt::after{content:"";position:absolute;right:-8px;top:-9px;width:15px;height:15px;background:url(assets/ico_dizzy.png) center/contain no-repeat;transform:rotate(90deg)}
 #sheet .page{background:#2b2418;border-left:3px solid #c9a35b;border-radius:6px;padding:8px 10px;margin-top:8px;font-style:italic}
 .cell.pinned{outline:2px solid #fff;outline-offset:-2px}
 .cell img{width:100%;height:100%;pointer-events:none;object-fit:contain;object-position:bottom}
@@ -101,7 +101,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.walk{animation:walk .35s infinite alternate}
 .miner.sleep{transform:rotate(-90deg)}
 .miner.sleep::after{content:"z";position:absolute;right:-5px;top:-9px;font:700 11px sans-serif;transform:rotate(90deg);color:#fff}
-.miner.eat::after{content:"🍲";position:absolute;right:-9px;top:-6px;font-size:10px}
+.miner.eat::after{content:"";position:absolute;right:-9px;top:-6px;width:14px;height:14px;background:url(assets/ui_mange.png) center/contain no-repeat}
 .miner.img .h,.miner.img .b,.miner.img .p{display:none}
 .miners .miner.skin{flex:none;width:45px;height:43px;margin:0 -16px}
 .miner.skin.sleep,.miner.skin.hurt{transform:none}
@@ -260,10 +260,13 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
 .trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:52px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
-.trader::after{content:"🪙";position:absolute;left:50%;top:-16px;translate:-50% 0;font-size:13px;animation:hop .6s infinite alternate}
+.trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:hop .6s infinite alternate}
 .trader.walk{animation:walk .35s infinite alternate}
 .trader.walk.left{scale:-1 1}
 @keyframes hop{to{top:-21px}}
+img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertical-align:-.3em;display:inline-block;margin:0}
+.piece img.emo{width:40px!important;height:40px!important}
+.ach img.emo{width:30px!important;height:30px!important;vertical-align:middle}
 </style>
 </head>
 <body>
@@ -1191,7 +1194,7 @@ const ACHIEVEMENTS = [
  ["holiday","Rigolos","🏖","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday"),{f:50}],
  ["toast","Rigolos","🔥","Bien grillé","Un mineur se brûle à la lave",1,()=>st("burn"),{f:30}],
  ["broke","Rigolos","🕳","Poches percées","Dépenser toutes ses pièces chez le marchand",1,()=>st("broke"),{f:20}]
-].map(([id,cat,icon,name,how,goal,value,gift])=>({id,cat,icon,name,how,goal,value,gift}));
+].map(([id,cat,,name,how,goal,value,gift])=>({id,cat,icon:`<img class="emo" src="assets/ach_${id}.png" alt="">`,name,how,goal,value,gift}));
 const giftTxt = g=>[g.a&&`+${g.a} Alliages`,g.f&&`+${g.f} nourriture`,g.e&&`+${g.e} énergie`].filter(Boolean).join(" · ");
 const achCount = ()=>Object.keys(S.ach).length;
 
@@ -1727,6 +1730,37 @@ function toast(html,ms=3500){
   clearTimeout(toastT); toastT=setTimeout(()=>t.style.display="none",ms);
 }
 const esc = t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+/* ---------- les émojis du jeu sont remplacés par les images dessinées ---------- */
+const EMO={"💫":"ico_dizzy","🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":"ico_move","🎯":"ico_target","📌":"ico_pin",
+  "🌡":"ico_thermo","✅":"ico_check","🎁":"ico_gift","🧳":"ico_suitcase","✨":"ico_sparkle","🔄":"ico_refresh","📲":"ico_install","📋":"ico_clipboard",
+  "💎":"ico_gem","🔨":"ico_hammer","🫧":"ico_bubbles","🪓":"ico_axe","💪":"ico_muscle","⛰":"ico_geo","🌱":"ico_sprout","🔥":"ico_furnace","🫁":"ico_lungs",
+  "🧺":"ico_basket","🪵":"ico_wood","🔋":"ico_batteries","🔩":"ico_ingots","📜":"ico_plan","🧰":"ico_chest","💧":"ico_water","☁":"ico_gas","🌋":"ico_lava",
+  "🎽":"ico_wardrobe","🧵":"ico_couturiere","🥾":"prot_water","🧥":"prot_cold","😷":"prot_gas","🧯":"prot_heat","🦴":"res_fossiles",
+  "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes","🛠":"ui_atelier",
+  "⚡":"ui_energie","📦":"ui_stocks","🍽":"ui_food","🌙":"moon","☀":"sun","🐹":"mole_happy","🧱":"hz_block","🪨":"boulder_1","🪜":"decor_escalier",
+  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","❄":"cooler_1",
+  "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20"};
+const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
+function emoText(n){
+  if(!n.parentNode || /^(SCRIPT|STYLE|TITLE|OPTION|TEXTAREA)$/.test(n.parentNode.nodeName) || !EMO_RE.test(n.data)) return;
+  const f=document.createDocumentFragment();
+  n.data.split(new RegExp(EMO_RE,"gu")).forEach((t,i)=>{
+    if(!t) return;
+    if(i%2){ const img=new Image(); img.className="emo"; img.alt=t; img.src=`assets/${EMO[t]}.png`; f.append(img); } else f.append(t);
+  });
+  n.replaceWith(f);
+}
+function emoTree(root){
+  if(root.nodeType===3) return emoText(root);
+  if(root.nodeType!==1) return;
+  const w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT), list=[];
+  while(w.nextNode()) list.push(w.currentNode);
+  list.forEach(emoText);
+}
+new MutationObserver(ms=>ms.forEach(m=>m.type==="characterData"?emoText(m.target):m.addedNodes.forEach(emoTree)))
+  .observe(document.body,{childList:true,subtree:true,characterData:true});
+emoTree(document.body);
+
 const setHTML = (el,h)=>{ if(el._h!==h){ el._h=h; el.innerHTML=h; } };
 const ui = n=>`<img class="ri" src="assets/ui_${n}.png" alt="">`;
 const ICONS = {"💤":"dort","🍲":"mange","⚠":"epuise","🔒":"lock"};
@@ -1871,7 +1905,7 @@ function render(){
     card.children[2].hidden=card.children[3].hidden=locked;
     if(!locked) return;
     minerEls[k].remove(); card.title="";
-    card.children[0].textContent="● "+name;
+    card.children[0].textContent="● "+name; card.children[0]._t=null;
     setHTML(card.children[1], ui("lock")+"Couche "+CREW_UNLOCK[k]);
   });
   S.workers.forEach((w,k)=>{
@@ -1886,7 +1920,7 @@ function render(){
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; } // calé sur l'horloge, comme le bruit
     m.style.backgroundImage = img?`url("${img}")`:"";
     const card=$("#crew").children[k];
-    const label="● "+w.name+(w.hits?" ⛑":""); if(card.children[0].textContent!==label) card.children[0].textContent=label;
+    const label="● "+w.name+(w.hits?" ⛑":""); if(card.children[0]._t!==label) card.children[0].textContent=card.children[0]._t=label;
     setHTML(card.children[1], icons(stateTxt(w)));
     card.children[2].firstChild.style.width=w.o+"%";
     card.children[3].firstChild.style.width=w.e+"%";
@@ -2083,6 +2117,7 @@ const studyCost = r=>({alliage:60*r*r, energie:15*r});
 /** Pourquoi la recherche ne peut pas commencer (hors coût), ou null. */
 const studyLock = (k,lab)=>rank(k)>=MAX_RANK ? "Terminée" : rank(k)+1>lab+1 ? `Laboratoire niveau ${rank(k)} requis`
   : S.fossils.length<2*(rank(k)+1) ? `Exposez ${2*(rank(k)+1)} fossiles au Musée (${S.fossils.length} pour l'instant)` : null;
+const gearPic = n=>`<img class="emo" src="assets/gear_${n}.png" alt=""> `;
 const gearTxt = w=>(w.gear?TIERS[w.gear-1][0]:"Vêtements de tous les jours")+Object.keys(PROT).filter(k=>wears(w,k)).map(k=>" "+PROT[k].icon).join("");
 /** Pourquoi la pièce ne peut pas être cousue (hors coût), ou null. */
 function craftLock(w,item){
@@ -2106,8 +2141,8 @@ function gearHTML(k){
     return opt("craft",title,busy?`Couture en cours : encore ${fmt(S.craft.t)}`:`${effect}<br>${lock?lock+" · ":""}${costTxt(cost)} · ${fmt(time)}`,
       busy||!!lock||!affordable(cost),`data-k="${k}" data-item="${item}"`);
   };
-  return head(`🎽 Équipement de ${esc(w.name)}`)+`<p>Porte : <b>${gearTxt(w)}</b></p><p><small>🪙 Vous avez ${S.coins} pièce(s) d'or. Les attaches de l'équipement se paient avec : vendez des lots au marchand errant.</small></p><h3>TENUE</h3>`+
-    (g<TIERS.length ? line("tier",TIERS[g][0],"Plein rythme une profondeur plus bas, moins de fatigue, se relève plus vite",TIERS[g][3]) : `<p>${TIERS[g-1][0]} : la meilleure.</p>`)+
+  return head(`🎽 Équipement de ${esc(w.name)}`)+`<p>Porte : <b>${w.gear?gearPic(w.gear):""}${gearTxt(w)}</b></p><p><small>🪙 Vous avez ${S.coins} pièce(s) d'or. Les attaches de l'équipement se paient avec : vendez des lots au marchand errant.</small></p><h3>TENUE</h3>`+
+    (g<TIERS.length ? line("tier",`${gearPic(g+1)}${TIERS[g][0]}`,"Plein rythme une profondeur plus bas, moins de fatigue, se relève plus vite",TIERS[g][3]) : `<p>${TIERS[g-1][0]} : la meilleure.</p>`)+
     `<p><small>Sans la tenue voulue, un mineur creuse 15 % moins vite par rang manquant : rang 1 dès la couche 4, 2 dès la 7, 3 dès la 10, 4 dès la 14, 5 dès la 18.</small></p><h3>PROTECTIONS</h3>`+
     Object.entries(PROT).map(([id,p])=>line(id,`${p.icon} ${p.name}`,p.text,p.time,wears(w,id))).join("");
 }
@@ -2170,7 +2205,7 @@ function backHTML({away,gain,log}){
 function museumHTML(){
   const cases=FOSSILS.map((name,k)=>{
     const got=S.fossils.includes(k), [icon,text]=MUSEUM[k];
-    return `<div class="piece${got?"":" empty"}"><i>${got?icon:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:"Caché dans la terre"}</small></div>`;
+    return `<div class="piece${got?"":" empty"}"><i>${got?`<img class="emo" src="assets/fossil_${k+1}.png" alt="">`:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:"Caché dans la terre"}</small></div>`;
   }).join("");
   return head("🏛 Musée")+`<p><b>${S.fossils.length}/${FOSSILS.length}</b> fossiles exposés. Il y en a un caché dans chaque couche.</p>`+
     `<div class="museum">${cases}</div><h3>BONUS DU MUSÉE</h3>`+
@@ -2314,6 +2349,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.14","23/12/2026",["Tous les émojis sont remplacés par des images dessinées : succès, fossiles, tenues, boutique, métiers et boutons"]],
  ["4.13","23/12/2026",["Images des ouvriers de tous les bâtiments, du marchand et de la taupe","Images du Vestiaire, de la Chaudière, du Ventilateur, de la Pompe et du Refroidisseur, et niveau 4 des premiers bâtiments","Images de l'eau, de la lave, du gaz et des blocs de pierre"]],
  ["4.12","23/12/2026",["Images de la Forge, de l'Infirmerie, du Dortoir, du Monte-charge et du Laboratoire (4 niveaux)"]],
  ["4.11","23/12/2026",["18 nouveaux succès","Plus de carré de couleur autour des bâtiments en surface","Les pièces d'or du marchand servent à coudre l'équipement ; il passe moins souvent","Le Vestiaire : équipez vos mineurs, de la tenue de terre à l'adamantium, avec des protections contre l'eau, le froid, le gaz et la chaleur","Sans la bonne tenue, on creuse moins vite dans les couches profondes"]],
@@ -2436,7 +2472,7 @@ function renderMiner(k){
       opt("auto","Repasser en automatique","Annule sa zone et vos ordres",false,`data-k="${k}"`)+
       opt("cell","Ouvrir la case où il se trouve","Construire ou affecter l'équipe",false,`data-k="${k}"`);
   }
-  const set=(id,t)=>{ const n=$("#"+id); if(n.textContent!==t) n.textContent=t; };
+  const set=(id,t)=>{ const n=$("#"+id); if(n._t!==t) n.textContent=n._t=t; };
   const left=w.zone.filter(toMine).length;
   set("mgear",gearTxt(w));
   set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
