@@ -989,6 +989,8 @@ function buy(k){
 }
 function traderHTML(){
   let h=head("🧳 Marchand de passage");
+  const pic=traderArt.portrait||traderArt.cart;
+  if(pic) h+=`<img src="${pic}" alt="Le marchand" style="display:block;width:96px;height:96px;object-fit:contain;margin:0 auto">`;
   if(!traderHere()) return h+`<p>Il est reparti. Vos pièces : <b>${S.coins} 🪙</b>. Il repassera, toujours de jour.</p>`;
   h+=`<p>Encore là ${fmt(S.trader.left)} · Vos pièces : <b>${S.coins} 🪙</b></p><h3>IL ACHÈTE</h3>`;
   h+=S.trader.buys.map((o,k)=>opt("sell",`<img class="ri" src="${resImg(o.r)}" alt="">${TRADER_LOT} ${o.r}${o.done?" ✅":""}`,
@@ -1000,7 +1002,10 @@ function traderHTML(){
 }
 const traderEl=document.createElement("div");
 traderEl.className="trader"; traderEl.textContent="🧳";
-{ const img=new Image(); img.onload=()=>{ traderEl.textContent=""; traderEl.style.backgroundImage=`url("${img.src}")`; }; img.src="assets/npc_merchant.png"; }
+const traderArt={}; // images facultatives : sans elles, une valise 🧳
+["idle","cart","portrait"].forEach(k=>{ const img=new Image(); img.onload=()=>{ traderArt[k]=img.src;
+  if(k==="idle"){ traderEl.textContent=""; traderEl.style.backgroundImage=`url("${img.src}")`; } };
+  img.src=k==="portrait"?"assets/portrait_merchant.png":`assets/merchant_${k}.png`; });
 function renderTrader(){
   if(!traderHere()){ traderEl.remove(); return; }
   const box=cellEls[TRADER_CELL].children[1]; if(traderEl.parentNode!==box) box.appendChild(traderEl);
@@ -2179,6 +2184,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.9","23/12/2026",["Le marchand est prêt à recevoir ses dessins"]],
  ["4.8","23/12/2026",["Un marchand passe en surface le jour : il achète vos ressources contre des pièces et tient une petite boutique"]],
  ["4.7","23/12/2026",["Les nuages couvrent de nouveau toute la couche bloquée"]],
  ["4.6","23/12/2026",["Couches deux fois plus grandes (144 cases) : votre partie est gardée, le bas de chaque couche est à creuser","Creusage plus rapide pour que la partie ne dure pas deux fois plus longtemps","La lave ne brûle plus un mineur en boucle"]],
