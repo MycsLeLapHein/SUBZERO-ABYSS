@@ -261,7 +261,8 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
 .trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:52px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
 .trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:hop .6s infinite alternate}
-.trader.walk{animation:walk .35s infinite alternate}
+.trader.walk{animation:trader-pas .7s linear infinite}
+@keyframes trader-pas{0%,24.9%{background-image:url(assets/merchant_walk_1.png)}25%,49.9%{background-image:url(assets/merchant_walk_2.png)}50%,74.9%{background-image:url(assets/merchant_walk_3.png)}75%,100%{background-image:url(assets/merchant_walk_4.png)}}
 .trader.walk.left{scale:-1 1}
 @keyframes hop{to{top:-21px}}
 img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertical-align:-.3em;display:inline-block;margin:0}
@@ -1089,8 +1090,9 @@ const TRADER_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 52" st
 <path d="M14 13q13-5 26 0-13 4-26 0zM19 12q1-9 8-9t8 9" fill="#6a3f8f"/><circle cx="39" cy="33" r="3" fill="#ffd24a"/></svg>`;
 traderEl.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(TRADER_SVG)}")`;
 const traderArt={}; // images facultatives : elles remplacent le dessin quand elles existent
-["idle","walk","cart","portrait"].forEach(k=>{ const img=new Image(); img.onload=()=>{ traderArt[k]=img.src; };
+["idle","cart","portrait"].forEach(k=>{ const img=new Image(); img.onload=()=>{ traderArt[k]=img.src; };
   img.src=k==="portrait"?"assets/portrait_merchant.png":`assets/merchant_${k}.png`; });
+[1,2,3,4].forEach(i=>{ new Image().src=`assets/merchant_walk_${i}.png`; });
 const TRADER_SPEED=1.5; // cases par seconde
 /** Il débarque par la gauche, s'installe sur une case libre de la surface, puis repart par le même chemin. */
 function traderPos(){
@@ -1103,7 +1105,7 @@ function renderTrader(){
   const {cell,walk,leaving}=traderPos();
   const box=cellEls[cell].children[1]; if(traderEl.parentNode!==box) box.appendChild(traderEl);
   const cls="trader"+(walk?" walk"+(leaving?" left":""):""); if(traderEl.className!==cls) traderEl.className=cls;
-  const art=walk?traderArt.walk||traderArt.idle:traderArt.idle;
+  const art=traderArt.idle; // en marche, la feuille CSS trader-pas fait défiler les 4 images
   if(art) traderEl.style.backgroundImage=`url("${art}")`;
 }
 
@@ -2384,6 +2386,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.16","23/12/2026",["Le marchand marche vraiment quand il arrive et repart"]],
  ["4.15","23/12/2026",["Le jeu est plus dur : les Serres produisent deux fois moins","Sans nourriture ou sans oxygène pendant 1 minute, un mineur s'évanouit et passe plusieurs minutes à l'infirmerie","Un accident coûte des Alliages","Les tenues demandent plus de roches, et les améliorations emploient celles qui s'entassent"]],
  ["4.14","23/12/2026",["Tous les émojis sont remplacés par des images dessinées : succès, fossiles, tenues, boutique, métiers et boutons"]],
  ["4.13","23/12/2026",["Images des ouvriers de tous les bâtiments, du marchand et de la taupe","Images du Vestiaire, de la Chaudière, du Ventilateur, de la Pompe et du Refroidisseur, et niveau 4 des premiers bâtiments","Images de l'eau, de la lave, du gaz et des blocs de pierre"]],
