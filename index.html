@@ -242,6 +242,22 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .th.cold{color:#8fd8ff}.th.hot{color:#ff9a5a}
 .thermo{position:relative;height:10px;margin:6px 0 2px;border-radius:5px;background:linear-gradient(90deg,#4aa8ff 0,#4aa8ff 26%,#5fd38a 27%,#5fd38a 53%,#ff8a3d 54%,#e0342a)}
 .thermo i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
+.cell.hz::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3}
+.cell.hz-w::after{background:#2f8fe099;border-top:2px solid #bfe6ff}
+.cell.hz-l::after{background:#ff5a14d9;border-top:2px solid #ffd24a;box-shadow:0 0 8px #ff6a00;animation:lava 1.2s infinite alternate}
+.cell.hz-g::after{background:radial-gradient(circle,#8dff5acc,#3fae3a66 70%,#0000)}
+.cell.hz-w.src::after{background:#1f6fd0d9;box-shadow:inset 0 0 0 2px #fff9}
+.cell.hz-l.src::after{box-shadow:inset 0 0 0 2px #fff9}
+@keyframes lava{to{filter:brightness(1.3)}}
+body.img-water .cell.hz-w::after{background:url(assets/hz_water.png) center/100% 100%;border:0;opacity:.85}
+body.img-water_src .cell.hz-w.src::after{background:url(assets/hz_water_src.png) center/100% 100%;box-shadow:none;opacity:1}
+body.img-lava .cell.hz-l::after{background:url(assets/hz_lava.png) center/100% 100%;border:0}
+body.img-lava_src .cell.hz-l.src::after{background:url(assets/hz_lava_src.png) center/100% 100%;box-shadow:none}
+body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain no-repeat}
+.cell.blk::before{content:"";position:absolute;inset:1px;border-radius:3px;background:linear-gradient(#b9bfcc,#6d7385);box-shadow:inset 0 0 0 2px #3b4052}
+body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
+.cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
+.mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
 </style>
 </head>
 <body>
@@ -362,8 +378,15 @@ const BUILD = {
           desc:l=>`Réchauffe de ${8+4*l} °C ${l} couche(s) à partir d'ici` },
   fan:  { name:"Ventilateur", icon:"🌀", color:"#8fd8ff", min:1, unlock:9,
           cost:[{roche:120,alliage:50},{roche:160,alliage:90},{roche:220,alliage:160},{roche:320,alliage:280}],
-          desc:l=>`Refroidit de ${8+4*l} °C ${l} couche(s) à partir d'ici` }
+          desc:l=>`Refroidit de ${8+4*l} °C et chasse le gaz sur ${l} couche(s) à partir d'ici` },
+  pump: { name:"Pompe à eau", icon:"🚰", color:"#4db8ff", min:1, unlock:3,
+          cost:[{bois:30,roche:30},{roche:60,alliage:20},{roche:100,alliage:60},{roche:180,alliage:140}],
+          desc:l=>`Assèche les inondations de sa couche · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
+  cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:13,
+          cost:[{roche:200,alliage:100},{roche:260,alliage:180},{roche:340,alliage:280},{roche:420,alliage:400}],
+          desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` }
 };
+const PUMP_FOOD=.15; // nourriture par seconde et par niveau de Pompe posée sur une nappe
 /* Température naturelle de chaque couche (°C). Confortable de 0 à 30 ; 0 = surface, à l'abri. */
 const TEMP=[15, 10,12,13,8,-4,6,2,-14,4, 34,28,22,45,40,52,72,60,-8,-24,-30];
 const COMFORT=20; // les appareils ne dépassent jamais cette valeur
@@ -375,7 +398,8 @@ const LEVEL_ORE = {
   forge: ["Argent","Platine","Adamantium"], infirm:["Lumière","Améthyste","Essence du Néant"],
   dorm:  ["Or","Soufre pur","Noyau Magmatique"], lift:["Cobalt","Tungstène","Matière Noire"],
   lab:   ["Soufre pur","Feu","Fragments du Vide"],
-  boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"]
+  boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"],
+  pump:["Cuivre","Titane","Platine"], cooler:["Cobalt","Tungstène","Adamantium"]
 };
 const ORE_QTY=[30,45,60];
 /* recherches du Laboratoire : bonus définitifs, 5 rangs chacune */
@@ -398,7 +422,9 @@ const NPC = {
   lift: { job:"Liftier",    color:"#a8873f", carry:"⚙" },
   lab:  { job:"Savant",     color:"#3fae8f", carry:"🧪" },
   boiler:{ job:"Chaudronnier", color:"#b8432a", carry:"🔥" },
-  fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" }
+  fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" },
+  pump: { job:"Pompiste",    color:"#2a7fc4", carry:"🪣" },
+  cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" }
 };
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const TRADES = [ // métier de chaque mineur, dans l'ordre de CREW
@@ -495,10 +521,23 @@ function placeSecrets(g,b){
   }
   return out;
 }
+// [couche, nature] : une source cachée par ligne ; elle se réveille quand on creuse sa case
+const SOURCES=[[3,"w"],[4,"g"],[6,"w"],[7,"g"],[10,"l"],[11,"w"],[12,"g"],[14,"l"],[15,"g"],[17,"l"]];
+const HAZ={w:"Eau",l:"Lave",g:"Gaz"};
+const FLOW={w:3,l:8,g:2}, FLOW_MAX={w:24,l:18,g:8}; // secondes entre deux avancées, cases au plus
+function placeSources(g,b,secrets){
+  const out={};
+  for(const [L,t] of SOURCES){
+    const free=cellsOf(L).slice(0,3*COLS).filter(i=>KIND[i]==="dirt"&&!g[i]&&!b[i]&&!secrets[i]&&!out[i]);
+    if(free.length) out[free[Math.floor(Math.random()*free.length)]]=t;
+  }
+  return out;
+}
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
+  const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets:placeSecrets(g,{}), fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:3, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -530,19 +569,30 @@ const refEvery  = ()=>REF_EVERY*(1-.08*rank("metal"));
 const covered  = L=>L===0 || buildings("o2").some(g=>L>=g.L && L<g.L+g.l);
 const o2Base   = L=>L===9?2:L===13?1.5:L===17?1.5:1;
 const o2Mult   = L=>o2Base(L)*Math.max(.4,1-.06*S.logi); // ce qu'un mineur prend au générateur
-/** Température d'une couche une fois les chaudières et ventilateurs comptés. */
+/** Somme des appareils d'un type qui couvrent une couche. */
+const reach = (type,L,base,step)=>buildings(type).reduce((a,g)=>a+(L>=g.L && L<g.L+g.l ? base+step*g.l : 0),0);
+const cooling = L=>reach("fan",L,8,4)+reach("cooler",L,16,6);
+const lavaIn = L=>Object.entries(S.haz).filter(([i,t])=>t==="l" && layerOf(+i)===L).map(([i])=>+i);
+/** Température d'une couche : la sienne, plus la lave présente, moins ou plus les appareils. */
 function temp(L){
   if(!L) return TEMP[0];
-  const power=type=>buildings(type).reduce((a,g)=>a+(L>=g.L && L<g.L+g.l ? 8+4*g.l : 0),0);
-  let t=TEMP[L];
-  if(t<COMFORT) t=Math.min(COMFORT,t+power("boiler"));
-  if(t>COMFORT) t=Math.max(COMFORT,t-power("fan"));
+  let t=TEMP[L]+Math.min(20,lavaIn(L).length);
+  if(t<COMFORT) t=Math.min(COMFORT,t+reach("boiler",L,8,4));
+  if(t>COMFORT) t=Math.max(COMFORT,t-cooling(L));
   return t;
+}
+/** Température d'une case : plus on est près de la lave, plus il fait chaud. */
+function tempAt(i){
+  const L=layerOf(i), r=rowOf(i), c=i%COLS;
+  let d=9;
+  for(const j of lavaIn(L)) d=Math.min(d,Math.max(Math.abs(rowOf(j)-r),Math.abs(j%COLS-c)));
+  const near=d<=1?30:d<=3?15:0;
+  return temp(L)+Math.max(0,near-reach("cooler",L,16,6));
 }
 const coldMult = t=>t<0 ? 1+Math.min(1,-t/20) : 1;     // sous 0 °C : on mange plus
 const heatMult = t=>t>30 ? 1+Math.min(1,(t-30)/30) : 1; // au-delà de 30 °C : on fatigue plus vite
 const foodMult = L=>coldMult(temp(L))*(L===17?1.5:1)*(1-.03*S.logi);
-const tired    = L=>heatMult(temp(L))*(L===12?.5:1);
+const tired    = i=>heatMult(tempAt(i))*(layerOf(i)===12?.5:1);
 const wear     = L=>L===6?1.1:L===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
 const BASE_TIME=20; // secondes par case de terre au niveau 1
@@ -568,21 +618,22 @@ function blocked(L){
 /** Une case est travaillable : à creuser, ou filon à exploiter. */
 const workable = i=>!S.b[i] && (!S.g[i] || isVein(i)) && !blocked(layerOf(i));
 /** Un bâtiment se pose sur une galerie, un filon ou un bloc qui touche un tunnel. Le bloc n'est alors plus minable. */
-const canBuild = i=>!S.b[i] && S.deck[i]!=="s" && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
+const canBuild = i=>!S.b[i] && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
 
 /* ---------- plateformes et escaliers, dans les galeries des couches ---------- */
 const DECK = { p:{name:"Plateforme", icon:"🪵", cost:{bois:5}, desc:"Un plancher pour y poser un bâtiment ; il retient aussi les rochers"},
-               s:{name:"Escalier", icon:"🪜", cost:{bois:8}, desc:"Habille la galerie et retient les rochers"} };
+               s:{name:"Escalier", icon:"🪜", cost:{bois:8}, desc:"Habille la galerie et retient les rochers"},
+               b:{name:"Bloc de pierre", icon:"🧱", cost:{roche:10}, desc:"Arrête l'eau et la lave : posez-le pour les détourner"} };
 /** Quelque chose sous les pieds : le sol de la surface, une plateforme ou de la roche pas creusée. */
-const supported = i=>!layerOf(i) || S.deck[i]==="p" || (i+COLS<N && !S.g[i+COLS]);
+const supported = i=>!layerOf(i) || S.deck[i]==="p" || (i+COLS<N && (!S.g[i+COLS] || S.deck[i+COLS]==="b"));
 /** Galerie vide où l'on peut poser une plateforme ou un escalier. */
-const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i) && i!==HEART;
+const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i) && i!==HEART && !S.src[i];
 
 // images du décor, quand elles existent ; sinon le dessin en CSS reste
 ["plat","escalier"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/decor_${n}.png`; });
 
 // images des nouveaux bâtiments, quand elles existent ; sinon leur symbole reste
-["forge","infirm","dorm","lift","lab","boiler","fan"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
+["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
 const artOf = (t,l)=>{ for(;l>0;l--){ const a=ASSETS.building[t]?.[l-1]; if(a) return a; } return null; };
 
@@ -596,7 +647,7 @@ function paths(from){
     for(const j of NB[i]){
       const free=S.g[j]||S.b[j];
       if(!free && !open[layerOf(j)]) continue;
-      const nd=d+(free?1:12);
+      const nd=d+(free?1:12)+(S.haz[j]==="l"?150:0);
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; (buckets[nd]||(buckets[nd]=[])).push(j); }
     }
   }
@@ -724,6 +775,7 @@ function complete(i,w){
     msg.push(`👷 ${esc(n.name)} rejoint l'équipe ! ${TRADES[S.workers.length-1].text}.`);
   }
   const found=discover(i); if(found) msg.push(found);
+  const spring=wake(i); if(spring) msg.push(spring);
   if(msg.length) toast(msg.join("<br>"),found?6000:3500);
   // un rocher juste au-dessus : parfois le mineur avance dans le trou sans regarder
   if(w && S.rocks[i-COLS] && Math.random()<.35){ w.pos=i; w.trapped=3; }
@@ -772,11 +824,11 @@ function fallRocks(dt){
     if(to+COLS<N && S.g[to+COLS] && !S.b[to+COLS] && !S.deck[to+COLS]) S.fall[to]=.2;
   }
 }
-function knock(w){
+function knock(w,why){
   sfx("mineur_assomme",.25);
   w.hurt=40; w.trapped=0; w.goal=null; w.man=null; w.eating=false; w.step=0; w.state="hurt";
   w.e=clamp(w.e-25); S.log.hurt++; count("hurt"); w.hits=(w.hits||0)+1;
-  toast(`💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.</small>`);
+  toast(why ? `${why} : ${esc(w.name)} !<br><small>Direction le camp pour se soigner.</small>` : `💥 Un rocher est tombé sur ${esc(w.name)} !<br><small>Assommé, direction le camp pour se soigner.</small>`);
 }
 
 /* ---------- ressources par catégorie ---------- */
@@ -1060,6 +1112,8 @@ const NPC_STORIES = {
   lab:["Professeur Trilobite","Parle aux fossiles et note leurs réponses. Ses carnets sont étonnamment remplis."],
   boiler:["Marius, le chaudronnier","Règle la chaudière à l'oreille. Quand elle siffle, c'est chaud ; quand il siffle, c'est la pause."],
   fan:["Zéphyrine, la ventiliste","Garde le ventilateur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
+  pump:["Ginette, la pompiste","Pompe, rince, recommence. Elle soutient que l'eau de la couche 3 a un petit goût de chaussette, et la sert quand même à la cantine."],
+  cooler:["Olaf, le frigoriste","Vient du grand Nord et trouve la lave « un peu tiède pour la saison ». Il transpire énormément en disant ça."],
   power:["Dédé, le chauffeur","Enfourne le charbon en chantant faux. La Centrale tourne surtout pour couvrir le bruit."]
 };
 const layersTxt = n=>LAYERS.map((l,L)=>l.res.includes(n)?(L?String(L):"surface"):"").filter(Boolean).join(", ");
@@ -1072,6 +1126,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin, la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, ${MAX_LEVEL} niveaux chacun.</small></p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
@@ -1089,6 +1144,92 @@ function wikiHTML(tab){
 }
 // logo de l'encyclopédie, quand l'image existe ; sinon l'emoji reste
 { const img=new Image(); img.className="ni"; img.alt=""; img.onload=()=>$("#wikiicon").replaceWith(img); img.src="assets/ui_encyclo.png"; }
+
+/* ============ DANGERS : eau, gaz et lave ============ */
+/** Case où un fluide peut entrer : une galerie libre de la même couche. */
+const flows = (j,L)=>j>=0 && j<N && layerOf(j)===L && S.g[j] && !S.b[j] && S.deck[j]!=="b" && !S.haz[j];
+function spread(t,cells,L){
+  const list=cells.slice().sort((a,b)=>b-a);
+  if(t==="g"){ for(const i of list) for(const j of NB[i]) if(flows(j,L)){ S.haz[j]=t; return; } return; }
+  for(const i of list) if(flows(i+COLS,L)){ S.haz[i+COLS]=t; return; } // d'abord vers le bas
+  for(const i of list) for(const d of [-1,1]){
+    const j=i+d;
+    if(rowOf(j)===rowOf(i) && flows(j,L)){ S.haz[j]=t; return; }
+  }
+}
+const flowT={w:0,l:0,g:0};
+function hazards(dt){
+  for(const t of ["w","l","g"]){
+    if((flowT[t]+=dt)<FLOW[t]) continue;
+    flowT[t]=0;
+    const byL={};
+    for(const [i,v] of Object.entries(S.haz)) if(v===t) (byL[layerOf(+i)]=byL[layerOf(+i)]||[]).push(+i);
+    for(const [key,cells] of Object.entries(byL)){
+      const L=+key;
+      // la Pompe assèche l'eau ; le Ventilateur et le Refroidisseur chassent le gaz
+      const power=t==="w" ? buildings("pump").filter(x=>x.L===L).reduce((a,x)=>a+x.l,0)
+        : t==="g" ? buildings("fan").concat(buildings("cooler")).filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
+      if(power) cells.filter(i=>!S.src[i]).sort((a,b)=>b-a).slice(0,power).forEach(i=>delete S.haz[i]);
+      else if(cells.length<FLOW_MAX[t]) spread(t,cells,L);
+    }
+    // une source d'eau ou de lave recoule toujours, sauf l'eau sous la pompe
+    for(const [i,v] of Object.entries(S.src)) if(v===t && t!=="g" && S.g[i] && !S.b[i]) S.haz[i]=t;
+  }
+}
+/** Ouvre la source cachée dans la case creusée. */
+function wake(i){
+  const t=S.src[i];
+  if(!t) return "";
+  S.haz[i]=t; sfx("rocher_tremble");
+  if(t==="g"){ delete S.src[i]; return "☁️ Poche de gaz ! <small>Un Ventilateur dans cette couche la chasse.</small>"; }
+  return t==="w" ? "💧 Vous avez percé une source ! <small>Elle coule sans fin : posez une Pompe à eau dans cette couche.</small>"
+    : "🌋 De la lave ! <small>Elle descend lentement : détournez-la avec des blocs de pierre.</small>";
+}
+function hazHTML(i){
+  const t=S.haz[i];
+  if(!t) return "";
+  return `<p class="warn">${t==="w"?"💧 Inondé : les mineurs y vont deux fois moins vite. Une Pompe à eau dans la couche l'assèche."
+    :t==="l"?"🌋 Lave : elle brûle les mineurs et chauffe tout autour. Un Bloc de pierre l'arrête."
+    :"☁️ Gaz : on y étouffe et on s'y épuise. Un Ventilateur le chasse."}${S.src[i]?" C'est la source.":""}</p>`;
+}
+
+/* ============ LA TAUPE ============ */
+const MOLE_FOOD=30, MOLE_TIME=600, MOLE_SNIFF=45; // repas, durée d'un repas, secondes pour flairer
+const moleAwake = ()=>S.mole && S.mole.fed>0;
+/** Case où se trouve la taupe : sur sa trouvaille, sinon au camp. */
+const moleCell = ()=>S.mole ? (moleAwake() && S.mole.at!==null ? S.mole.at : START+4) : null;
+function moleTick(dt){
+  const m=S.mole;
+  if(!m || m.fed<=0) return;
+  m.fed-=dt;
+  if(m.at!==null && !S.secrets[m.at]) m.at=null;
+  if(m.fed<=0){ toast("🐹 La taupe a faim : elle s'est endormie."); return; }
+  if(m.at!==null || (m.t+=dt)<MOLE_SNIFF) return;
+  m.t=0;
+  const found=Object.keys(S.secrets).map(Number).filter(i=>layerOf(i)<=maxOpen() && !S.g[i]).sort((a,b)=>a-b)[0];
+  if(found===undefined) return;
+  m.at=found;
+  toast(`🐹 La taupe a flairé ${S.secrets[found]==="chest"?"un coffre":"un fossile"} dans la couche ${layerOf(found)} !`,5000);
+}
+function moleHTML(){
+  if(!S.mole) return maxOpen()<2 ? "" : opt("adopt","🐹 Adopter la taupe",`${MOLE_FOOD} nourriture · elle flaire les coffres et les fossiles`,S.food<MOLE_FOOD);
+  const m=S.mole, state=m.fed<=0?"Elle dort : elle a faim." : m.at!==null?`Elle a trouvé quelque chose dans la couche ${layerOf(m.at)}.`:"Elle renifle…";
+  return opt("feed","🐹 Nourrir la taupe",`${state}${m.fed>0?` · rassasiée encore ${fmt(m.fed)}`:""} · coûte ${MOLE_FOOD} nourriture`,m.fed>MOLE_TIME/2||S.food<MOLE_FOOD);
+}
+const moleEl=document.createElement("div");
+moleEl.className="mole"; moleEl.textContent="🐹";
+const moleArt={};
+["walk","dig","sleep","happy"].forEach(k=>{ const img=new Image(); img.onload=()=>moleArt[k]=img.src; img.src=`assets/mole_${k}.png`; });
+function renderMole(){
+  const at=moleCell();
+  if(at===null){ moleEl.remove(); return; }
+  const box=cellEls[at].children[1]; if(moleEl.parentNode!==box) box.appendChild(moleEl);
+  const art=moleArt[!moleAwake()?"sleep":S.mole.at!==null?"dig":"walk"];
+  moleEl.textContent=art?"":(moleAwake()?"🐹":"💤");
+  moleEl.style.backgroundImage=art?`url("${art}")`:"";
+}
+// images des dangers, quand elles existent ; sinon les couleurs en CSS restent
+["water","water_src","lava","lava_src","gas","block"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/hz_${n}.png`; });
 
 /* ============ SIMULATION ============ */
 let timers = { ref:0, power:0 };
@@ -1139,7 +1280,7 @@ function tick(dt){
       });
       ratio = got/demand;
     }
-    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Base(L)*airUse(w)*(1-ratio))*dt);
+    w.o = clamp(w.o + (ratio>=.999 ? 10 : -1.1*o2Base(L)*airUse(w)*(1-ratio))*dt - (L>0 && S.haz[w.pos]==="g" ? 14*dt : 0));
   });
 
   // recherche en cours : elle n'avance que pendant que la mine tourne et avec un Laboratoire
@@ -1149,6 +1290,13 @@ function tick(dt){
   }
   fallRocks(dt);
   regrow(dt);
+  hazards(dt);
+  moleTick(dt);
+  // l'eau pompée nourrit la cantine
+  if(sumLevels("food")) for(const [i,v] of Object.entries(S.src)) if(v==="w" && S.g[i]){
+    const pumps=buildings("pump").filter(x=>x.L===layerOf(+i)).reduce((a,x)=>a+x.l,0);
+    S.food=clamp(S.food+PUMP_FOOD*pumps*dt,0,foodCap());
+  }
   if(S.food<=0) S.stats.fridge=1;
   if(S.workers.some(w=>w.o<=0)) S.stats.apnea=1;
 
@@ -1156,6 +1304,7 @@ function tick(dt){
     const starving = S.food<=0;
     if(w.hurt>0){ recover(w,dt); return; }
     if(w.trapped>0){ w.trapped-=dt; w.state="idle"; return; }
+    if(S.haz[w.pos]==="l"){ knock(w,"🔥 Brûlé par la lave"); return; }
     if(w.state==="sleep"){
       w.e = clamp(w.e + 4*restBoost()*(starving?.5:1)*dt);
       if(w.e<90) return;
@@ -1173,12 +1322,12 @@ function tick(dt){
     const L = layerOf(w.pos);
     const exhausted = w.h<=0 || (w.o<=0 && L>0);
     w.h = clamp(w.h - .35*foodMult(L)*dt);
-    w.e = clamp(w.e - .4*tired(L)*(exhausted?5:1)*(tradeOf(w)===4?.7:1)*dt);
+    w.e = clamp(w.e - .4*tired(w.pos)*(S.haz[w.pos]==="g"?2:1)*(exhausted?5:1)*(tradeOf(w)===4?.7:1)*dt);
 
     // marche dans les tunnels (4 cases/s), puis creuse depuis la case voisine
     const reach = S.g[w.goal] ? 1 : 2;
     if(path.length>reach || (S.g[w.goal] && w.pos!==w.goal)){
-      w.state="walk"; w.step+=dt*walkSpeed()*(exhausted?.35:1);
+      w.state="walk"; w.step+=dt*walkSpeed()*(exhausted?.35:1)*(S.haz[w.pos]==="w"?.5:1);
       let k=Math.min(Math.floor(w.step), path.length-reach);
       if(k>0){ w.pos=path[k]; w.step-=k; }
       return;
@@ -1186,7 +1335,7 @@ function tick(dt){
     w.state="dig"; w.step=0;
     const T=layerOf(w.goal);
     if(ENERGY_LAYERS[T]) S.energie = Math.max(0, S.energie - ENERGY_LAYERS[T]*dt);
-    dig(w,w.goal,dt*(exhausted?.25:1));
+    dig(w,w.goal,dt*(exhausted?.25:1)*(S.haz[w.pos]==="w"?.5:1));
   });
 }
 
@@ -1299,7 +1448,11 @@ function hydrate(d){
   }
   Object.keys(RESEARCH).forEach(k=>{ const v=d.research && Math.floor(n(d.research[k])); if(v) o.research[k]=Math.min(MAX_RANK,v); });
   if(d.study && RESEARCH[d.study.k] && n(d.study.t)) o.study={k:d.study.k, t:Math.min(600*MAX_RANK,d.study.t)};
-  Object.entries(d.deck||{}).forEach(([i,t])=>{ if(cell(+i)!==null && layerOf(+i) && o.g[+i] && (t==="p"||t==="s")) o.deck[i]=t; });
+  // dangers et taupe : une ancienne partie reçoit les sources dans ce qui reste à creuser
+  o.src = d.src ? Object.fromEntries(Object.entries(d.src).filter(([i,t])=>cell(+i)!==null && layerOf(+i) && HAZ[t])) : placeSources(o.g,o.b,o.secrets);
+  Object.entries(d.haz||{}).forEach(([i,t])=>{ if(cell(+i)!==null && o.g[+i] && !o.b[i] && HAZ[t]) o.haz[i]=t; });
+  if(d.mole) o.mole={fed:Math.min(MOLE_TIME,n(d.mole.fed)), t:n(d.mole.t), at:cell(d.mole.at)};
+  Object.entries(d.deck||{}).forEach(([i,t])=>{ if(cell(+i)!==null && layerOf(+i) && o.g[+i] && (t==="p"||t==="s"||t==="b")) o.deck[i]=t; });
   Object.entries(d.flip||{}).forEach(([i,v])=>{ if(o.deck[i]==="s") o.flip[i]=v?1:0; });
   // rochers et trouvailles : une ancienne partie les reçoit dans ce qui reste à creuser
   o.rocks = d.rocks ? Object.fromEntries(Object.keys(d.rocks).map(Number).filter(i=>cell(i)!==null&&layerOf(i)&&!o.g[i]).map(i=>[i,1])) : rocksFrom(o.g,o.b);
@@ -1410,7 +1563,7 @@ function stairLeft(i){
 function cellClass(i){
   const B=S.b[i], k=kindOf(i);
   if(B) return "cell build"+(layerOf(i)?" deep"+(S.deck[i]||S.g[i+COLS]?" deck":""):"");
-  if(S.deck[i]) return "cell dug "+(S.deck[i]==="p"?"deck":"stair"+(stairLeft(i)?" flip":""));
+  if(S.deck[i]) return "cell dug "+(S.deck[i]==="p"?"deck":S.deck[i]==="b"?"blk":"stair"+(stairLeft(i)?" flip":""));
   if(!layerOf(i)) return "cell "+(rowOf(i)?"ground":"sky")+(k==="tree"?" tree":"");
   if(S.g[i]) return "cell dug"+(k==="gem" && isVein(i)?" gem vein u"+(S.uses[i]||0):"");
   return "cell dirt"+(k==="dirt"?"":" "+k)+(S.fall[i]!==undefined?" wobble":"");
@@ -1479,7 +1632,8 @@ function render(){
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
-      const cls=cellClass(i)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
+      const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}`:"";
+      const cls=cellClass(i)+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
         const tex=ASSETS.layer[L], st=el.style;
@@ -1530,6 +1684,7 @@ function render(){
     card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
   });
   renderNPCs();
+  renderMole();
   renderPicker();
   renderMover();
   renderSky();
@@ -1659,20 +1814,21 @@ const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
 /** Jauge de température d'une couche, avec son effet. */
-function tempHTML(L){
+function tempHTML(L,i){
   if(!L) return "";
-  const t=temp(L), x=v=>String(v).replace(".",",");
+  const t=i===undefined?temp(L):tempAt(i), x=v=>String(v).replace(".",",");
   const effect=t<0 ? `Trop froid : nourriture ×${x(+coldMult(t).toFixed(1))}. Une Chaudière réchauffe.`
     : t>30 ? `Trop chaud : fatigue ×${x(+heatMult(t).toFixed(1))}. Un Ventilateur refroidit.` : "Température confortable.";
-  return `<p>🌡 <b class="th${t<0?" cold":t>30?" hot":""}">${t} °C</b>${t!==TEMP[L]?` (${TEMP[L]} °C sans appareil)`:""} · ${effect}</p>`+
+  return `<p>🌡 <b class="th${t<0?" cold":t>30?" hot":""}">${t} °C</b>${t!==TEMP[L]?` (${TEMP[L]} °C naturellement)`:""} · ${effect}</p>`+
     `<div class="thermo"><i style="left:${clamp((t+30)/110*100)}%"></i></div>`;
 }
 function cellHTML(i){
   const L=layerOf(i), l=LAYERS[L], why=blocked(L), b=S.b[i];
   let h="";
+  if(i===moleCell()) h+=moleHTML();
   if(b){
     const B=BUILD[b.t];
-    h+=head(`${B.name} · Niv.${b.l}`)+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
+    h=head(`${B.name} · Niv.${b.l}`)+h+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
     if(b.t==="lab") h+=labHTML(b.l);
     if(b.l<MAX_LEVEL){
@@ -1685,9 +1841,9 @@ function cellHTML(i){
   const vein=isVein(i), work=!S.g[i]||vein;
   const what = KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||(kindOf(i)==="gem"&&!S.g[i])?`Filon : ${resOf(i)}` :
     S.deck[i]?DECK[S.deck[i]].name : S.g[i]?"Galerie" : kindOf(i)==="boulder"?`Rocher : ${resOf(i)} (2× plus long)`:`Terre : ${resOf(i)}`;
-  h+=head(`${what} · couche ${L}`);
+  h=head(`${what} · couche ${L}`)+h;
   if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
-  h+=tempHTML(L);
+  h+=tempHTML(L,i)+hazHTML(i);
   if(!covered(L)) h+=`<p class="warn">${ui("o2")}Pas d'oxygène dans cette couche : construisez un Générateur d'O2 sur une case creusée de cette couche ou au-dessus.</p>`;
   if(S.rocks[i]) h+=`<p class="warn">🪨 Si la case du dessous est creusée, ce rocher tombe et peut assommer un mineur.</p>`;
   if(kindOf(i)==="gem") h+=`<p>Filon : <b>${usesLeft(i)}</b> récolte(s) restante(s) sur ${VEIN_USES}.</p>`;
@@ -1698,7 +1854,7 @@ function cellHTML(i){
       opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur la même case = plus rapide",!!why);
   }
   if(S.deck[i]) h+=`<p>${DECK[S.deck[i]].desc}.</p>`+(S.deck[i]==="s"?opt("flip",`⇄ Pivoter : monte vers la ${stairLeft(i)?"droite":"gauche"}`,"Gratuit"):"")+opt("undeck",armed==="undeck"?"Confirmer le démontage":"Démonter","Sans remboursement");
-  if(canDeck(i)) h+=Object.entries(DECK).map(([k,D])=>opt("deck",`${D.icon} ${D.name}`,`${costTxt(D.cost)} — ${D.desc}`,!affordable(D.cost),`data-d="${k}"`)).join("");
+  if(canDeck(i)) h+=Object.entries(DECK).filter(([k])=>k==="b"||!S.haz[i]).map(([k,D])=>opt("deck",`${D.icon} ${D.name}`,`${costTxt(D.cost)} — ${D.desc}`,!affordable(D.cost),`data-d="${k}"`)).join("");
   if(canBuild(i)){
     h+=`<p><b>Construire ici</b> (${buildCount(L)}/${MAX_BUILD} dans la couche)</p>`;
     if(work) h+=`<p class="warn">La case ne sera plus minable tant que le bâtiment est là.</p>`;
@@ -1735,7 +1891,7 @@ function hireHTML(){
 }
 function upHTML(){
   const pc=pickCost(), lc=logiCost();
-  return head(ui("atelier")+"Atelier")+hireHTML()+
+  return head(ui("atelier")+"Atelier")+hireHTML()+moleHTML()+
     opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(BASE_TIME/pickSpeed())} → ${fmt(BASE_TIME/(pickSpeed()+.35))}`,S.pick>=30||best("forge")<forgeNeeded()||!affordable(pc))+
     (S.pick<30 && best("forge")<forgeNeeded() ? `<p class="warn">⚒ Il faut une Forge niveau ${forgeNeeded()} pour monter la pioche plus haut.</p>` : "")+
     opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — stocks +10 %, repos +10 %, conso nourriture −3 %, O2 −6 %`,S.logi>=10||!affordable(lc))+
@@ -1918,6 +2074,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.2","23/12/2026",["Dangers : sources d'eau (Pompe à eau), poches de gaz (Ventilateur), lave (Blocs de pierre) et Refroidisseur","La taupe : elle flaire les coffres et les fossiles tant qu'on la nourrit"]],
  ["4.1","23/12/2026",["Température par couche : trop froid on mange plus, trop chaud on fatigue plus vite","Chaudière (couche 4) et Ventilateur (couche 9) pour régler la température"]],
  ["4.0","23/12/2026",["5 nouveaux bâtiments : Forge, Infirmerie, Dortoir, Monte-charge et Laboratoire","Un niveau 4 pour les bâtiments, et un minerai précis à aller chercher à chaque niveau","Le Laboratoire lance des recherches qui donnent des bonus définitifs","La pioche au-delà du niveau 10 demande une Forge"]],
  ["3.6","23/12/2026",["Sans Générateur d'O2, l'oxygène des mineurs baisse vite, même avec la Logistique"]],
@@ -2071,6 +2228,8 @@ function act(btn){
   if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="deliver"){ deliver(+btn.dataset.k); save(); return render(); }
   if(a==="check") return checkUpdate();
+  if(a==="adopt"){ if(!S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole={fed:MOLE_TIME,t:0,at:null}; toast("🐹 La taupe rejoint le camp !"); } save(); return render(); }
+  if(a==="feed"){ if(S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole.fed=MOLE_TIME; } save(); return render(); }
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
   if(a==="stopmove"){ moving=null; return render(); }
@@ -2106,7 +2265,7 @@ function act(btn){
       S.workers.forEach(w=>{ if(w.goal===i) w.goal=null; if(w.man===i) w.man=null; });
     }
   }
-  else if(a==="deck"){ const d=btn.dataset.d; if(canDeck(i) && pay(DECK[d].cost)){ S.deck[i]=d; delete S.fall[i-COLS]; } }
+  else if(a==="deck"){ const d=btn.dataset.d; if(canDeck(i) && (d==="b"||!S.haz[i]) && pay(DECK[d].cost)){ S.deck[i]=d; delete S.fall[i-COLS]; if(d==="b") delete S.haz[i]; } }
   else if(a==="undeck"){
     if(armed!=="undeck"){ armed="undeck"; return renderSheet(); }
     delete S.deck[i]; delete S.flip[i]; armed=null;
