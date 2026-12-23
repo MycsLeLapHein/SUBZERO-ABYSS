@@ -258,7 +258,11 @@ body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain 
 body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
 .cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
-.trader{position:absolute;left:0;bottom:0;width:100%;height:140%;font-size:18px;line-height:2.4;text-align:center;background:center bottom/contain no-repeat;z-index:4;pointer-events:none}
+.trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:52px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
+.trader::after{content:"🪙";position:absolute;left:50%;top:-16px;translate:-50% 0;font-size:13px;animation:hop .6s infinite alternate}
+.trader.walk{animation:walk .35s infinite alternate}
+.trader.walk.left{scale:-1 1}
+@keyframes hop{to{top:-21px}}
 </style>
 </head>
 <body>
@@ -969,7 +973,7 @@ function traderArrives(){
   while(buys.length<3 && pool.length) buys.push({r:pool.splice(Math.floor(Math.random()*pool.length),1)[0], done:false});
   const wares=Object.keys(WARES).sort(()=>Math.random()-.5).slice(0,3);
   S.trader={wait:TRADER_WAIT, left:TRADER_STAY, buys, shop:wares.map(id=>({id,done:false}))};
-  toast("🧳 Le marchand est de passage en surface !",4000); sfx("coffre",.3);
+  toast("🧳 Un marchand errant débarque en surface !<br><small>Touchez-le pour voir ses affaires.</small>",5000); sfx("coffre",.3);
 }
 function traderTick(dt){
   const t=S.trader;
@@ -988,10 +992,10 @@ function buy(k){
   S.coins-=w[1]; o.done=true; w[3](); sfx("coffre",.3);
 }
 function traderHTML(){
-  let h=head("🧳 Marchand de passage");
+  let h=head("🧳 Marchand errant");
   const pic=traderArt.portrait||traderArt.cart;
   if(pic) h+=`<img src="${pic}" alt="Le marchand" style="display:block;width:96px;height:96px;object-fit:contain;margin:0 auto">`;
-  if(!traderHere()) return h+`<p>Il est reparti. Vos pièces : <b>${S.coins} 🪙</b>. Il repassera, toujours de jour.</p>`;
+  if(!traderHere()) return h+`<p>Il a repris la route. Vos pièces : <b>${S.coins} 🪙</b>. Il repassera, toujours de jour.</p>`;
   h+=`<p>Encore là ${fmt(S.trader.left)} · Vos pièces : <b>${S.coins} 🪙</b></p><h3>IL ACHÈTE</h3>`;
   h+=S.trader.buys.map((o,k)=>opt("sell",`<img class="ri" src="${resImg(o.r)}" alt="">${TRADER_LOT} ${o.r}${o.done?" ✅":""}`,
       o.done?"Vendu":`En stock : ${Math.floor(S.res[o.r]||0)} · il paie ${lotPrice(o.r)} 🪙`, o.done||(S.res[o.r]||0)<TRADER_LOT, `data-k="${k}"`)).join("")
@@ -1001,14 +1005,32 @@ function traderHTML(){
   return h;
 }
 const traderEl=document.createElement("div");
-traderEl.className="trader"; traderEl.textContent="🧳";
-const traderArt={}; // images facultatives : sans elles, une valise 🧳
-["idle","cart","portrait"].forEach(k=>{ const img=new Image(); img.onload=()=>{ traderArt[k]=img.src;
-  if(k==="idle"){ traderEl.textContent=""; traderEl.style.backgroundImage=`url("${img.src}")`; } };
+traderEl.className="trader";
+// en attendant son image : un colporteur à grand chapeau, barbe et sac énorme
+const TRADER_SVG=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 52" stroke="#24160f" stroke-width="1.5" stroke-linejoin="round">
+<rect x="3" y="17" width="17" height="24" rx="7" fill="#9a6b3a"/><rect x="6" y="11" width="12" height="7" rx="3" fill="#c0452f"/><path d="M5 26h13M5 33h13" fill="none"/>
+<circle cx="6" cy="40" r="3.5" fill="#d9d9e0"/><path d="M19 42l-2 8h7l1-8M27 42l1 8h7l-3-8" fill="#5a3b24"/>
+<path d="M17 25q11-6 19 0l2 18H15z" fill="#2f8f7a"/><path d="M17 36h20" stroke="#e0b64a" stroke-width="3"/>
+<circle cx="27" cy="18" r="7.5" fill="#f2c39a"/><path d="M20 20q7 4 14 0l-2 8-5 4-5-4z" fill="#e8e8ee"/><circle cx="25" cy="17" r="1" fill="#24160f"/><circle cx="31" cy="17" r="1" fill="#24160f"/>
+<path d="M14 13q13-5 26 0-13 4-26 0zM19 12q1-9 8-9t8 9" fill="#6a3f8f"/><circle cx="39" cy="33" r="3" fill="#ffd24a"/></svg>`;
+traderEl.style.backgroundImage=`url("data:image/svg+xml,${encodeURIComponent(TRADER_SVG)}")`;
+const traderArt={}; // images facultatives : elles remplacent le dessin quand elles existent
+["idle","walk","cart","portrait"].forEach(k=>{ const img=new Image(); img.onload=()=>{ traderArt[k]=img.src; };
   img.src=k==="portrait"?"assets/portrait_merchant.png":`assets/merchant_${k}.png`; });
+const TRADER_SPEED=1.5; // cases par seconde
+/** Il débarque par la gauche, s'installe sur une case libre de la surface, puis repart par le même chemin. */
+function traderPos(){
+  const spot=[8,9,7,10,11,6].map(c=>COLS+c).find(i=>!S.b[i])??TRADER_CELL, col=spot%COLS;
+  const seen=Math.min(TRADER_STAY-S.trader.left, S.trader.left)*TRADER_SPEED;
+  return {cell:COLS+Math.min(col,Math.floor(seen)), walk:seen<col, leaving:S.trader.left<TRADER_STAY/2};
+}
 function renderTrader(){
   if(!traderHere()){ traderEl.remove(); return; }
-  const box=cellEls[TRADER_CELL].children[1]; if(traderEl.parentNode!==box) box.appendChild(traderEl);
+  const {cell,walk,leaving}=traderPos();
+  const box=cellEls[cell].children[1]; if(traderEl.parentNode!==box) box.appendChild(traderEl);
+  const cls="trader"+(walk?" walk"+(leaving?" left":""):""); if(traderEl.className!==cls) traderEl.className=cls;
+  const art=walk?traderArt.walk||traderArt.idle:traderArt.idle;
+  if(art) traderEl.style.backgroundImage=`url("${art}")`;
 }
 
 /* ============ FICHE D'UNE RESSOURCE ============ */
@@ -1198,7 +1220,7 @@ function wikiHTML(tab){
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin, la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
-    h+=`<h3>LE MARCHAND</h3><p>🧳 Dès la couche 2, il passe en surface de jour et reste 3 minutes. Il achète des lots de ressources contre des pièces 🪙 et vend provisions, lingots et plans.</p>`;
+    h+=`<h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il achète des lots de ressources contre des pièces 🪙 et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, ${MAX_LEVEL} niveaux chacun.</small></p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
@@ -1715,8 +1737,7 @@ function render(){
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
     [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${WOOD_CAP}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
     [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`]
-  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip()+
-    (traderHere()?`<button class="chip orders ready" data-nav="trader">🧳 Marchand</button>`:""));
+  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip());
 
   const pins=new Set(S.workers.map(w=>w.man));
   const zones=new Map();
@@ -2184,6 +2205,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.10","23/12/2026",["Le marchand errant débarque en personne : touchez-le pour vendre et acheter"]],
  ["4.9","23/12/2026",["Le marchand est prêt à recevoir ses dessins"]],
  ["4.8","23/12/2026",["Un marchand passe en surface le jour : il achète vos ressources contre des pièces et tient une petite boutique"]],
  ["4.7","23/12/2026",["Les nuages couvrent de nouveau toute la couche bloquée"]],
@@ -2441,7 +2463,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
   if(b.dataset.i!==undefined){
     // une case occupée par un personnage ouvre sa fiche
-    if(+b.dataset.i===TRADER_CELL && traderHere()) return openPanel({type:"trader"});
+    if(traderEl.parentNode===b.children[1]) return openPanel({type:"trader"});
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
