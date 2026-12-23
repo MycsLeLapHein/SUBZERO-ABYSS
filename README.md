@@ -53,3 +53,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Température par couche (confort de 0 à 30 °C) : froid = plus de nourriture, chaud = plus de fatigue. Chaudière (couche 4) et Ventilateur (couche 9) couvrent autant de couches que leur niveau. Images attendues : `assets/{boiler,fan}_{1,2,3}.png`.
 - Dangers : sources d'eau (couches 3, 6, 11 ; Pompe à eau, qui nourrit aussi la Serre), gaz (4, 7, 12, 15 ; Ventilateur), lave (10, 14, 17 ; Blocs de pierre), Refroidisseur (couche 13). Taupe adoptable dès la couche 2. Images attendues : `assets/hz_*.png`, `mole_*.png`, `pump_*.png`, `cooler_*.png`.
 - Depuis la 4.6 : couches de 12×12 (sauvegarde v4 ; une partie v3 est convertie, copie gardée sous `subzero-abyss-v2-avant-grandes-couches`).
+- Marchand de passage (dès la couche 2, de jour, toutes les 7 min pendant 3 min) : achète des lots de 25 contre des pièces, vend 3 articles. Image attendue : `assets/npc_merchant.png`.

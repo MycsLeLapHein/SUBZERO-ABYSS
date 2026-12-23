@@ -258,6 +258,7 @@ body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain 
 body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
 .cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
+.trader{position:absolute;left:0;bottom:0;width:100%;height:140%;font-size:18px;line-height:2.4;text-align:center;background:center bottom/contain no-repeat;z-index:4;pointer-events:none}
 </style>
 </head>
 <body>
@@ -538,11 +539,12 @@ function placeSources(g,b,secrets){
   }
   return out;
 }
+const TRADER_WAIT=420, TRADER_STAY=180; // marchand : secondes de mine entre deux visites, durée d'une visite
 function newState(){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:4, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -950,6 +952,60 @@ function ordersHTML(){
     `<p><small>Les trois livrées : une construction gratuite. Nouvelles commandes demain.</small></p>`;
 }
 
+/* ============ LE MARCHAND DE PASSAGE ============ */
+const TRADER_LOT=25, TRADER_CELL=COLS+8;
+const WARES={ // ce qu'il vend : [titre, prix en pièces, ce qu'on reçoit]
+  repas:  ["🧺 Panier repas", 10, ()=>`+${Math.round(foodCap()/2)} nourriture`, ()=>{ S.food=clamp(S.food+Math.round(foodCap()/2),0,foodCap()); }],
+  bois:   ["🪵 Fagot de bois", 8, ()=>"+100 bois", ()=>addRes("Bois",100)],
+  piles:  ["🔋 Caisse de piles", 10, ()=>"+60 énergie", ()=>{ S.energie=clamp(S.energie+60,0,powerCap()); }],
+  lingots:["🔩 Lingots d'occasion", 25, ()=>`+${20+5*maxOpen()} Alliages`, ()=>{ S.alliage+=20+5*maxOpen(); }],
+  plan:   ["📜 Plan de construction", 60, ()=>"1 construction gratuite", ()=>{ const t=Object.keys(BUILD).filter(k=>maxOpen()>=BUILD[k].unlock), k=t[Math.floor(Math.random()*t.length)]; S.plans[k]=(S.plans[k]||0)+1; toast(`📜 Plan « ${BUILD[k].name} » obtenu`); }]
+};
+const traderHere = ()=>S.trader.left>0;
+/** Ce qu'il paie pour un lot : plus la ressource vient de profond, plus elle vaut cher. */
+const lotPrice = r=>Math.round(TRADER_LOT*(1+Math.max(0,sourceLayer(r))/5)/5);
+function traderArrives(){
+  const pool=Object.keys(RES).filter(r=>(S.res[r]||0)>=TRADER_LOT), buys=[];
+  while(buys.length<3 && pool.length) buys.push({r:pool.splice(Math.floor(Math.random()*pool.length),1)[0], done:false});
+  const wares=Object.keys(WARES).sort(()=>Math.random()-.5).slice(0,3);
+  S.trader={wait:TRADER_WAIT, left:TRADER_STAY, buys, shop:wares.map(id=>({id,done:false}))};
+  toast("🧳 Le marchand est de passage en surface !",4000); sfx("coffre",.3);
+}
+function traderTick(dt){
+  const t=S.trader;
+  if(maxOpen()<2) return;
+  if(t.left>0){ if((t.left-=dt)<=0){ t.left=0; toast("🧳 Le marchand reprend la route."); } return; }
+  if((t.wait-=dt)<=0 && !skyState().night) traderArrives();
+}
+function sell(k){
+  const o=traderHere() && S.trader.buys[k];
+  if(!o || o.done || (S.res[o.r]||0)<TRADER_LOT) return;
+  S.res[o.r]-=TRADER_LOT; o.done=true; S.coins+=lotPrice(o.r); sfx("ressource");
+}
+function buy(k){
+  const o=traderHere() && S.trader.shop[k], w=o && WARES[o.id];
+  if(!w || o.done || S.coins<w[1]) return;
+  S.coins-=w[1]; o.done=true; w[3](); sfx("coffre",.3);
+}
+function traderHTML(){
+  let h=head("🧳 Marchand de passage");
+  if(!traderHere()) return h+`<p>Il est reparti. Vos pièces : <b>${S.coins} 🪙</b>. Il repassera, toujours de jour.</p>`;
+  h+=`<p>Encore là ${fmt(S.trader.left)} · Vos pièces : <b>${S.coins} 🪙</b></p><h3>IL ACHÈTE</h3>`;
+  h+=S.trader.buys.map((o,k)=>opt("sell",`<img class="ri" src="${resImg(o.r)}" alt="">${TRADER_LOT} ${o.r}${o.done?" ✅":""}`,
+      o.done?"Vendu":`En stock : ${Math.floor(S.res[o.r]||0)} · il paie ${lotPrice(o.r)} 🪙`, o.done||(S.res[o.r]||0)<TRADER_LOT, `data-k="${k}"`)).join("")
+    || `<p><small>Rien à lui vendre cette fois : il prend les ressources par lots de ${TRADER_LOT}.</small></p>`;
+  h+=`<h3>IL VEND</h3>`+S.trader.shop.map((o,k)=>{ const w=WARES[o.id];
+    return opt("buy",`${w[0]}${o.done?" ✅":""}`, o.done?"Acheté":`${w[2]()} · ${w[1]} 🪙`, o.done||S.coins<w[1], `data-k="${k}"`); }).join("");
+  return h;
+}
+const traderEl=document.createElement("div");
+traderEl.className="trader"; traderEl.textContent="🧳";
+{ const img=new Image(); img.onload=()=>{ traderEl.textContent=""; traderEl.style.backgroundImage=`url("${img.src}")`; }; img.src="assets/npc_merchant.png"; }
+function renderTrader(){
+  if(!traderHere()){ traderEl.remove(); return; }
+  const box=cellEls[TRADER_CELL].children[1]; if(traderEl.parentNode!==box) box.appendChild(traderEl);
+}
+
 /* ============ FICHE D'UNE RESSOURCE ============ */
 /** Ce que les bâtiments et l'atelier font d'une ressource (ou des alliages, de l'énergie). */
 function resUses(n){
@@ -1137,6 +1193,7 @@ function wikiHTML(tab){
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin, la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
+    h+=`<h3>LE MARCHAND</h3><p>🧳 Dès la couche 2, il passe en surface de jour et reste 3 minutes. Il achète des lots de ressources contre des pièces 🪙 et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche, ${MAX_LEVEL} niveaux chacun.</small></p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
@@ -1302,6 +1359,7 @@ function tick(dt){
   regrow(dt);
   hazards(dt);
   moleTick(dt);
+  traderTick(dt);
   // l'eau pompée nourrit la cantine
   if(sumLevels("food")) for(const [i,v] of Object.entries(S.src)) if(v==="w" && S.g[i]){
     const pumps=buildings("pump").filter(x=>x.L===layerOf(+i)).reduce((a,x)=>a+x.l,0);
@@ -1492,6 +1550,10 @@ function hydrate(d){
   // dangers et taupe : une ancienne partie reçoit les sources dans ce qui reste à creuser
   o.src = d.src ? Object.fromEntries(Object.entries(d.src).filter(([i,t])=>cell(+i)!==null && layerOf(+i) && HAZ[t])) : placeSources(o.g,o.b,o.secrets);
   Object.entries(d.haz||{}).forEach(([i,t])=>{ if(cell(+i)!==null && o.g[+i] && !o.b[i] && HAZ[t]) o.haz[i]=t; });
+  o.coins=Math.floor(n(d.coins));
+  if(d.trader) o.trader={wait:Math.min(TRADER_WAIT,n(d.trader.wait,TRADER_WAIT)), left:Math.min(TRADER_STAY,n(d.trader.left)),
+    buys:(Array.isArray(d.trader.buys)?d.trader.buys:[]).filter(x=>x&&RES[x.r]).slice(0,3).map(x=>({r:x.r,done:!!x.done})),
+    shop:(Array.isArray(d.trader.shop)?d.trader.shop:[]).filter(x=>x&&Object.prototype.hasOwnProperty.call(WARES,x.id)).slice(0,3).map(x=>({id:x.id,done:!!x.done}))};
   if(d.mole) o.mole={fed:Math.min(MOLE_TIME,n(d.mole.fed)), t:n(d.mole.t), at:cell(d.mole.at)};
   Object.entries(d.deck||{}).forEach(([i,t])=>{ if(cell(+i)!==null && layerOf(+i) && o.g[+i] && (t==="p"||t==="s"||t==="b")) o.deck[i]=t; });
   Object.entries(d.flip||{}).forEach(([i,v])=>{ if(o.deck[i]==="s") o.flip[i]=v?1:0; });
@@ -1648,7 +1710,8 @@ function render(){
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
     [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${WOOD_CAP}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
     [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`]
-  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip());
+  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip()+
+    (traderHere()?`<button class="chip orders ready" data-nav="trader">🧳 Marchand</button>`:""));
 
   const pins=new Set(S.workers.map(w=>w.man));
   const zones=new Map();
@@ -1726,6 +1789,7 @@ function render(){
   });
   renderNPCs();
   renderMole();
+  renderTrader();
   renderPicker();
   renderMover();
   renderSky();
@@ -2115,6 +2179,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.8","23/12/2026",["Un marchand passe en surface le jour : il achète vos ressources contre des pièces et tient une petite boutique"]],
  ["4.7","23/12/2026",["Les nuages couvrent de nouveau toute la couche bloquée"]],
  ["4.6","23/12/2026",["Couches deux fois plus grandes (144 cases) : votre partie est gardée, le bas de chaque couche est à creuser","Creusage plus rapide pour que la partie ne dure pas deux fois plus longtemps","La lave ne brûle plus un mineur en boucle"]],
  ["4.5","23/12/2026",["La nourriture compte : les mineurs mangent plus et la réserve est plus petite"]],
@@ -2253,7 +2318,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
+  const h = panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -2274,6 +2339,8 @@ function act(btn){
   if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="deliver"){ deliver(+btn.dataset.k); save(); return render(); }
   if(a==="check") return checkUpdate();
+  if(a==="sell"){ sell(+btn.dataset.k); save(); return render(); }
+  if(a==="buy"){ buy(+btn.dataset.k); save(); return render(); }
   if(a==="adopt"){ if(!S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole={fed:MOLE_TIME,t:0,at:null}; toast("🐹 La taupe rejoint le camp !"); } save(); return render(); }
   if(a==="feed"){ if(S.mole && S.food>=MOLE_FOOD){ S.food-=MOLE_FOOD; S.mole.fed=MOLE_TIME; } save(); return render(); }
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
@@ -2368,6 +2435,7 @@ document.addEventListener("click",e=>{
   if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
   if(b.dataset.i!==undefined){
     // une case occupée par un personnage ouvre sa fiche
+    if(+b.dataset.i===TRADER_CELL && traderHere()) return openPanel({type:"trader"});
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
