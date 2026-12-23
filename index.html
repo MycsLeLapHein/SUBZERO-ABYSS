@@ -238,6 +238,10 @@ button.ach{display:block;width:100%;padding:0;border:0;border-radius:0;text-alig
 #updbar button{flex:none;padding:7px 9px}
 body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.build .bi{font-size:18px;line-height:1}
+.lh .th{font-style:normal;font-weight:700}
+.th.cold{color:#8fd8ff}.th.hot{color:#ff9a5a}
+.thermo{position:relative;height:10px;margin:6px 0 2px;border-radius:5px;background:linear-gradient(90deg,#4aa8ff 0,#4aa8ff 26%,#5fd38a 27%,#5fd38a 53%,#ff8a3d 54%,#e0342a)}
+.thermo i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
 </style>
 </head>
 <body>
@@ -298,7 +302,7 @@ const LAYERS = [
  ["Schiste & Cavernes",["Cuivre","Eau"],2.4,"#47657a","Débloque la Centrale Énergétique"],
  ["Granit Brut",["Granit","Argent"],3.0,"#4a4a50","Usure pioche modérée (+10 % de temps)"],
  ["Veine de Quartz",["Quartz","Cristaux"],3.7,"#7fa9b4","Énergie requise pour forer"],
- ["Basalte Froid",["Basalte","Titane"],4.5,"#17233d","Froid : nourriture ×1,5"],
+ ["Basalte Froid",["Basalte","Titane"],4.5,"#17233d","Froid glacial"],
  ["Grotte Bioluminescente",["Spores","Lumière"],5.4,"#0f6b4a","O2 très sollicité (×2)"],
  ["Faille Tectonique",["Or","Soufre"],6.4,"#8a6d12","Palier mi-parcours : améliorations +50 %"],
  ["Roche Souterraine Dense",["Platine","Cobalt"],7.5,"#1c2350","Pioche renforcée requise (Niv.5)"],
@@ -352,8 +356,17 @@ const BUILD = {
           desc:l=>`Les mineurs se déplacent ${50*l} % plus vite dans les galeries` },
   lab:  { name:"Laboratoire", icon:"🧪", color:"#7dffd9", min:0, unlock:5, seul:true,
           cost:[{alliage:60,energie:20},{alliage:100,energie:40},{alliage:200,energie:60},{alliage:400,energie:80}],
-          desc:l=>`Étudie les fossiles : recherches jusqu'au rang ${l+1}` }
+          desc:l=>`Étudie les fossiles : recherches jusqu'au rang ${l+1}` },
+  boiler:{ name:"Chaudière", icon:"♨", color:"#ff6a3d", min:1, unlock:4,
+          cost:[{roche:60,bois:30},{roche:80,alliage:30},{roche:150,alliage:80},{roche:250,alliage:180}],
+          desc:l=>`Réchauffe de ${8+4*l} °C ${l} couche(s) à partir d'ici` },
+  fan:  { name:"Ventilateur", icon:"🌀", color:"#8fd8ff", min:1, unlock:9,
+          cost:[{roche:120,alliage:50},{roche:160,alliage:90},{roche:220,alliage:160},{roche:320,alliage:280}],
+          desc:l=>`Refroidit de ${8+4*l} °C ${l} couche(s) à partir d'ici` }
 };
+/* Température naturelle de chaque couche (°C). Confortable de 0 à 30 ; 0 = surface, à l'abri. */
+const TEMP=[15, 10,12,13,8,-4,6,2,-14,4, 34,28,22,45,40,52,72,60,-8,-24,-30];
+const COMFORT=20; // les appareils ne dépassent jamais cette valeur
 const MAX_LEVEL=4;
 /** Minerai réclamé pour passer au niveau 2, 3 et 4 : il faut descendre le chercher. */
 const LEVEL_ORE = {
@@ -361,7 +374,8 @@ const LEVEL_ORE = {
   ref:   ["Cuivre","Titane","Tungstène"],   power: ["Cristaux","Soufre","Noyau Magmatique"],
   forge: ["Argent","Platine","Adamantium"], infirm:["Lumière","Améthyste","Essence du Néant"],
   dorm:  ["Or","Soufre pur","Noyau Magmatique"], lift:["Cobalt","Tungstène","Matière Noire"],
-  lab:   ["Soufre pur","Feu","Fragments du Vide"]
+  lab:   ["Soufre pur","Feu","Fragments du Vide"],
+  boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"]
 };
 const ORE_QTY=[30,45,60];
 /* recherches du Laboratoire : bonus définitifs, 5 rangs chacune */
@@ -382,7 +396,9 @@ const NPC = {
   infirm:{ job:"Infirmier", color:"#e8f0f4", carry:"➕" },
   dorm: { job:"Veilleur",   color:"#5a4a9c", carry:"🕯" },
   lift: { job:"Liftier",    color:"#a8873f", carry:"⚙" },
-  lab:  { job:"Savant",     color:"#3fae8f", carry:"🧪" }
+  lab:  { job:"Savant",     color:"#3fae8f", carry:"🧪" },
+  boiler:{ job:"Chaudronnier", color:"#b8432a", carry:"🔥" },
+  fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" }
 };
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const TRADES = [ // métier de chaque mineur, dans l'ordre de CREW
@@ -514,8 +530,19 @@ const refEvery  = ()=>REF_EVERY*(1-.08*rank("metal"));
 const covered  = L=>L===0 || buildings("o2").some(g=>L>=g.L && L<g.L+g.l);
 const o2Base   = L=>L===9?2:L===13?1.5:L===17?1.5:1;
 const o2Mult   = L=>o2Base(L)*Math.max(.4,1-.06*S.logi); // ce qu'un mineur prend au générateur
-const foodMult = L=>(L===8||L===17?1.5:1)*(1-.03*S.logi);
-const tired    = L=>L===12?.5:L===17?1.5:1;
+/** Température d'une couche une fois les chaudières et ventilateurs comptés. */
+function temp(L){
+  if(!L) return TEMP[0];
+  const power=type=>buildings(type).reduce((a,g)=>a+(L>=g.L && L<g.L+g.l ? 8+4*g.l : 0),0);
+  let t=TEMP[L];
+  if(t<COMFORT) t=Math.min(COMFORT,t+power("boiler"));
+  if(t>COMFORT) t=Math.max(COMFORT,t-power("fan"));
+  return t;
+}
+const coldMult = t=>t<0 ? 1+Math.min(1,-t/20) : 1;     // sous 0 °C : on mange plus
+const heatMult = t=>t>30 ? 1+Math.min(1,(t-30)/30) : 1; // au-delà de 30 °C : on fatigue plus vite
+const foodMult = L=>coldMult(temp(L))*(L===17?1.5:1)*(1-.03*S.logi);
+const tired    = L=>heatMult(temp(L))*(L===12?.5:1);
 const wear     = L=>L===6?1.1:L===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
 const BASE_TIME=20; // secondes par case de terre au niveau 1
@@ -555,7 +582,7 @@ const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i)
 ["plat","escalier"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/decor_${n}.png`; });
 
 // images des nouveaux bâtiments, quand elles existent ; sinon leur symbole reste
-["forge","infirm","dorm","lift","lab"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
+["forge","infirm","dorm","lift","lab","boiler","fan"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
 const artOf = (t,l)=>{ for(;l>0;l--){ const a=ASSETS.building[t]?.[l-1]; if(a) return a; } return null; };
 
@@ -1031,6 +1058,8 @@ const NPC_STORIES = {
   dorm:["Lucien, le veilleur","Chargé de surveiller le sommeil des autres. Il prend son travail tellement à cœur qu'il montre l'exemple toute la journée."],
   lift:["Gisèle, la liftière","Annonce chaque étage d'une voix de grand magasin : « Couche 9, spores, champignons et courants d'air. » Personne n'ose lui dire d'arrêter."],
   lab:["Professeur Trilobite","Parle aux fossiles et note leurs réponses. Ses carnets sont étonnamment remplis."],
+  boiler:["Marius, le chaudronnier","Règle la chaudière à l'oreille. Quand elle siffle, c'est chaud ; quand il siffle, c'est la pause."],
+  fan:["Zéphyrine, la ventiliste","Garde le ventilateur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
   power:["Dédé, le chauffeur","Enfourne le charbon en chantant faux. La Centrale tourne surtout pour couvrir le bruit."]
 };
 const layersTxt = n=>LAYERS.map((l,L)=>l.res.includes(n)?(L?String(L):"surface"):"").filter(Boolean).join(", ");
@@ -1445,6 +1474,7 @@ function render(){
     sec.classList.remove("fog");
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : covered(L) ? "O2 ✓" : "⚠ Sans O2";
+    if(L){ const t=temp(L); head=`<em class="th${t<0?" cold":t>30?" hot":""}">🌡${t}°</em> `+head; }
     if(L===open && L<20 && !why) head+=" · touchez le fond ↓";
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
@@ -1628,12 +1658,22 @@ function closePanel(){ panel=null; $("#veil").classList.remove("show"); }
 const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
+/** Jauge de température d'une couche, avec son effet. */
+function tempHTML(L){
+  if(!L) return "";
+  const t=temp(L), x=v=>String(v).replace(".",",");
+  const effect=t<0 ? `Trop froid : nourriture ×${x(+coldMult(t).toFixed(1))}. Une Chaudière réchauffe.`
+    : t>30 ? `Trop chaud : fatigue ×${x(+heatMult(t).toFixed(1))}. Un Ventilateur refroidit.` : "Température confortable.";
+  return `<p>🌡 <b class="th${t<0?" cold":t>30?" hot":""}">${t} °C</b>${t!==TEMP[L]?` (${TEMP[L]} °C sans appareil)`:""} · ${effect}</p>`+
+    `<div class="thermo"><i style="left:${clamp((t+30)/110*100)}%"></i></div>`;
+}
 function cellHTML(i){
   const L=layerOf(i), l=LAYERS[L], why=blocked(L), b=S.b[i];
   let h="";
   if(b){
     const B=BUILD[b.t];
     h+=head(`${B.name} · Niv.${b.l}`)+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
+    if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
     if(b.t==="lab") h+=labHTML(b.l);
     if(b.l<MAX_LEVEL){
       const c=upCost(i);
@@ -1647,6 +1687,7 @@ function cellHTML(i){
     S.deck[i]?DECK[S.deck[i]].name : S.g[i]?"Galerie" : kindOf(i)==="boulder"?`Rocher : ${resOf(i)} (2× plus long)`:`Terre : ${resOf(i)}`;
   h+=head(`${what} · couche ${L}`);
   if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
+  h+=tempHTML(L);
   if(!covered(L)) h+=`<p class="warn">${ui("o2")}Pas d'oxygène dans cette couche : construisez un Générateur d'O2 sur une case creusée de cette couche ou au-dessus.</p>`;
   if(S.rocks[i]) h+=`<p class="warn">🪨 Si la case du dessous est creusée, ce rocher tombe et peut assommer un mineur.</p>`;
   if(kindOf(i)==="gem") h+=`<p>Filon : <b>${usesLeft(i)}</b> récolte(s) restante(s) sur ${VEIN_USES}.</p>`;
@@ -1877,6 +1918,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.1","23/12/2026",["Température par couche : trop froid on mange plus, trop chaud on fatigue plus vite","Chaudière (couche 4) et Ventilateur (couche 9) pour régler la température"]],
  ["4.0","23/12/2026",["5 nouveaux bâtiments : Forge, Infirmerie, Dortoir, Monte-charge et Laboratoire","Un niveau 4 pour les bâtiments, et un minerai précis à aller chercher à chaque niveau","Le Laboratoire lance des recherches qui donnent des bonus définitifs","La pioche au-delà du niveau 10 demande une Forge"]],
  ["3.6","23/12/2026",["Sans Générateur d'O2, l'oxygène des mineurs baisse vite, même avec la Logistique"]],
  ["3.5","23/12/2026",["Les mineurs s'épuisent de nouveau moins vite : la Logistique réduit l'oxygène et accélère le repos comme avant"]],

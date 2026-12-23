@@ -48,3 +48,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Encyclopédie : où trouver chaque ressource, les bâtiments, plateformes et escaliers, et l'histoire des personnages. Logo : `assets/ui_encyclo.png` s'il existe.
 - Bâtiments : bouton « Déplacer » (gratuit, niveau gardé). Succès : les nouveaux sont marqués jusqu'à ce qu'on les touche ; tri Tous / Débloqués / Verrouillés.
 - Forge (couche 3, exigée pour la pioche au-delà de 10), Infirmerie et Dortoir (couche 2), Monte-charge (couche 4), Laboratoire (couche 5, recherches). 4 niveaux par bâtiment, un minerai précis par niveau. Images attendues : `assets/{forge,infirm,dorm,lift,lab}_{1,2,3}.png`.
+- Température par couche (confort de 0 à 30 °C) : froid = plus de nourriture, chaud = plus de fatigue. Chaudière (couche 4) et Ventilateur (couche 9) couvrent autant de couches que leur niveau. Images attendues : `assets/{boiler,fan}_{1,2,3}.png`.
