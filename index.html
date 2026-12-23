@@ -2552,7 +2552,8 @@ function renderSky(){
 }
 
 /* ============ MUSIQUE (une piste de jour, une piste de nuit) ============ */
-const MUSIC={day:"assets/music_day.mp3", night:"assets/music_night.mp3"};
+const MUSIC={day:"assets/music_day.mp3", night:"assets/music_night.mp3",
+  day2:"assets/music_world2_day.mp3", night2:"assets/music_world2_night.mp3"}; // « 2 » : à partir de la deuxième mine
 const XFADE=3; // secondes de fondu : bouclage et passage jour/nuit
 let audio=null, master=null, musicTimer=null, voice=null, loading=false, retryAt=0;
 const buffers={};
@@ -2571,7 +2572,7 @@ function fadeOut(v){
 }
 async function musicStep(){
   if(loading || Date.now()<retryAt) return;
-  const mood=skyState().night?"night":"day";
+  const mood=(skyState().night?"night":"day")+(S.world>1?"2":"");
   if(voice && voice.mood===mood && audio.currentTime<voice.end-XFADE) return;
   loading=true;
   try{
@@ -2602,7 +2603,9 @@ document.addEventListener("visibilitychange",syncMusic);
 /* ============ BRUITAGES ============ */
 // volume propre à chaque son (les fichiers sont tous au même niveau)
 const SFX={pioche_terre:.3, pioche_pierre:.22, bloc_casse:.6, rocher_tremble:.6, rocher_tombe:.8, mineur_assomme:.8,
-  ressource:.4, coffre:.8, fossile:.8, journal:.7, nouvelle_couche:.9, repas:.35, bouton:.3, victoire:1, aube:.6, crepuscule:.6};
+  ressource:.4, coffre:.8, fossile:.8, journal:.7, nouvelle_couche:.9, repas:.35, bouton:.3, victoire:1, aube:.6, crepuscule:.6,
+  colon:.8, lingot:.2, alerte:.8, tempete:.45, contrat:.7, rate:.7, parcelle:.7, depart:.9, batiment:.7};
+const SFX_GAP={lingot:4}; // secondes minimum entre deux fois le même son (0,15 par défaut)
 let fx=null, fxOut=null, lastDig=0, wasNight=null;
 const sounds={}, lastPlay={};
 function syncSfx(){
@@ -2616,15 +2619,29 @@ function syncSfx(){
   fxOut.gain.value=OPTS.sfxVol;
   fx.resume();
 }
-/** Joue un bruitage, sans le répéter à moins de 150 ms d'intervalle. */
+/** Joue un bruitage. Le vent de tempête est à part : il boucle tant que la tempête dure (voir windSfx). */
 function sfx(n,delay=0){
-  if(!OPTS.sfx || !fx || fx.state!=="running" || !sounds[n]) return;
-  const at=fx.currentTime+delay; if(at-(lastPlay[n]??-1)<.15) return; lastPlay[n]=at;
+  if(n==="tempete" || !OPTS.sfx || !fx || fx.state!=="running" || !sounds[n]) return;
+  const at=fx.currentTime+delay; if(at-(lastPlay[n]??-99)<(SFX_GAP[n]||.15)) return; lastPlay[n]=at;
   const src=fx.createBufferSource(), g=fx.createGain();
   src.buffer=sounds[n]; g.gain.value=SFX[n]; src.connect(g).connect(fxOut); src.start(at);
 }
-/** Coups de pioche (un par seconde au plus) et passage jour/nuit. */
+let wind=null;
+function windSfx(){
+  const on=S.storm.on>0;
+  if(on && !wind && fx && fx.state==="running" && sounds.tempete){
+    const src=fx.createBufferSource(), g=fx.createGain(), t=fx.currentTime;
+    src.buffer=sounds.tempete; src.loop=true;
+    g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(SFX.tempete,t+2);
+    src.connect(g).connect(fxOut); src.start(t); wind={src,g};
+  } else if(!on && wind){
+    const t=fx.currentTime;
+    wind.g.gain.setValueAtTime(SFX.tempete,t); wind.g.gain.linearRampToValueAtTime(0,t+2); wind.src.stop(t+2); wind=null;
+  }
+}
+/** Coups de pioche (un par seconde au plus), vent de tempête et passage jour/nuit. */
 function ambientSfx(){
+  windSfx();
   const night=skyState().night;
   if(wasNight!==null && night!==wasNight) sfx(night?"crepuscule":"aube");
   wasNight=night;
@@ -2873,7 +2890,7 @@ function act(btn){
     const key=btn.dataset.b, B=BUILD[key], L=layerOf(i);
     if(canBuild(i) && !(B.seul && buildings(key).length) && (!S.g[i] || supported(i)) && buildCount(L)<plotCap(L) && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
       if(S.plans[key]) S.plans[key]--;
-      S.b[i]={t:key,l:1}; delete S.prog[i];
+      S.b[i]={t:key,l:1}; delete S.prog[i]; sfx("batiment");
       S.workers.forEach(w=>{ if(w.goal===i) w.goal=null; if(w.man===i) w.man=null; });
     }
   }
@@ -2884,7 +2901,7 @@ function act(btn){
   }
   else if(a==="flip"){ if(S.deck[i]==="s") S.flip[i]=stairLeft(i)?0:1; }
   else if(a==="job"){ const d=+btn.dataset.d; if(b && jobSlots(b) && (d<0?workersAt(b)>0:idle()>0&&workersAt(b)<jobSlots(b))) b.w=workersAt(b)+Math.sign(d); }
-  else if(a==="upgrade"){ if(b && b.l<MAX_LEVEL && pay(upCost(i))) b.l++; }
+  else if(a==="upgrade"){ if(b && b.l<MAX_LEVEL && pay(upCost(i))){ b.l++; sfx("batiment"); } }
   else if(a==="study"){
     const k=btn.dataset.r, r=rank(k)+1;
     if(b && b.t==="lab" && !S.study && !studyLock(k,b.l) && pay(studyCost(r))) S.study={k, t:600*r};
