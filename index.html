@@ -190,23 +190,21 @@ body.wide #toast{zoom:var(--ui)}
 nav button{position:relative;min-width:0;overflow:hidden}
 nav button[data-nav="ach"] em{position:absolute;top:2px;right:2px;min-width:16px;padding:0 4px;border-radius:8px;background:#ff5d73;font:bold 11px/16px sans-serif;font-style:normal}
 nav button em:empty{display:none}
-#banner{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-160%);width:min(94%,440px);min-height:92px;display:flex;align-items:center;justify-content:center;gap:10px;padding:14px 46px;text-align:center;z-index:10;pointer-events:none;visibility:hidden;transition:transform .35s,visibility .35s}
+#banner{position:fixed;left:50%;top:calc(8px + env(safe-area-inset-top));transform:translate(-50%,-160%);box-sizing:border-box;width:138px;height:104px;border-style:solid;border-width:0 66px 0 72px;border-image:url(assets/ui_succes_parchemin.webp) 0 195 0 215 fill stretch;filter:drop-shadow(0 4px 8px #0009);z-index:10;pointer-events:none;visibility:hidden;transition:transform .3s,width .55s cubic-bezier(.3,1.2,.5,1),visibility .55s}
 #banner.show{transform:translate(-50%,0);visibility:visible}
-#banner i{font-style:normal;font-size:32px}
-#banner b{display:block;font-size:15px}
-#banner small{display:block;font-size:12px}
-.ribbon{background:linear-gradient(#ffd66b,#e0902a);border:3px solid #7a4a12;border-radius:14px;color:#2b1700;box-shadow:0 4px 14px #0008}
-body.hasribbon .ribbon{background:url(assets/ui_bandeau_succes.png) center/100% 100% no-repeat;border-color:transparent;box-shadow:none}
+#banner.open{width:min(96%,430px)}
+#banner div{position:absolute;top:14px;bottom:13px;left:-20px;right:-18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;color:#4a2b0c;line-height:1.2;opacity:0;transition:opacity .15s}
+#banner.open div{opacity:1;transition:opacity .3s .35s}
+#banner b{font-size:14px}
+#banner small{font-size:11px;margin-top:2px}
 body.wide #banner{zoom:var(--ui)}
-.ach{display:flex;gap:10px;align-items:center;margin-top:6px;padding:8px 10px;border-radius:10px;background:#23213f}
-.ach i{font-style:normal;font-size:24px;width:30px;text-align:center;flex:none}
-.ach div{flex:1;min-width:0}
-.ach b{display:block;font-size:13px}
-.ach small{display:block;font-size:12px;opacity:.75}
-.ach.got{background:#3a2f5c;box-shadow:inset 0 0 0 1px #ffd66b}
-.ach:not(.got) i{filter:grayscale(1);opacity:.45}
-.ach .bar{height:5px;margin-top:4px;border-radius:3px;background:#0b0a1a;overflow:hidden}
-.ach .bar u{display:block;height:100%;background:#a66bff}
+.ach{position:relative;max-width:400px;margin:8px auto 0;aspect-ratio:932/365;background:url(assets/ui_succes_lock.webp) center/100% 100% no-repeat;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.ach.got{background-image:url(assets/ui_succes_ok.webp)}
+.ach>div{position:absolute;left:32%;right:7%;top:13%;bottom:15%;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.2}
+.ach b{font-size:13px}
+.ach small{font-size:11.5px;margin-top:2px}
+.ach .bar{height:5px;margin-top:4px;flex:none;border-radius:3px;background:#0b0a1acc;overflow:hidden}
+.ach .bar u{display:block;height:100%;background:#c79bff}
 </style>
 </head>
 <body>
@@ -230,7 +228,7 @@ body.wide #banner{zoom:var(--ui)}
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
-<div id="banner" class="ribbon"></div>
+<div id="banner"></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
 <div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><button>Continuer</button></div>
 
@@ -851,12 +849,17 @@ function nextBanner(){
   const el=$("#banner"), b=banners.shift();
   bannerOn=!!b;
   if(!b) return;
-  el.innerHTML=`<i>${b[0]}</i><span><b>${b[1]}</b><small>${b[2]}</small></span>`;
+  el.innerHTML=`<div><b>${b[0]} ${b[1]}</b><small>${b[2]}</small></div>`;
+  // le parchemin tombe roulé, se déroule, reste lisible, puis se referme
+  const later=(ms,f)=>setTimeout(f,ms);
   el.classList.add("show"); sfx("coffre",.3);
-  setTimeout(()=>{ el.classList.remove("show"); setTimeout(nextBanner,400); },3200);
+  later(350,()=>el.classList.add("open"));
+  later(3900,()=>el.classList.remove("open"));
+  later(4500,()=>el.classList.remove("show"));
+  later(4900,nextBanner);
 }
-// image du bandeau, si elle existe ; sinon le bandeau dessiné en CSS reste
-{ const img=new Image(); img.onload=()=>document.body.classList.add("hasribbon"); img.src="assets/ui_bandeau_succes.png"; }
+// images du bandeau chargées d'avance, pour qu'il ne s'affiche pas vide
+["parchemin","ok","lock"].forEach(n=>{ new Image().src=`assets/ui_succes_${n}.webp`; });
 
 function achHTML(){
   const cats=[...new Set(ACHIEVEMENTS.map(a=>a.cat))];
@@ -864,7 +867,7 @@ function achHTML(){
     cats.map(c=>`<h3>${c.toUpperCase()}</h3>`+ACHIEVEMENTS.filter(a=>a.cat===c).map(a=>{
       const got=!!S.ach[a.id], v=got?a.goal:Math.min(a.goal,Math.floor(a.value()));
       const secret=!got && c==="Rigolos";
-      return `<div class="ach${got?" got":""}"><i>${a.icon}</i><div><b>${a.name}</b>`+
+      return `<div class="ach${got?" got":""}"><div><b>${a.icon} ${a.name}</b>`+
         `<small>${secret?"❓ À toi de trouver comment":a.how}</small><small>${got?"✅ ":""}${giftTxt(a.gift)}${!got&&!secret&&a.goal>1?` · ${v}/${a.goal}`:""}</small>`+
         (!got&&!secret&&a.goal>1?`<div class="bar"><u style="width:${100*v/a.goal}%"></u></div>`:"")+`</div></div>`;
     }).join("")).join("");
