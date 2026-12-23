@@ -217,6 +217,8 @@ body.wide #banner{zoom:var(--ui)}
 body.img-plat .cell.deck::before{background-image:url(assets/decor_plat.png)}
 /* l'escalier part du sol de sa case et monte jusqu'au plancher de la rangée du dessus, pour se raccorder en haut et en bas */
 body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier.png);top:-29%;bottom:auto;height:129%}
+/* posé au bout d'un autre escalier ou d'une plateforme : segment qui monte d'une case exactement, pour se raccorder en diagonale */
+body.img-escalier .cell.stair.suite::before{background-image:url(assets/decor_escalier_suite.png);top:-100%;height:200%}
 .cell.build.deep{background:#140d06;box-shadow:inset 0 0 0 99px #000a}
 .cell.build.deep .deco.art{inset:-40% -18% 10%}
 .cell.build.deep:not(.deck) .deco.art{inset:-40% -18% 2%}
@@ -2091,10 +2093,17 @@ function stairLeft(i){
   };
   return links(-1)>links(1);
 }
+/** "suite" : l'escalier part d'un autre escalier (en diagonale dessous) ou d'une plateforme à côté, et non du sol. */
+function stairClass(i){
+  const left=stairLeft(i), d=left?1:-1, near=j=>Math.abs(j%COLS-i%COLS)===1;
+  const under=i+COLS+d, side=i+d;
+  const suite=(near(under)&&S.deck[under]==="s"&&stairLeft(under)===left)||(near(side)&&S.deck[side]==="p");
+  return "stair"+(left?" flip":"")+(suite?" suite":"");
+}
 function cellClass(i){
   const B=S.b[i], k=kindOf(i);
   if(B) return "cell build"+(layerOf(i)?" deep"+(S.deck[i]||S.g[i+COLS]?" deck":""):"");
-  if(S.deck[i]) return "cell dug "+(S.deck[i]==="p"?"deck":S.deck[i]==="b"?"blk":"stair"+(stairLeft(i)?" flip":""));
+  if(S.deck[i]) return "cell dug "+(S.deck[i]==="p"?"deck":S.deck[i]==="b"?"blk":stairClass(i));
   if(!layerOf(i)) return "cell "+(rowOf(i)?"ground":"sky")+(k==="tree"?" tree":"");
   if(S.g[i]) return "cell dug"+(k==="gem" && isVein(i)?" gem vein u"+(S.uses[i]||0):"");
   return "cell dirt"+(k==="dirt"?"":" "+k)+(S.fall[i]!==undefined?" wobble":"");
@@ -2652,6 +2661,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.18","23/12/2026",["Les escaliers en diagonale se raccordent entre eux"]],
  ["4.17","23/12/2026",["Habitants : construisez des Maisons, nourrissez et chauffez vos colons, affectez-les aux bâtiments","Chaînes de production : Fonderie, Atelier d'usinage et Assembleuse (minerai → lingot → rouage → machine)","Plus de niveau maximum, bonus de voisinage (+25 %) et parcelles de surface à débloquer","Convois à livrer, tempêtes à préparer, et une mine suivante après le Cœur"]],
  ["4.16","23/12/2026",["Le marchand marche vraiment quand il arrive et repart"]],
  ["4.15","23/12/2026",["Le jeu est plus dur : les Serres produisent deux fois moins","Sans nourriture ou sans oxygène pendant 1 minute, un mineur s'évanouit et passe plusieurs minutes à l'infirmerie","Un accident coûte des Alliages","Les tenues demandent plus de roches, et les améliorations emploient celles qui s'entassent"]],
