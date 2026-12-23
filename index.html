@@ -321,7 +321,8 @@ LAYERS.forEach((l,L)=>l.res.forEach(r=>{
 }));
 const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie" };
 
-const FOOD_RATE=.3; // nourriture par seconde et par niveau de Serre
+const FOOD_RATE=.25; // nourriture par seconde et par niveau de Serre
+const REF_EVERY=15; // secondes entre deux fournées de la Raffinerie
 const POWER_EVERY=80; // secondes entre deux ressources brûlées par niveau de Centrale (10 énergie chacune)
 const BUILD = {
   o2:   { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", min:1, unlock:1,
@@ -329,10 +330,10 @@ const BUILD = {
           desc:l=>`Couvre ${l} couche(s) à partir d'ici · 4 unités d'O2` },
   food: { name:"Serre / Cantine", icon:"FOOD", color:"#6dff8a", min:0, unlock:0,
           cost:[{bois:20},{bois:30,roche:20},{roche:60,alliage:8}],
-          desc:l=>`+${(FOOD_RATE*l).toFixed(1)} nourriture/s · stock +${50*l}` },
+          desc:l=>`+${(FOOD_RATE*l).toFixed(2)} nourriture/s · stock +${50*l}` },
   ref:  { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", min:0, unlock:2,
           cost:[{roche:40},{roche:60,alliage:10},{roche:120,alliage:30}],
-          desc:l=>`${l} alliage(s) toutes les 5 s (minerais bruts)` },
+          desc:l=>`${l} alliage(s) toutes les ${REF_EVERY} s (minerais bruts)` },
   power:{ name:"Centrale Énergétique", icon:"NRJ", color:"#33f0ff", min:0, unlock:5,
           cost:[{roche:40,alliage:15},{roche:80,alliage:35},{roche:150,alliage:70}],
           desc:l=>`+${(10*l/POWER_EVERY).toFixed(2)} énergie/s · brûle ${l} charbon, cristal ou minerai toutes les ${POWER_EVERY} s` }
@@ -460,14 +461,14 @@ const maxOpen = ()=>openCache;
 const buildings = type=>Object.entries(S.b).filter(([,b])=>b.t===type).map(([i,b])=>({i:+i,L:layerOf(+i),l:b.l}));
 const buildCount = L=>Object.keys(S.b).filter(i=>layerOf(+i)===L).length;
 const sumLevels = type=>buildings(type).reduce((a,b)=>a+b.l,0);
-const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.15*S.logi))+(hasBonus(3)?50:0);
-const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.15*S.logi));
+const foodCap  = ()=>Math.round((100+50*sumLevels("food"))*(1+.1*S.logi))+(hasBonus(3)?50:0);
+const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.1*S.logi));
 const covered  = L=>L===0 || buildings("o2").some(g=>L>=g.L && L<g.L+g.l);
-const o2Mult   = L=>(L===9?2:L===13?1.5:L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
-const foodMult = L=>(L===8||L===17?1.5:1)*Math.max(.4,1-.06*S.logi);
+const o2Mult   = L=>(L===9?2:L===13?1.5:L===17?1.5:1)*(1-.03*S.logi);
+const foodMult = L=>(L===8||L===17?1.5:1)*(1-.03*S.logi);
 const tired    = L=>L===12?.5:L===17?1.5:1;
 const wear     = L=>L===6?1.1:L===15?1.35:1;
-const pickSpeed= ()=>(1+.35*(S.pick-1))*(hasBonus(6)?1.05:1);
+const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1);
 const BASE_TIME=20; // secondes par case de terre au niveau 1
 /** Temps d'une case pour UN mineur, en secondes. Les couches profondes pèsent jusqu'à 2 fois plus, pour rester dures à 5 mineurs. */
 const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)/pickSpeed(); };
@@ -621,6 +622,8 @@ function complete(i,w){
   const name=resOf(i), base=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
   const qty=k==="gem" ? Math.ceil(base*(w && tradeOf(w)===0?1.5:1)*(hasBonus(12)?1.25:1)) : k==="tree" && w && tradeOf(w)===3 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
+  // les filons laissent aussi des gravats : la roche ne manque jamais, même une fois tout creusé
+  if(k==="gem"){ const rubble=2+Math.ceil(L/2); addRes("Cailloux",rubble); S.log.loot.Cailloux=(S.log.loot.Cailloux||0)+rubble; }
   delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
   if(k==="tree") count("tree"); else if(k==="boulder") count("boulder"); else if(k==="gem") count("vein");
   if(k==="gem"){
@@ -725,8 +728,8 @@ const oresOf = L=>{ for(;L>1;L--){ const o=LAYERS[L].res.filter(r=>r!=="Bois" &&
 /** Minerai demandé pour passer la pioche au niveau n : de plus en plus profond. */
 const pickOre = n=>{ const o=oresOf(clamp(Math.ceil(n*.65),2,19)); return o[n%o.length]; };
 const pickCost = ()=>{
-  const a=Math.round(5*Math.pow(S.pick,1.5)), n=S.pick+1;
-  return scale({alliage:a, roche:Math.round(a*.6), [pickOre(n)]:8+3*n});
+  const a=Math.round(7*Math.pow(S.pick,1.6)), n=S.pick+1;
+  return scale({alliage:a, roche:a, [pickOre(n)]:15+5*n});
 };
 /** Améliorer un bâtiment demande aussi le minerai de la couche où il est posé. */
 function upCost(i){
@@ -736,7 +739,7 @@ function upCost(i){
 const RESERVE=30;
 /** Quantité d'un minerai que la Raffinerie et la Centrale laissent de côté. */
 const reserveOf = (r,pc)=>Math.max(RESERVE, S.pick<30 ? pc[r]||0 : 0);
-const logiCost = ()=>scale({alliage:8*(S.logi+1), energie:8*(S.logi+1)});
+const logiCost = ()=>scale({alliage:Math.round(30*Math.pow(S.logi+1,1.5)), energie:10*(S.logi+1)});
 
 /* ============ COMMANDES DU JOUR ============ */
 const today = ()=>{ const d=new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`; };
@@ -1002,8 +1005,8 @@ function tick(dt){
   S.food = clamp(S.food + FOOD_RATE*farms*dt, 0, foodCap());
 
   timers.ref += dt;
-  if(timers.ref>=5){
-    timers.ref -= 5;
+  if(timers.ref>=REF_EVERY){
+    timers.ref -= REF_EVERY;
     for(let n=sumLevels("ref"); n>0; n--){
       // 2 points de valeur = 1 alliage ; le charbon reste à la Centrale, et une réserve reste en stock
       let need = 2;
@@ -1056,7 +1059,7 @@ function tick(dt){
     if(w.hurt>0){ recover(w,dt); return; }
     if(w.trapped>0){ w.trapped-=dt; w.state="idle"; return; }
     if(w.state==="sleep"){
-      w.e = clamp(w.e + 4*(1+.1*S.logi)*(starving?.5:1)*dt);
+      w.e = clamp(w.e + 4*(1+.05*S.logi)*(starving?.5:1)*dt);
       if(w.e<90) return;
       w.state="idle";
     }
@@ -1608,7 +1611,7 @@ function upHTML(){
   const pc=pickCost(), lc=logiCost();
   return head(ui("atelier")+"Atelier")+hireHTML()+
     opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(BASE_TIME/pickSpeed())} → ${fmt(BASE_TIME/(pickSpeed()+.35))}`,S.pick>=30||!affordable(pc))+
-    opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — stocks +15 %, repos +10 %, conso nourriture/O2 −6 %`,S.logi>=10||!affordable(lc))+
+    opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — stocks +10 %, repos +5 %, conso nourriture/O2 −3 %`,S.logi>=10||!affordable(lc))+
     (S.pick<23?`<p>Pioche Niv.${pickNeeded(Math.max(11,Math.floor((S.pick-5)/2)+12))} requise pour la couche ${Math.max(11,Math.floor((S.pick-5)/2)+12)}.</p>`:"")+
     `<p>Réservoir / Portée O2 : touchez un Générateur d'O2 pour l'améliorer (3 couches max par module).</p>`+
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
@@ -1788,6 +1791,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["3.4","23/12/2026",["Équilibrage : la partie dure bien plus longtemps","Les filons donnent aussi des cailloux : la roche ne manque plus","Pioche plus chère et moins rapide","Raffinerie, Serre et Logistique ralenties"]],
  ["3.3","23/12/2026",["Le pied des escaliers touche le sol"]],
  ["3.2","23/12/2026",["Un bandeau prévient quand une mise à jour est disponible et recharge le jeu"]],
  ["3.1","23/12/2026",["Les escaliers rejoignent les plateformes"]],
@@ -1904,7 +1908,7 @@ function renderMiner(k){
     const t=remaining(w.goal);
     time = w.state==="walk" ? `En route. Creusage de la case : ${fmt((1-(S.prog[w.goal]||0))*digTime(w.goal)/digBoost(w,w.goal))} à un seul.`
                             : `⏱ Temps restant sur la case : ${fmt(t)} (${Math.round((S.prog[w.goal]||0)*100)} %)`;
-  } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(4*(1+.1*S.logi)*(S.food<=0?.5:1)))}`;
+  } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(4*(1+.05*S.logi)*(S.food<=0?.5:1)))}`;
   set("mtime",time);
   set("mft", w.h<=0?"affamé !":w.h<=HUNGRY?(S.food<10?"faim, mais la réserve est vide":"faim"):`rassasié à ${Math.round(w.h)} %`); set("met",Math.round(w.e)+" %"); set("mot",Math.round(w.o)+" %");
   $("#mfb").style.width=w.h+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
