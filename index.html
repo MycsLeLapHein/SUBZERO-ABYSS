@@ -862,7 +862,7 @@ const oresOf = L=>{ for(;L>1;L--){ const o=LAYERS[L].res.filter(r=>r!=="Bois" &&
 /** Minerai demandé pour passer la pioche au niveau n : de plus en plus profond. */
 const pickOre = n=>{ const o=oresOf(clamp(Math.ceil(n*.65),2,19)); return o[n%o.length]; };
 const pickCost = ()=>{
-  const a=Math.round(7*Math.pow(S.pick,1.6)), n=S.pick+1;
+  const a=Math.round(7*Math.pow(S.pick,1.55)), n=S.pick+1;
   return scale({alliage:a, roche:a, [pickOre(n)]:15+5*n});
 };
 /** Améliorer un bâtiment demande le minerai propre à son niveau (en premier, pour être payé d'abord). */
@@ -2074,6 +2074,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.3","23/12/2026",["Équilibrage : la pioche coûte un peu moins cher, pour des attentes moins longues"]],
  ["4.2","23/12/2026",["Dangers : sources d'eau (Pompe à eau), poches de gaz (Ventilateur), lave (Blocs de pierre) et Refroidisseur","La taupe : elle flaire les coffres et les fossiles tant qu'on la nourrit"]],
  ["4.1","23/12/2026",["Température par couche : trop froid on mange plus, trop chaud on fatigue plus vite","Chaudière (couche 4) et Ventilateur (couche 9) pour régler la température"]],
  ["4.0","23/12/2026",["5 nouveaux bâtiments : Forge, Infirmerie, Dortoir, Monte-charge et Laboratoire","Un niveau 4 pour les bâtiments, et un minerai précis à aller chercher à chaque niveau","Le Laboratoire lance des recherches qui donnent des bonus définitifs","La pioche au-delà du niveau 10 demande une Forge"]],
