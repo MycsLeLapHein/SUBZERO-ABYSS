@@ -232,6 +232,11 @@ body.img-escalier .cell.stair::before{background-image:url(assets/decor_escalier
 .cell.moving{outline:3px solid #fff;outline-offset:-3px;z-index:3}
 button.ach{display:block;width:100%;padding:0;border:0;border-radius:0;text-align:left}
 .ach.fresh::after{content:"NOUVEAU";position:absolute;right:4%;top:2%;padding:1px 7px;border-radius:9px;background:#ff5d73;font:bold 10px/15px sans-serif;text-shadow:none}
+#updbar{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(94%,440px);display:flex;align-items:center;gap:8px;padding:8px 10px;background:#2a2358;border:2px solid #6dff8a;border-radius:12px;box-shadow:0 4px 14px #000a;z-index:8;font-size:13px}
+#updbar[hidden]{display:none}
+#updbar span{flex:1;min-width:0}
+#updbar button{flex:none;padding:7px 9px}
+body.wide #updbar{zoom:var(--ui);bottom:12px}
 </style>
 </head>
 <body>
@@ -257,6 +262,7 @@ button.ach{display:block;width:100%;padding:0;border:0;border-radius:0;text-alig
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
+<div id="updbar" hidden><span></span><button data-act="reload" class="on">🔄 Mettre à jour</button><button data-act="later" aria-label="Plus tard">✕</button></div>
 <div id="banner"></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
 <div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><button>Continuer</button></div>
@@ -1782,6 +1788,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["3.2","23/12/2026",["Un bandeau prévient quand une mise à jour est disponible et recharge le jeu"]],
  ["3.1","23/12/2026",["Les escaliers rejoignent les plateformes"]],
  ["3.0","23/12/2026",["Les escaliers peuvent pivoter à gauche ou à droite"]],
  ["2.9","23/12/2026",["Déplacer les bâtiments déjà construits","Succès : les nouveaux sont repérés, et la liste se trie (débloqués, verrouillés)"]],
@@ -1803,17 +1810,40 @@ const VERSIONS=[
 ];
 const VERSION=VERSIONS[0][0];
 let update=""; // "", "…", "ok", "off" ou le numéro de la version disponible
-async function checkUpdate(){
-  update="…"; render();
+/** Numéro de la version en ligne ; "off" si on ne peut pas le lire. */
+async function onlineVersion(){
   try{
     if(navigator.onLine===false) throw new Error("hors-ligne");
     const r=await fetch(location.pathname,{cache:"no-store"});
     const v=r.ok && (await r.text()).match(/const VERSIONS=\[\s*\["([\d.]+)"/);
     if(!v) throw new Error("illisible");
-    update=v[1]===VERSION?"ok":v[1];
-  }catch(e){ update="off"; }
+    return v[1];
+  }catch(e){ return "off"; }
+}
+const newer=(a,b)=>a.localeCompare(b,undefined,{numeric:true})>0;
+let dismissed=""; // version dont le bandeau a été fermé
+function updateBar(v){
+  const bar=$("#updbar"), show=/^\d/.test(v) && newer(v,VERSION) && v!==dismissed;
+  bar.hidden=!show;
+  if(show){ bar.dataset.v=v; bar.firstElementChild.innerHTML=`<b>Nouvelle version ${v}</b><br>Rechargez pour en profiter.`; }
+}
+async function checkUpdate(){
+  update="…"; render();
+  const v=await onlineVersion();
+  update=v==="off"?"off":newer(v,VERSION)?v:"ok";
+  dismissed=""; updateBar(v);
   render();
 }
+/* vérification discrète : au démarrage, au retour dans le jeu, puis toutes les 5 minutes */
+let lastCheck=0;
+async function watchUpdate(){
+  if(document.hidden || !location.protocol.startsWith("http") || Date.now()-lastCheck<60000) return;
+  lastCheck=Date.now();
+  updateBar(await onlineVersion());
+}
+setTimeout(watchUpdate,4000);
+setInterval(watchUpdate,300000);
+document.addEventListener("visibilitychange",watchUpdate);
 function versionHTML(){
   const entry=([v,d,l])=>`<p><b>Version ${v}</b> · ${d}</p><ul>${l.map(t=>`<li>${t}</li>`).join("")}</ul>`;
   const fresh=/^\d/.test(update);
@@ -1905,6 +1935,7 @@ function act(btn){
   if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="deliver"){ deliver(+btn.dataset.k); save(); return render(); }
   if(a==="check") return checkUpdate();
+  if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
   if(a==="stopmove"){ moving=null; return render(); }
   if(a==="achfilter"){ panel.filter=btn.dataset.f; $("#sheet").scrollTop=0; return renderSheet(); }
