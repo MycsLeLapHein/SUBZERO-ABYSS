@@ -2330,14 +2330,22 @@ function renderNPCs(){
 let moving=null; // case du bâtiment qu'on déplace
 /** Le bâtiment de la case `from` peut-il aller en `to` ? Mêmes règles que pour construire, sans rien payer. */
 function canMove(from,to){
-  const b=S.b[from];
-  if(!b || from===to || !canBuild(to)) return false;
+  const b=S.b[from], d=S.deck[from];
+  if(from===to) return false;
+  if(!b) return !!d && canDeck(to) && (d==="b" || !S.haz[to]);
+  if(!canBuild(to)) return false;
   const L=layerOf(to), B=BUILD[b.t];
-  return L>=B.min && maxOpen()>=B.unlock && (!S.g[to] || supported(to)) && buildCount(L)-(layerOf(from)===L?1:0)<plotCap(L);
+  return L>=B.min && maxOpen()>=B.unlock && (!S.g[to] || supported(to)) && (layerOf(from)===L || buildCount(L)<plotCap(L)); // dans la même couche, le compte ne change pas
 }
 function moveBuilding(to){
   const from=moving;
   if(!canMove(from,to)) return toast("Impossible ici : choisissez une case entourée de vert.",2500);
+  if(!S.b[from]){ // plateforme, escalier ou bloc de pierre
+    const d=S.deck[from]; S.deck[to]=d; delete S.deck[from]; delete S.fall[to-COLS];
+    if(from in S.flip){ S.flip[to]=S.flip[from]; delete S.flip[from]; }
+    if(d==="b") delete S.haz[to];
+    moving=null; sfx("bloc_casse"); toast(`🚚 ${DECK[d].name} : c'est déplacé.`,2500); save(); return render();
+  }
   S.b[to]=S.b[from]; delete S.b[from]; delete S.prog[to];
   S.workers.forEach(w=>{ if(w.goal===to) w.goal=null; if(w.man===to) w.man=null; });
   moving=null; sfx("bloc_casse"); toast(`🚚 ${BUILD[S.b[to].t].name} déplacé.`,2500); save(); render();
@@ -2346,7 +2354,7 @@ function renderMover(){
   const bar=$("#mover"); bar.hidden=moving===null;
   if(moving===null) return;
   $("nav").hidden=true;
-  setHTML(bar.firstElementChild,`<b>Déplacer : ${BUILD[S.b[moving].t].name}</b><br>Touchez une case entourée de vert. C'est gratuit et le niveau est gardé.`);
+  setHTML(bar.firstElementChild,`<b>Déplacer : ${S.b[moving]?BUILD[S.b[moving].t].name:DECK[S.deck[moving]].name}</b><br>Touchez une case entourée de vert. C'est gratuit${S.b[moving]?" et le niveau est gardé":""}.`);
 }
 
 /* ---------- choix d'une zone de minage ---------- */
@@ -2446,7 +2454,7 @@ function cellHTML(i){
       S.workers.map((w,k)=>`<button data-act="assign" data-k="${k}" class="${w.man===i?"on":""}" ${why?"disabled":""}>${esc(w.name)}</button>`).join("")+`</div>`+
       opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur la même case = plus rapide",!!why);
   }
-  if(S.deck[i]) h+=`<p>${DECK[S.deck[i]].desc}.</p>`+(S.deck[i]==="s"?opt("flip",`⇄ Pivoter : monte vers la ${stairLeft(i)?"droite":"gauche"}`,"Gratuit"):"")+opt("undeck",armed==="undeck"?"Confirmer le démontage":"Démonter","Sans remboursement");
+  if(S.deck[i]) h+=`<p>${DECK[S.deck[i]].desc}.</p>`+(S.deck[i]==="s"?opt("flip",`⇄ Pivoter : monte vers la ${stairLeft(i)?"droite":"gauche"}`,"Gratuit"):"")+opt("move","🚚 Déplacer","Gratuit : touchez ensuite la nouvelle case")+opt("undeck",armed==="undeck"?"Confirmer le démontage":"Démonter","Sans remboursement");
   if(!L) h+=plotHTML(i);
   if(canDeck(i)) h+=Object.entries(DECK).filter(([k])=>k==="b"||!S.haz[i]).map(([k,D])=>opt("deck",`${D.icon} ${D.name}`,`${costTxt(D.cost)} — ${D.desc}`,!affordable(D.cost),`data-d="${k}"`)).join("");
   if(canBuild(i)){
@@ -2722,6 +2730,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.31","24/12/2026",["Les plateformes, escaliers et blocs de pierre se déplacent aussi, gratuitement"]],
  ["4.30","24/12/2026",["La taupe a retrouvé une taille de taupe"]],
  ["4.29","24/12/2026",["Les terrains à vendre ont leur barrière enneigée et leur panneau dessinés"]],
  ["4.28","24/12/2026",["La nourriture ne tombe plus à zéro pour rien : les Serres produisent deux fois plus (un niveau nourrit environ un mineur)","La fiche d'une Serre indique ce qu'elle donne et ce que le camp mange"]],
