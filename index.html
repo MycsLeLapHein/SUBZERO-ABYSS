@@ -411,7 +411,7 @@ const BUILD = {
           desc:l=>`Refroidit de ${8+4*l} °C et chasse le gaz sur ${l} couche(s) à partir d'ici` },
   pump: { name:"Pompe à eau", icon:"🚰", color:"#4db8ff", min:1, unlock:3,
           cost:[{bois:30,roche:30},{roche:60,alliage:20},{roche:100,alliage:60},{roche:180,alliage:140}],
-          desc:l=>`Assèche les inondations de sa couche · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
+          desc:l=>`Juste au-dessus d'une fuite : la bouche et assèche sa couche et celles du dessous · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
   cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:13,
           cost:[{roche:200,alliage:100},{roche:260,alliage:180},{roche:340,alliage:280},{roche:420,alliage:400}],
           desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
@@ -709,6 +709,10 @@ function blocked(L){
 /** Une case est travaillable : à creuser, ou filon à exploiter. */
 const workable = i=>!S.b[i] && (!S.g[i] || isVein(i)) && !blocked(layerOf(i));
 /** Un bâtiment se pose sur une galerie, un filon ou un bloc qui touche un tunnel. Le bloc n'est alors plus minable. */
+const overLeak = i=>i+COLS<N && S.src[i+COLS]==="w" && !!S.g[i+COLS];
+/** La Pompe se pose juste au-dessus d'une fuite (elle y tient sans plateforme) ; les autres bâtiments ont besoin d'un sol. */
+const stands = (key,i)=>key==="pump" ? overLeak(i) : !S.g[i] || supported(i);
+const leakPumps = ()=>buildings("pump").filter(x=>overLeak(x.i));
 const canBuild = i=>!S.b[i] && !plotLocked(i) && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
 
 /* ---------- plateformes et escaliers, dans les galeries des couches ---------- */
@@ -731,6 +735,7 @@ const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i)
 const artOf = (t,l)=>{ for(;l>0;l--){ const a=ASSETS.building[t]?.[l-1]; if(a) return a; } return null; };
 
 /* Plus courts chemins depuis un mineur : 1 par case creusée, 12 par case à creuser. */
+const wet=i=>S.haz[i]==="w"||S.haz[i]==="l";
 function paths(from){
   const dist=new Array(N).fill(Infinity), prev=new Array(N).fill(-1), buckets=[[from]];
   const open=[]; for(let L=0;L<=20;L++) open[L]=!blocked(L);
@@ -738,9 +743,10 @@ function paths(from){
   for(let d=0; d<buckets.length; d++) for(const i of buckets[d]||[]){
     if(dist[i]!==d) continue;
     for(const j of NB[i]){
+      if(wet(j) && !wet(i)) continue; // l'eau et la lave barrent le passage : on peut seulement en sortir
       const free=S.g[j]||S.b[j];
       if(!free && !open[layerOf(j)]) continue;
-      const nd=d+(free?1:12)+(S.haz[j]==="l"?150:0);
+      const nd=d+(free?1:12);
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; (buckets[nd]||(buckets[nd]=[])).push(j); }
     }
   }
@@ -1587,7 +1593,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
-    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>🌟 <b>Mine suivante</b> : après le Cœur, l'Atelier propose de repartir avec un bonus définitif.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
@@ -1632,14 +1638,31 @@ function hazards(dt){
     const count=Object.fromEntries(Object.entries(byL).map(([l,c])=>[l,c.length]));
     for(const [key,cells] of Object.entries(byL)){
       const L=+key;
-      // la Pompe assèche l'eau ; le Ventilateur et le Refroidisseur chassent le gaz
-      const power=t==="w" ? buildings("pump").filter(x=>x.L===L).reduce((a,x)=>a+x.l,0)
-        : t==="g" ? buildings("fan").concat(buildings("cooler")).filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
+      // le Ventilateur et le Refroidisseur chassent le gaz
+      const power=t==="g" ? buildings("fan").concat(buildings("cooler")).filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
       if(power) cells.filter(i=>!S.src[i]).sort((a,b)=>b-a).slice(0,power).forEach(i=>delete S.haz[i]);
-      else spread(t,cells,L,count);
+      else if(!(t==="w" && drained(L))) spread(t,cells,L,count);
     }
-    // une source d'eau ou de lave recoule toujours, sauf l'eau sous la pompe
-    for(const [i,v] of Object.entries(S.src)) if(v===t && t!=="g" && S.g[i] && !S.b[i]) S.haz[i]=t;
+    if(t==="w") drain();
+    // une source d'eau ou de lave recoule toujours, sauf l'eau sous une pompe
+    for(const [i,v] of Object.entries(S.src)) if(v===t && t!=="g" && S.g[i] && !S.b[i]){
+      if(t==="w" && capped(+i)) delete S.haz[i]; else S.haz[i]=t;
+    }
+  }
+}
+const capped = src=>{ const b=S.b[src-COLS]; return !!b && b.t==="pump"; };
+/** Couches qu'une pompe vide : de sa fuite jusqu'à la prochaine fuite d'eau encore ouverte, plus bas. */
+function pumpSpan(pump){
+  const top=layerOf(pump.i+COLS);
+  const open=Object.entries(S.src).filter(([i,v])=>v==="w" && S.g[i] && !capped(+i) && layerOf(+i)>top).map(([i])=>layerOf(+i));
+  return [top, Math.min(21,...open)];
+}
+const drained = L=>leakPumps().some(p=>{ const [a,b]=pumpSpan(p); return L>=a && L<b; });
+function drain(){
+  for(const p of leakPumps()){
+    const [a,b]=pumpSpan(p);
+    Object.keys(S.haz).map(Number).filter(i=>S.haz[i]==="w" && !S.src[i] && layerOf(i)>=a && layerOf(i)<b)
+      .sort((x,y)=>y-x).slice(0,p.l).forEach(i=>delete S.haz[i]);
   }
 }
 /** Ouvre la source cachée dans la case creusée. */
@@ -1648,14 +1671,14 @@ function wake(i){
   if(!t) return "";
   S.haz[i]=t; sfx("rocher_tremble");
   if(t==="g"){ delete S.src[i]; return "☁️ Poche de gaz ! <small>Un Ventilateur dans cette couche la chasse.</small>"; }
-  return t==="w" ? "💧 Vous avez percé une source ! <small>Elle coule sans fin : posez une Pompe à eau dans cette couche.</small>"
+  return t==="w" ? "💧 Vous avez percé une source ! <small>Elle coule sans fin : posez une Pompe à eau juste au-dessus.</small>"
     : "🌋 De la lave ! <small>Elle descend lentement : détournez-la avec des blocs de pierre.</small>";
 }
 function hazHTML(i){
   const t=S.haz[i];
   if(!t) return "";
-  return `<p class="warn">${t==="w"?"💧 Inondé : les mineurs y vont deux fois moins vite. Une Pompe à eau dans la couche l'assèche."
-    :t==="l"?"🌋 Lave : elle brûle les mineurs et chauffe tout autour. Un Bloc de pierre l'arrête."
+  return `<p class="warn">${t==="w"?"💧 Inondé : les mineurs ne passent pas. Une Pompe à eau juste au-dessus de la fuite l'assèche."
+    :t==="l"?"🌋 Lave : les mineurs ne passent pas, elle brûle et chauffe tout autour. Un Bloc de pierre l'arrête."
     :"☁️ Gaz : on y étouffe et on s'y épuise. Un Ventilateur le chasse."}${S.src[i]?" C'est la source.":""}</p>`;
 }
 
@@ -1773,7 +1796,7 @@ function tick(dt){
   stormTick(dt);
   // l'eau pompée nourrit la cantine
   if(sumLevels("food")) for(const [i,v] of Object.entries(S.src)) if(v==="w" && S.g[i]){
-    const pumps=buildings("pump").filter(x=>x.L===layerOf(+i)).reduce((a,x)=>a+x.l,0);
+    const pumps=capped(+i) ? S.b[i-COLS].l : 0;
     S.food=clamp(S.food+PUMP_FOOD*pumps*dt,0,foodCap());
   }
   if(S.food<=0) S.stats.fridge=1;
@@ -1803,7 +1826,11 @@ function tick(dt){
     // faim : remonter manger au camp, tant qu'il reste de la nourriture en réserve
     if(w.h<=HUNGRY && S.food>=10) w.eating=true;
     if(w.eating && (w.h>=100 || S.food<=0)) w.eating=false;
-    if(w.eating){ eat(w,dt); return; }
+    // l'eau ou la lave barre la route du camp : il reste au travail de son côté jusqu'à ce qu'on rouvre le passage
+    const cut=w.eating && paths(w.pos).dist[START-1+S.workers.indexOf(w)]===Infinity;
+    if(cut && !w.cut) toast(`🚧 ${esc(w.name)} est coupé du camp par l'eau ou la lave !<br><small>Pompe au-dessus de la fuite, bloc de pierre ou autre tunnel.</small>`,5000);
+    w.cut=cut;
+    if(w.eating && !cut){ eat(w,dt); return; }
     const path=retarget(w);
     if(!path){ w.state="idle"; w.e=clamp(w.e+dt); return; }
 
@@ -1837,6 +1864,10 @@ function goUp(w,dt,weak){
   const spot=START-1+S.workers.indexOf(w);
   if(layerOf(w.pos)===0){ w.pos=spot; w.step=0; return true; }
   const {prev}=paths(w.pos), path=route(prev,spot);
+  if(path[0]!==w.pos){ // coupé du camp : un blessé est porté par les copains, les autres attendent
+    if(w.hurt>0){ w.pos=spot; w.step=0; return true; }
+    return false;
+  }
   const b=path.findIndex(i=>!S.g[i] && !S.b[i]);
   if(b===1){ w.state="dig"; w.goal=path[1]; dig(w,path[1],dt*(weak?.25:1)); return false; }
   w.state=w.hurt>0?"hurt":"walk"; w.step+=dt*walkSpeed()*(weak?.35:1);
@@ -2339,7 +2370,7 @@ function canMove(from,to){
   if(!b) return !!d && canDeck(to) && (d==="b" || !S.haz[to]);
   if(!canBuild(to)) return false;
   const L=layerOf(to), B=BUILD[b.t];
-  return L>=B.min && maxOpen()>=B.unlock && (!S.g[to] || supported(to)) && (layerOf(from)===L || buildCount(L)<plotCap(L)); // dans la même couche, le compte ne change pas
+  return L>=B.min && maxOpen()>=B.unlock && stands(b.t,to) && (layerOf(from)===L || buildCount(L)<plotCap(L)); // dans la même couche, le compte ne change pas
 }
 function moveBuilding(to){
   const from=moving;
@@ -2428,7 +2459,7 @@ function cellHTML(i){
   if(i===moleCell()) h+=moleHTML();
   if(b){
     const B=BUILD[b.t];
-    h=head(`${B.name} · Niv.${b.l}`)+h+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
+    h=head(`${B.name} · Niv.${b.l}`)+h+(b.t==="pump" && !overLeak(i) ? '<p class="warn">⚠ Cette pompe n\'est pas au-dessus d\'une fuite : elle ne pompe rien. Déplacez-la juste au-dessus d\'une source d\'eau.</p>' : "")+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
     if(b.t==="food") h+=foodLine();
     h+=jobsHTML(i);
@@ -2466,7 +2497,7 @@ function cellHTML(i){
     if(work) h+=`<p class="warn">La case ne sera plus minable tant que le bâtiment est là.</p>`;
     for(const [key,B] of Object.entries(BUILD)){
       const c=buildCost(key);
-      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : B.seul && buildings(key).length ? "Déjà construit : un seul suffit" : S.g[i] && !supported(i) ? "Rien sous les pieds : posez d'abord une plateforme" : null;
+      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : B.seul && buildings(key).length ? "Déjà construit : un seul suffit" : !stands(key,i) ? (key==="pump" ? "Seulement juste au-dessus d'une fuite d'eau" : "Rien sous les pieds : posez d'abord une plateforme") : null;
       h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
@@ -2734,6 +2765,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.34","24/12/2026",["L'eau et la lave barrent le passage des mineurs","La Pompe se pose juste au-dessus d'une fuite d'eau : elle la bouche et assèche aussi les couches du dessous"]],
  ["4.33","24/12/2026",["L'eau et la lave descendent aussi dans les couches creusées en dessous"]],
  ["4.32","24/12/2026",["Le marchand est à la taille des autres personnages"]],
  ["4.31","24/12/2026",["Les plateformes, escaliers et blocs de pierre se déplacent aussi, gratuitement"]],
@@ -2959,7 +2991,7 @@ function act(btn){
   else if(a==="all"){ S.workers.forEach((_,k)=>assign(k,i)); if(S.workers.length>=3) S.stats.pile=1; }
   else if(a==="build"){
     const key=btn.dataset.b, B=BUILD[key], L=layerOf(i);
-    if(canBuild(i) && !(B.seul && buildings(key).length) && (!S.g[i] || supported(i)) && buildCount(L)<plotCap(L) && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
+    if(canBuild(i) && !(B.seul && buildings(key).length) && stands(key,i) && buildCount(L)<plotCap(L) && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
       if(S.plans[key]) S.plans[key]--;
       S.b[i]={t:key,l:1}; delete S.prog[i]; sfx("batiment");
       S.workers.forEach(w=>{ if(w.goal===i) w.goal=null; if(w.man===i) w.man=null; });
