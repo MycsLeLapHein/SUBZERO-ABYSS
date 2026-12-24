@@ -329,7 +329,7 @@ const ASSETS = {
   layer: Object.fromEntries(Array.from({length:20},(_,k)=>[k+1,`assets/layer_${String(k+1).padStart(2,"0")}.jpg`])),  // tuiles sans raccord
   building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
   npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power"),
-         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe"].map(k=>[k,pnjImg(k)])), house:pnjImg("colon") }   // personnages des bâtiments
+         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","house","smelter","cutter","assembler"].map(k=>[k,pnjImg(k)])) }   // personnages des bâtiments
 };
 
 /* ============ DONNÉES (cahier des charges) ============ */
@@ -2711,6 +2711,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.24","24/12/2026",["Chaudière et Ventilateur ont leur image de niveau 4","La gouvernante, le fondeur, l'usineur et l'ingénieure assembleuse arrivent dans leurs bâtiments"]],
  ["4.23","24/12/2026",["Chaque Serre coûte plus cher que la précédente, et les colons mangent deux fois plus","La Fonderie consomme aussi la roche en trop ; les ateliers s'arrêtent quand l'entrepôt est plein","Un convoi manqué coûte aussi des Alliages","Les tempêtes demandent plus de combustible","Les mines suivantes sont plus dures à creuser","Les soins d'accident se paient au plus une fois toutes les 10 minutes"]],
  ["4.22","23/12/2026",["La surface retrouve sa taille d'avant, est deux fois plus longue, avec 4 nouvelles parcelles à vendre"]],
  ["4.21","23/12/2026",["Les escaliers ont la même taille partout et se suivent sans décalage","Nouveau correctif des traits noirs sous terre"]],
