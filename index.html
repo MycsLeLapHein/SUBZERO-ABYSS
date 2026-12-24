@@ -270,10 +270,20 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.hz-w.src::after{background:#1f6fd0d9;box-shadow:inset 0 0 0 2px #fff9}
 .cell.hz-l.src::after{box-shadow:inset 0 0 0 2px #fff9}
 @keyframes lava{to{filter:brightness(1.3)}}
-body.img-water .cell.hz-w::after{background:url(assets/hz_water.png) center/100% 100%;border:0;opacity:.85}
-body.img-water_src .cell.hz-w.src::after{background:url(assets/hz_water_src.png) center/100% 100%;box-shadow:none;opacity:1}
-body.img-lava .cell.hz-l::after{background:url(assets/hz_lava.png) center/100% 100%;border:0}
-body.img-lava_src .cell.hz-l.src::after{background:url(assets/hz_lava_src.png) center/100% 100%;box-shadow:none}
+/* eau et lave : une seule nappe. Traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues seulement sous la source */
+body.img-water .cell.hz-w:not(.src)::after{background:url(assets/hz_water_glisse.png) var(--px) 0/200% 100%,url(assets/hz_water_fond.png) var(--px) 0/200% 100%;border:0;box-shadow:none;opacity:.9;animation:glisse 2s linear var(--d,0s) infinite}
+body.img-water .cell.hz-w:not(.src).vg::after{animation-direction:reverse}
+body.img-water .cell.hz-w:not(.src).chute::after{background:url(assets/hz_water_coule.png) 0 var(--py)/100% 200%,url(assets/hz_water_fond.png) var(--px) 0/200% 100%;animation:coule 1s linear var(--d,0s) infinite;box-shadow:inset 2px 0 #fff5,inset -2px 0 #fff5}
+body.img-water .cell.hz-w:not(.src).vague::after{background:url(assets/hz_water_vague.png) var(--px) 100%/200% 150%;animation:vague 2s linear var(--d,0s) infinite;box-shadow:none}
+body.img-lava .cell.hz-l:not(.src)::after{background:url(assets/hz_lava_glisse.png) var(--px) 0/200% 100%,url(assets/hz_lava_fond.png) var(--px) 0/200% 100%;border:0;box-shadow:none;opacity:1;animation:glisse 3s linear var(--d,0s) infinite}
+body.img-lava .cell.hz-l:not(.src).vg::after{animation-direction:reverse}
+body.img-lava .cell.hz-l:not(.src).chute::after{background:url(assets/hz_lava_coule.png) 0 var(--py)/100% 200%,url(assets/hz_lava_fond.png) var(--px) 0/200% 100%;animation:coule 2s linear var(--d,0s) infinite;box-shadow:inset 2px 0 #fff5,inset -2px 0 #fff5}
+body.img-lava .cell.hz-l:not(.src).vague::after{background:url(assets/hz_lava_vague.png) var(--px) 100%/200% 150%;animation:vague 3s linear var(--d,0s) infinite;box-shadow:none}
+@keyframes glisse{from{background-position:var(--px) 0,var(--px) 0}to{background-position:calc(var(--px) - 200%) 0,var(--px) 0}}
+@keyframes coule{from{background-position:0 calc(var(--py) + 200%),var(--px) 0}to{background-position:0 var(--py),var(--px) 0}}
+@keyframes vague{from{background-position:var(--px) 100%}to{background-position:calc(var(--px) - 200%) 100%}}
+body.img-water_src .cell.hz-w.src::after{background:url(assets/hz_water_src.png) center/100% 100%;border:0;box-shadow:none;opacity:1}
+body.img-lava_src .cell.hz-l.src::after{background:url(assets/hz_lava_src.png) center/100% 100%;border:0;box-shadow:none}
 body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain no-repeat}
 .cell.blk::before{content:"";position:absolute;inset:1px;border-radius:3px;background:linear-gradient(#b9bfcc,#6d7385);box-shadow:inset 0 0 0 2px #3b4052}
 body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
@@ -2276,6 +2286,16 @@ function stairClass(i){
   const suite=(near(under)&&S.deck[under]==="s"&&stairLeft(under)===left)||(near(side)&&S.deck[side]==="p");
   return "stair"+(left?" flip":"")+(suite?" suite":"");
 }
+/** Forme d'une case d'eau ou de lave : sous la source (vagues), chute (elle continue en dessous, ou descend d'au-dessus sans voisin), sinon nappe qui glisse en s'éloignant de la source. */
+function liquide(i){
+  const t=S.haz[i]; if(t!=="w" && t!=="l") return "";
+  const c=i%COLS, meme=j=>j>=0 && j<N && S.haz[j]===t && layerOf(j)===layerOf(i);
+  if(S.src[i-COLS]===t && meme(i-COLS)) return " vague";
+  const seul=j=>!(j%COLS>0&&meme(j-1)) && !(j%COLS<COLS-1&&meme(j+1)); // sans voisin liquide à gauche ni à droite
+  if((seul(i)&&(meme(i+COLS)||meme(i-COLS))) || (meme(i+COLS)&&seul(i+COLS))) return " chute";
+  const src=Object.keys(S.src).find(k=>S.src[k]===t && layerOf(+k)===layerOf(i));
+  return src!==undefined && c<src%COLS ? " vg" : "";
+}
 function cellClass(i){
   const B=S.b[i], k=kindOf(i);
   if(B) return "cell build"+(layerOf(i)?" deep"+(S.deck[i]||S.g[i+COLS]?" deck":""):"");
@@ -2354,10 +2374,13 @@ function render(){
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
       const lockd=!L && !S.b[i] && plotLocked(i)?" plot"+(PLOTS.some(p=>p.cells.slice(1).find(c=>!TREES.includes(c))===i)?" sign":""):"";
       const leak=S.g[i] && !S.b[i] ? S.src[i] : null; // une fuite bouchée reste affichée
-      const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}`:leak==="w"||leak==="l"?` hz hz-${leak} src`:"";
+      const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}${liquide(i)}`:leak==="w"||leak==="l"?` hz hz-${leak} src`:"";
       const cls=cellClass(i)+lockd+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
+        // liquides : toutes les cases sur la même horloge, pour que la nappe coule d'un bloc
+        if(!/ hz-[wl]/.test(cls)) el.style.removeProperty("--d");
+        else if(!el.style.getPropertyValue("--d")){ const s=performance.now()/1000; el.style.setProperty("--d",`-${(s%6).toFixed(3)}s`); el.style.setProperty("--px",`${i%COLS%2*100}%`); el.style.setProperty("--py",`${rowOf(i)%2*100}%`); }
         const tex=ASSETS.layer[L], st=el.style;
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
         // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
@@ -2865,6 +2888,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.42","25/12/2026",["L'eau et la lave forment une seule nappe : traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues sous la source"]],
  ["4.41","25/12/2026",["La tempête est fluide, sans à-coups"]],
  ["4.40","24/12/2026",["Une poche de gaz empoisonne toute sa couche (oxygène et énergie)","Le Ventilateur est disponible dès la couche 4"]],
  ["4.39","24/12/2026",["Une vraie grosse tempête : un monstre dans le ciel, un blizzard et une pluie glacée"]],
