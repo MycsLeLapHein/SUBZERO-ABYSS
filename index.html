@@ -273,7 +273,7 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .cell.ground.plot.sign::after{content:"À vendre";position:absolute;left:50%;bottom:30%;translate:-50% 0;padding:1px 4px 1px 15px;white-space:nowrap;font:800 8px/11px system-ui,sans-serif;color:#fff4d6;background:#6b4423 url(assets/ui_lock.png) 3px center/10px 10px no-repeat;border:2px solid #231306;border-radius:5px;z-index:3;pointer-events:none}
 body.storm #mine::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(#fff 1px,#0000 2px) 0 0/34px 46px,radial-gradient(#fff 1.5px,#0000 2.5px) 17px 9px/57px 71px,#bcd8ff22;animation:snow 1.2s linear infinite}
 @keyframes snow{to{background-position:-68px 92px,-97px 151px,0 0}}
-.trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:52px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
+.trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:43px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
 .trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:hop .6s infinite alternate}
 .trader.walk{animation:trader-pas .7s linear infinite}
 @keyframes trader-pas{0%,24.9%{background-image:url(assets/merchant_walk_1.png)}25%,49.9%{background-image:url(assets/merchant_walk_2.png)}50%,74.9%{background-image:url(assets/merchant_walk_3.png)}75%,100%{background-image:url(assets/merchant_walk_4.png)}}
@@ -2711,6 +2711,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.26","24/12/2026",["Le marchand fait la même taille que les mineurs"]],
  ["4.25","24/12/2026",["Plus de carré clair derrière les bâtiments sous terre"]],
  ["4.24","24/12/2026",["Chaudière et Ventilateur ont leur image de niveau 4","La gouvernante, le fondeur, l'usineur et l'ingénieure assembleuse arrivent dans leurs bâtiments"]],
  ["4.23","24/12/2026",["Chaque Serre coûte plus cher que la précédente, et les colons mangent deux fois plus","La Fonderie consomme aussi la roche en trop ; les ateliers s'arrêtent quand l'entrepôt est plein","Un convoi manqué coûte aussi des Alliages","Les tempêtes demandent plus de combustible","Les mines suivantes sont plus dures à creuser","Les soins d'accident se paient au plus une fois toutes les 10 minutes"]],
