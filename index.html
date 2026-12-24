@@ -1587,7 +1587,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
-    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin, la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), la Pompe l'assèche et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : un Ventilateur le chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>🌟 <b>Mine suivante</b> : après le Cœur, l'Atelier propose de repartir avec un bonus définitif.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
@@ -1610,13 +1610,16 @@ function wikiHTML(tab){
 /* ============ DANGERS : eau, gaz et lave ============ */
 /** Case où un fluide peut entrer : une galerie libre de la même couche. */
 const flows = (j,L)=>j>=0 && j<N && layerOf(j)===L && S.g[j] && !S.b[j] && S.deck[j]!=="b" && !S.haz[j];
-function spread(t,cells,L){
-  const list=cells.slice().sort((a,b)=>b-a);
-  if(t==="g"){ for(const i of list) for(const j of NB[i]) if(flows(j,L)){ S.haz[j]=t; return; } return; }
-  for(const i of list) if(flows(i+COLS,L)){ S.haz[i+COLS]=t; return; } // d'abord vers le bas
-  for(const i of list) for(const d of [-1,1]){
+/** Avance d'une case. L'eau et la lave descendent aussi dans les couches déjà creusées dessous ; le gaz reste dans la sienne.
+    `count` : cases déjà prises par ce fluide dans chaque couche, qui a son plafond. */
+function spread(t,cells,L,count){
+  const list=cells.slice().sort((a,b)=>b-a), room=l=>(count[l]||0)<FLOW_MAX[t];
+  const fill=(j,l)=>{ S.haz[j]=t; count[l]=(count[l]||0)+1; };
+  if(t==="g"){ if(room(L)) for(const i of list) for(const j of NB[i]) if(flows(j,L)) return fill(j,L); return; }
+  for(const i of list){ const j=i+COLS, l=j<N?layerOf(j):0; if(l && room(l) && flows(j,l)) return fill(j,l); } // d'abord vers le bas
+  if(room(L)) for(const i of list) for(const d of [-1,1]){
     const j=i+d;
-    if(rowOf(j)===rowOf(i) && flows(j,L)){ S.haz[j]=t; return; }
+    if(rowOf(j)===rowOf(i) && flows(j,L)) return fill(j,L);
   }
 }
 const flowT={w:0,l:0,g:0};
@@ -1626,13 +1629,14 @@ function hazards(dt){
     flowT[t]=0;
     const byL={};
     for(const [i,v] of Object.entries(S.haz)) if(v===t) (byL[layerOf(+i)]=byL[layerOf(+i)]||[]).push(+i);
+    const count=Object.fromEntries(Object.entries(byL).map(([l,c])=>[l,c.length]));
     for(const [key,cells] of Object.entries(byL)){
       const L=+key;
       // la Pompe assèche l'eau ; le Ventilateur et le Refroidisseur chassent le gaz
       const power=t==="w" ? buildings("pump").filter(x=>x.L===L).reduce((a,x)=>a+x.l,0)
         : t==="g" ? buildings("fan").concat(buildings("cooler")).filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
       if(power) cells.filter(i=>!S.src[i]).sort((a,b)=>b-a).slice(0,power).forEach(i=>delete S.haz[i]);
-      else if(cells.length<FLOW_MAX[t]) spread(t,cells,L);
+      else spread(t,cells,L,count);
     }
     // une source d'eau ou de lave recoule toujours, sauf l'eau sous la pompe
     for(const [i,v] of Object.entries(S.src)) if(v===t && t!=="g" && S.g[i] && !S.b[i]) S.haz[i]=t;
@@ -2730,6 +2734,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.33","24/12/2026",["L'eau et la lave descendent aussi dans les couches creusées en dessous"]],
  ["4.32","24/12/2026",["Le marchand est à la taille des autres personnages"]],
  ["4.31","24/12/2026",["Les plateformes, escaliers et blocs de pierre se déplacent aussi, gratuitement"]],
  ["4.30","24/12/2026",["La taupe a retrouvé une taille de taupe"]],
