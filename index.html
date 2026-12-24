@@ -272,9 +272,9 @@ body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain 
 body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
 .cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
 .mole{position:absolute;right:0;bottom:0;width:80%;height:80%;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4}
-.cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Cg fill='%238a5a2e' stroke='%23231306' stroke-width='1.5'%3E%3Cpath d='M0 27h40v4H0zM0 34h40v4H0z'/%3E%3Cpath d='M5 40V24l4-4 4 4v16zM25 40V24l4-4 4 4v16z'/%3E%3C/g%3E%3C/svg%3E") center bottom/100% 100%;pointer-events:none}
+.cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url(assets/decor_cloture.png) left bottom/100% auto repeat-x;pointer-events:none}
 .cell.ground.plot .deco::after{content:none}
-.cell.ground.plot.sign::after{content:"À vendre";position:absolute;left:50%;bottom:30%;translate:-50% 0;padding:1px 4px 1px 15px;white-space:nowrap;font:800 8px/11px system-ui,sans-serif;color:#fff4d6;background:#6b4423 url(assets/ui_lock.png) 3px center/10px 10px no-repeat;border:2px solid #231306;border-radius:5px;z-index:3;pointer-events:none}
+.cell.ground.plot.sign::after{content:"À vendre";position:absolute;left:50%;bottom:2px;translate:-50% 0;width:58px;height:75px;white-space:nowrap;text-align:center;font:800 8.5px/49px system-ui,sans-serif;text-indent:-3px;color:#2a1606;text-shadow:0 1px #e8c48a;background:url(assets/decor_panneau.png) center/contain no-repeat;z-index:3;pointer-events:none}
 body.storm #mine::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(#fff 1px,#0000 2px) 0 0/34px 46px,radial-gradient(#fff 1.5px,#0000 2.5px) 17px 9px/57px 71px,#bcd8ff22;animation:snow 1.2s linear infinite}
 @keyframes snow{to{background-position:-68px 92px,-97px 151px,0 0}}
 .trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:43px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
@@ -2722,6 +2722,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.28","24/12/2026",["Les terrains à vendre ont leur barrière enneigée et leur panneau dessinés"]],
  ["4.28","24/12/2026",["La nourriture ne tombe plus à zéro pour rien : les Serres produisent deux fois plus (un niveau nourrit environ un mineur)","La fiche d'une Serre indique ce qu'elle donne et ce que le camp mange"]],
  ["4.27","24/12/2026",["La surface est de nouveau zoomée : les bâtiments se voient mieux"]],
  ["4.26","24/12/2026",["Le marchand fait la même taille que les mineurs"]],
