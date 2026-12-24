@@ -35,7 +35,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Pioche exigée : niveau 5 à la couche 11, puis 2 de plus par couche (niveau 23 à la couche 20).
 - La Raffinerie et la Centrale laissent 30 de chaque minerai en stock.
 - Un 4e mineur (120 alliages, couche 6) et un 5e (350 alliages, couche 10) se recrutent à l'Atelier ; pour le bois, affectez-en un à un arbre.
-- Serre : +0,12 nourriture/s par niveau. Centrale : une ressource brûlée toutes les 80 s par niveau (+0,13 énergie/s).
+- Serre : +0,25 nourriture/s par niveau. Centrale : une ressource brûlée toutes les 80 s par niveau (+0,13 énergie/s).
 - Pioche : +20 % de vitesse par niveau. Raffinerie : une fournée toutes les 15 s. Logistique : stocks +10 %, repos +10 %, conso nourriture −3 %, O2 −6 % (jusqu'à −60 %) par niveau. Cette économie allège la demande au Générateur, pas la baisse sans air (100 % à 0 en 1 min 30).
 - Chaque récolte de filon donne aussi des cailloux, pour que la roche reste renouvelable.
 - Les couches profondes sont plus dures à creuser (jusqu'à 2 fois).
