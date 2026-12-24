@@ -589,7 +589,7 @@ const hash = n=>{ let x=Math.imul(n+1,2654435761)>>>0; x^=x>>>15; x=Math.imul(x,
 /** Modèle d'une couche : au-delà de la 20e, les couches 11 à 20 reviennent en boucle, toujours plus dures. */
 const tpl = L=>L<=BASE_LAYERS ? L : 11+(L-BASE_LAYERS-1)%10;
 const deepLayer = L=>{ const t=LAYERS[tpl(L)];
-  return {name:`Abîme ${L-BASE_LAYERS} · ${t.name}`, res:t.res, diff:LAYERS[BASE_LAYERS].diff*Math.pow(1.06,L-BASE_LAYERS), color:t.color, rule:"La mine n'a pas de fond : la roche durcit à chaque couche"}; };
+  return {name:`Abîme ${L-BASE_LAYERS} · ${t.name}`, res:t.res, diff:LAYERS[BASE_LAYERS].diff*Math.pow(1.08,L-BASE_LAYERS), color:t.color, rule:"La mine n'a pas de fond : la roche durcit à chaque couche"}; };
 /** Met la grille à la taille voulue (en couches). */
 function setSize(n){
   if(n===NL) return;
@@ -961,16 +961,21 @@ const REGROW_AFTER=120; // secondes sans aucun filon accessible
 let regrowT=0;
 function regrow(dt){
   const open=i=>layerOf(i)<=maxOpen() && !blocked(layerOf(i)) && !S.b[i] && !S.deck[i];
-  const gems=KIND.map((k,i)=>k==="gem"?i:-1).filter(i=>i>=0 && open(i));
+  // seuls comptent les filons qu'un mineur peut atteindre (ni sous un bâtiment, ni coupé par l'eau ou la lave)
+  const {dist}=paths(START);
+  const gems=KIND.map((k,i)=>k==="gem"?i:-1).filter(i=>i>=0 && open(i) && S.g[i] && dist[i]<Infinity);
+  const live=gems.filter(i=>usesLeft(i)>0);
   // minerais attendus par la pioche ou une amélioration, qu'il manque et qu'aucun filon ne donne plus
   const wanted=[...Object.entries(S.pick<PICK_MAX?pickCost():{}),...Object.entries(gearWish())];
   Object.entries(S.b).forEach(([i,x])=>{ if(x.l<MAX_LEVEL) wanted.push(...Object.entries(upCost(+i))); });
-  const lack=wanted.find(([r,q])=>RES[r] && (S.res[r]||0)<q && gems.some(i=>gemName(i)===r) && !gems.some(i=>gemName(i)===r && usesLeft(i)>0));
-  const empty=!gems.some(i=>usesLeft(i)>0);
-  if(!gems.length || (!empty && !lack)){ regrowT=0; return; }
+  const lack=wanted.find(([r,q])=>RES[r] && (S.res[r]||0)<q && gems.some(i=>gemName(i)===r) && !live.some(i=>gemName(i)===r));
+  if(!gems.length || (live.length && !lack)){ regrowT=0; return; }
   if((regrowT+=dt)<REGROW_AFTER) return;
   regrowT=0;
-  const back=gems.filter(i=>S.g[i] && (!lack || gemName(i)===lack[0])).slice(-3); // les plus profonds
+  const back=lack ? gems.filter(i=>gemName(i)===lack[0]).slice(-3) : []; // les plus profonds
+  // et d'autres au hasard, pour que la Raffinerie ait toujours de quoi faire des alliages
+  const rest=gems.filter(i=>usesLeft(i)<=0 && !back.includes(i));
+  while(back.length<3 && rest.length) back.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
   if(!back.length) return;
   back.forEach(i=>delete S.uses[i]);
   toast("✨ De nouveaux filons affleurent dans les galeries.");
@@ -1058,7 +1063,8 @@ const oresOf = L=>{ for(;L>1;L--){ const o=LAYERS[L].res.filter(r=>r!=="Bois" &&
 const pickOre = n=>{ const o=oresOf(clamp(Math.ceil(n*.65),2,19)); return o[n%o.length]; };
 const pickCost = ()=>{
   const a=Math.round(7*Math.pow(S.pick,1.55)), n=S.pick+1;
-  return scale({alliage:a, roche:a, [pickOre(n)]:15+5*n});
+  // au-delà du niveau 30, chaque niveau demande 10 % d'alliages de plus : la course au fond reste dure
+  return scale({alliage:Math.round(a*Math.pow(1.1,Math.max(0,S.pick-30))), roche:a, [pickOre(n)]:15+5*n});
 };
 /** Améliorer un bâtiment demande le minerai propre à son niveau (en premier, pour être payé d'abord). */
 const levelOre = b=>LEVEL_ORE[b.t][(b.l-1)%3];
@@ -1674,6 +1680,19 @@ function spread(t,cells,L,count){
   }
 }
 const flowT={w:0,l:0,g:0};
+let cutT=0;
+/** Prévient quand l'eau ou la lave ont coupé tous les passages : un Bloc de pierre posé dessus fait un pont. */
+function cutOff(dt){
+  if((cutT+=dt)<90) return;
+  cutT=0;
+  if(!Object.keys(S.haz).some(i=>wet(+i))) return;
+  const {dist}=paths(START);
+  let wall=false;
+  for(let i=2*COLS;i<N;i++) if(!S.g[i] && !S.b[i] && !blocked(layerOf(i)) && touchesTunnel(i)){ if(dist[i]<Infinity) return; wall=true; }
+  if(!wall) return;
+  if(S.workers.some(w=>w.man!==null || w.zone.length)) return;
+  toast("🌋 L'eau ou la lave coupent le passage !<br><small>Touchez une case inondée et posez un Bloc de pierre : les mineurs passeront dessus.</small>",8000);
+}
 function hazards(dt){
   for(const t of ["w","l","g"]){
     if((flowT[t]+=dt)<FLOW[t]) continue;
@@ -1834,6 +1853,7 @@ function tick(dt){
   fallRocks(dt);
   regrow(dt);
   hazards(dt);
+  cutOff(dt);
   moleTick(dt);
   traderTick(dt);
   colonyTick(dt);
@@ -2825,6 +2845,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.37","24/12/2026",["Correction d'un blocage : les filons repoussent même quand il en reste d'inaccessibles, et pas toujours les mêmes","Un message prévient quand l'eau ou la lave coupent tous les passages (un Bloc de pierre fait un pont)","Sous la 20ᵉ couche, la roche durcit plus vite, et la pioche coûte plus d'alliages après le niveau 30"]],
  ["4.36","24/12/2026",["La mine n'a plus de fond : sous la 20ᵉ couche, de nouvelles couches apparaissent, de plus en plus dures","Une couche sur deux est en roche dure, l'autre plus facile","Les niveaux des bâtiments coûtent 25 % de plus à chaque niveau, la pioche monte jusqu'à 99","La deuxième mine est retirée, remplacée par les couches sans fin"]],
  ["4.35","24/12/2026",["Au lancement, une fenêtre explique le but du jeu (à revoir dans Options)"]],
  ["4.34","24/12/2026",["L'eau et la lave barrent le passage des mineurs","La Pompe se pose juste au-dessus d'une fuite d'eau : elle la bouche et assèche aussi les couches du dessous"]],

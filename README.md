@@ -23,7 +23,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - Grille de 12 cases par rangée ; les couches pas encore atteintes sont visibles sous un brouillard.
 
-- Un filon donne 3 récoltes puis disparaît ; les mineurs finissent d'abord les filons ouverts. S'il n'en reste aucun d'accessible, 3 reviennent au bout de 2 minutes.
+- Un filon donne 3 récoltes puis disparaît ; les mineurs finissent d'abord les filons ouverts. S'il n'en reste aucun d'accessible (ou plus aucun d'un minerai attendu), quelques-uns reviennent au bout de 2 minutes.
+- Sous la 20ᵉ couche, la roche durcit de 8 % par couche ; au-delà du niveau 30, la pioche coûte 10 % d'alliages de plus à chaque niveau.
 
 - Métiers : Nova récolte plus de minerai sur les filons, Brick casse les rochers plus vite, Iris consomme moins d'O2.
 - Stocks : toucher une ressource montre ce que les bâtiments en font.
