@@ -607,12 +607,15 @@ function setSize(n){
   for(let i=Math.max(0,from-COLS);i<N;i++) NB[i]=neighbours(i); // l'ancienne dernière rangée gagne ses voisines du dessous
 }
 /** Le contenu caché d'une couche : un coffre, un fossile, et une fuite ou une poche si son modèle en a une. */
+/** Rangée du haut d'une couche : pas de fuite là, il faut la place de poser une Pompe au-dessus. */
+const onCeiling = i=>(rowOf(i)-2)%DEPTH===0;
 function hide(L,g,b,secrets,src){
   const free=cellsOf(L).filter(i=>KIND[i]==="dirt"&&!g[i]&&!b[i]&&!secrets[i]);
   const take=n=>free.splice(Math.floor(Math.random()*n),1)[0];
   for(const type of ["chest","fossil"]) if(free.length) secrets[take(free.length)]=type;
   const hz=SOURCES.find(([l])=>l===tpl(L));
-  if(hz && free.length) src[take(free.length)]=hz[1];
+  const low=free.filter(i=>!onCeiling(i));
+  if(hz && low.length) src[low[Math.floor(Math.random()*low.length)]]=hz[1];
 }
 /** Ajoute une couche au fond de la partie en cours. */
 function grow(){
@@ -669,7 +672,7 @@ const FLOW={w:3,l:8,g:2}, FLOW_MAX={w:24,l:18,g:8}; // secondes entre deux avanc
 function placeSources(g,b,secrets){
   const out={};
   for(const [L,t] of SOURCES){
-    const free=cellsOf(L).slice(0,OLD_DEPTH*COLS).filter(i=>KIND[i]==="dirt"&&!g[i]&&!b[i]&&!secrets[i]&&!out[i]);
+    const free=cellsOf(L).slice(0,OLD_DEPTH*COLS).filter(i=>KIND[i]==="dirt"&&!onCeiling(i)&&!g[i]&&!b[i]&&!secrets[i]&&!out[i]);
     if(free.length) out[free[Math.floor(Math.random()*free.length)]]=t;
   }
   return out;
@@ -774,7 +777,7 @@ const overLeak = i=>i+COLS<N && S.src[i+COLS]==="w" && !!S.g[i+COLS];
 /** La Pompe se pose juste au-dessus d'une fuite (elle y tient sans plateforme) ; les autres bâtiments ont besoin d'un sol. */
 const stands = (key,i)=>key==="pump" ? overLeak(i) : !S.g[i] || supported(i);
 const leakPumps = ()=>buildings("pump").filter(x=>overLeak(x.i));
-const canBuild = i=>!S.b[i] && !plotLocked(i) && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
+const canBuild = i=>!S.b[i] && !plotLocked(i) && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && !(S.g[i] && S.src[i]) && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
 
 /* ---------- plateformes et escaliers, dans les galeries des couches ---------- */
 const DECK = { p:{name:"Plateforme", icon:"🪵", cost:{bois:5}, desc:"Un plancher pour y poser un bâtiment ; il retient aussi les rochers"},
@@ -1740,7 +1743,7 @@ function wake(i){
 }
 function hazHTML(i){
   const t=S.haz[i];
-  if(!t) return "";
+  if(!t) return S.g[i] && S.src[i]==="w" ? '<p class="warn">💧 Fuite d\'eau, bouchée par la Pompe au-dessus.</p>' : "";
   return `<p class="warn">${t==="w"?"💧 Inondé : les mineurs ne passent pas. Une Pompe à eau juste au-dessus de la fuite l'assèche."
     :t==="l"?"🌋 Lave : les mineurs ne passent pas, elle brûle et chauffe tout autour. Un Bloc de pierre l'arrête."
     :"☁️ Gaz : on y étouffe et on s'y épuise. Un Ventilateur le chasse."}${S.src[i]?" C'est la source.":""}</p>`;
@@ -2096,6 +2099,12 @@ function restore(d){
   // rochers et trouvailles : une ancienne partie les reçoit dans ce qui reste à creuser
   o.rocks = d.rocks ? Object.fromEntries(Object.keys(d.rocks).map(Number).filter(i=>cell(i)!==null&&layerOf(i)&&!o.g[i]).map(i=>[i,1])) : rocksFrom(o.g,o.b);
   o.secrets = d.secrets ? Object.fromEntries(Object.entries(d.secrets).filter(([i,t])=>cell(+i)!==null&&(t==="chest"||t==="fossil"))) : placeSecrets(o.g,o.b);
+  // fuites pas encore découvertes au plafond d'une couche : on les descend ; les fuites déjà percées ne bougent pas
+  for(const i of Object.keys(o.src).map(Number)){
+    if(o.g[i] || !onCeiling(i)) continue;
+    const to=[1,2,3,4,5].map(k=>i+k*COLS).find(j=>KIND[j]==="dirt"&&!o.g[j]&&!o.b[j]&&!o.secrets[j]&&!o.src[j]);
+    if(to){ o.src[to]=o.src[i]; delete o.src[i]; }
+  }
   o.deep = clamp(Math.floor(n(d.deep,1)),1,layers);
   o.fossils = [...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
   o.pages = clamp(Math.floor(n(d.pages)),0,PAGES.length);
@@ -2334,7 +2343,8 @@ function render(){
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
       const lockd=!L && !S.b[i] && plotLocked(i)?" plot"+(PLOTS.some(p=>p.cells.slice(1).find(c=>!TREES.includes(c))===i)?" sign":""):"";
-      const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}`:"";
+      const leak=S.g[i] && !S.b[i] ? S.src[i] : null; // une fuite bouchée reste affichée
+      const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}`:leak==="w"||leak==="l"?` hz hz-${leak} src`:"";
       const cls=cellClass(i)+lockd+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
@@ -2845,6 +2855,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.38","24/12/2026",["Les fuites ne sont plus placées au plafond d'une couche","La fuite reste visible quand la Pompe la bouche"]],
  ["4.37","24/12/2026",["Correction d'un blocage : les filons repoussent même quand il en reste d'inaccessibles, et pas toujours les mêmes","Un message prévient quand l'eau ou la lave coupent tous les passages (un Bloc de pierre fait un pont)","Sous la 20ᵉ couche, la roche durcit plus vite, et la pioche coûte plus d'alliages après le niveau 30"]],
  ["4.36","24/12/2026",["La mine n'a plus de fond : sous la 20ᵉ couche, de nouvelles couches apparaissent, de plus en plus dures","Une couche sur deux est en roche dure, l'autre plus facile","Les niveaux des bâtiments coûtent 25 % de plus à chaque niveau, la pioche monte jusqu'à 99","La deuxième mine est retirée, remplacée par les couches sans fin"]],
  ["4.35","24/12/2026",["Au lancement, une fenêtre explique le but du jeu (à revoir dans Options)"]],
