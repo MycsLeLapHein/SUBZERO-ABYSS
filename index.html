@@ -51,11 +51,15 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 #surface .row{position:relative;z-index:1}
 /* la surface est plus large que l'écran : on la fait défiler de gauche à droite (au doigt, ou en la tirant à la souris) */
 #pan{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#6f6aa8 #0000;cursor:grab}
-#panin{position:relative;display:flex;align-items:flex-end;width:200%;overflow:hidden;padding-top:96px}
+#panin{position:relative;display:flex;align-items:flex-end;width:380%;overflow:hidden;padding-top:102px}
+/* zoom voulu en surface : bâtiments, mineurs et marchand bien visibles */
+#surface .miners{scale:1.35;transform-origin:center bottom}
+#surface .trader{width:60px;height:58px}
+#surface .cell.build .deco.art{inset:-52% -8% 2%}
 #panin>.row{flex:1} #panin>.row:nth-child(2){order:2}
-#scene{position:absolute;left:0;right:0;bottom:0;top:0;background:url(assets/sky_night.jpg) left bottom/50% auto repeat-x}
-#skyday{position:absolute;inset:0;background:url(assets/sky_day.jpg) left bottom/50% auto repeat-x}
-#ground{position:absolute;left:0;right:0;bottom:0;height:40px;background:url(assets/surface_ground.png) left top/auto 56px repeat-x}
+#scene{position:absolute;left:0;right:0;bottom:0;top:0;background:url(assets/sky_night_large.jpg) left bottom/100% auto repeat-x}
+#skyday{position:absolute;inset:0;background:url(assets/sky_day_large.jpg) left bottom/100% auto repeat-x}
+#ground{position:absolute;left:0;right:0;bottom:0;height:72px;background:url(assets/surface_ground.png) left top/auto 101px repeat-x}
 #surface .ground .miners,#surface .ground .deco{translate:0 -7px}
 #surface{position:relative}
 #astre{z-index:3;position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
@@ -2711,6 +2715,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.27","24/12/2026",["La surface est de nouveau zoomée : les bâtiments se voient mieux"]],
  ["4.26","24/12/2026",["Le marchand fait la même taille que les mineurs"]],
  ["4.25","24/12/2026",["Plus de carré clair derrière les bâtiments sous terre"]],
  ["4.24","24/12/2026",["Chaudière et Ventilateur ont leur image de niveau 4","La gouvernante, le fondeur, l'usineur et l'ingénieure assembleuse arrivent dans leurs bâtiments"]],
