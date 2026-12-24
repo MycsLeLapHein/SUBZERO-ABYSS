@@ -181,6 +181,13 @@ nav .ni{margin:0;line-height:26px;font-size:21px}
 .portrait{display:block;width:96px;height:96px;margin:4px auto}
 .screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center;padding:24px 16px calc(32px + env(safe-area-inset-bottom));background:#0b0a1a}
 .screen[hidden]{display:none}
+#intro{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:16px;background:#000b}
+#intro[hidden]{display:none}
+#intro>div{width:100%;max-width:420px;max-height:100%;overflow-y:auto;background:#17152f;border:2px solid #a66bff;border-radius:16px;padding:16px;line-height:1.45}
+#intro h2{font-size:18px;text-align:center;color:#7fe7ff}
+#intro p{margin-top:10px}
+#intro button{display:block;width:100%;margin-top:14px}
+body.wide #intro>div{zoom:var(--ui);max-height:calc((100dvh - 32px) / var(--ui))}
 #splash{justify-content:space-between;background:#0b0a1a url(assets/loading.jpg) center/cover;transition:opacity .5s}
 #splash img{width:min(92%,460px);margin-top:4vh}
 #splash p{font-weight:700;text-shadow:0 0 6px #000,0 0 6px #000}
@@ -313,6 +320,15 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 <div id="toast"></div>
 <div id="updbar" hidden><span></span><button data-act="reload" class="on">🔄 Mettre à jour</button><button data-act="later" aria-label="Plus tard">✕</button></div>
 <div id="banner"></div>
+<div id="intro" role="dialog" aria-modal="true" aria-labelledby="introtitle" hidden><div>
+  <h2 id="introtitle">Bienvenue dans SUBZERO : ABYSS</h2>
+  <p>🎯 <b>Le but :</b> descendre avec votre équipe de mineurs jusqu'au <b>Cœur du Néant</b>, tout en bas de la 20ᵉ couche.</p>
+  <p>⛏ Vos mineurs creusent seuls. Touchez une case pour les envoyer où vous voulez, ou touchez un mineur pour choisir sa zone.</p>
+  <p>🏠 Avec le bois et les minerais, construisez des bâtiments : de quoi manger, respirer et vous reposer, puis améliorez la pioche à l'Atelier.</p>
+  <p>⚠ Plus vous descendez, plus c'est dur : manque d'air, froid et chaleur, eau, gaz, lave.</p>
+  <p><small>La mine s'arrête quand vous fermez le jeu. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
+  <button class="on" data-act="introclose">C'est parti !</button>
+</div></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
 <div id="victory" class="screen" hidden><img class="art" src="data:," alt=""><h2>Victoire !</h2><p>Votre équipe a atteint le cœur du Néant.</p><p><small>Une autre mine vous attend : voir l'Atelier.</small></p><button>Continuer</button></div>
 
@@ -2765,6 +2781,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.35","24/12/2026",["Au lancement, une fenêtre explique le but du jeu (à revoir dans Options)"]],
  ["4.34","24/12/2026",["L'eau et la lave barrent le passage des mineurs","La Pompe se pose juste au-dessus d'une fuite d'eau : elle la bouche et assèche aussi les couches du dessous"]],
  ["4.33","24/12/2026",["L'eau et la lave descendent aussi dans les couches creusées en dessous"]],
  ["4.32","24/12/2026",["Le marchand est à la taille des autres personnages"]],
@@ -2880,6 +2897,7 @@ const menuHTML = ()=>head("Options")+installHTML()+versionHTML()+
   `<h3>ÉCRAN</h3><div class="seg">${choice("wake",1,OPTS.wake?1:0,"Reste allumé")}${choice("wake",0,OPTS.wake?1:0,"Veille normale")}</div>`+
   `<p><small>${navigator.wakeLock?"La mine s'arrête quand l'écran s'éteint. Le garder allumé consomme de la batterie.":"Ce navigateur ne permet pas de garder l'écran allumé."}</small></p>`+
   `<h3>SAUVEGARDE</h3><p>Automatique toutes les 10 s sur cet appareil.</p>`+
+  opt("intro","But du jeu","Revoir le texte d'accueil")+
   opt("export","Exporter la partie","Code Base64 à coller sur un autre appareil")+
   `<textarea id="code" placeholder="Collez un code ici pour importer" spellcheck="false" autocapitalize="off"></textarea>`+
   opt("import","Importer ce code","Remplace la partie de cet appareil")+
@@ -2942,8 +2960,11 @@ function assign(k,i){
   w.man=i; w.goal=null;
 }
 
+function showIntro(){ closePanel(); $("#intro").hidden=false; }
 function act(btn){
   const a=btn.dataset.act;
+  if(a==="intro") return showIntro();
+  if(a==="introclose"){ $("#intro").hidden=true; OPTS.intro=true; saveOpts(); return; }
   if(a==="close") return closePanel();
   if(a==="honor"){ honor(); save(); return render(); }
   if(a==="depart"){ const k=btn.dataset.k; if(armed!=="depart-"+k){ armed="depart-"+k; return renderSheet(); } armed=null; return depart(k); }
@@ -3034,7 +3055,7 @@ function act(btn){
   }
   else if(a==="reset"){
     if(armed!=="reset"){ armed="reset"; toast("Touchez encore « Nouvelle partie » pour tout effacer."); return; }
-    S=newState(); refreshOpen(); save(); closePanel();
+    S=newState(); refreshOpen(); save(); showIntro();
   }
   save(); render();
 }
@@ -3106,7 +3127,8 @@ function frame(){
   if(document.hidden) return;
   const now=Date.now(), dt=(now-prev)/1000; prev=now;
   if(dt>5){ sleepOffline(); }               // appareil en veille : repos, pas de farm
-  else { tick(dt); S.last=now; ambientSfx(); }
+  else if($("#intro").hidden){ tick(dt); S.last=now; ambientSfx(); } // la mine attend la fin de la lecture
+  else S.last=now;
   checkAch();
   renderBadge();
   render();
@@ -3118,6 +3140,7 @@ addEventListener("pagehide",()=>{ if(!document.hidden) save(); });
 load();
 buildMine();
 resume();
+if(!OPTS.intro) showIntro();
 syncWake();
 setInterval(frame,200);
 // écran de chargement : au moins 1,5 s, le temps que les images arrivent (6 s au plus)
