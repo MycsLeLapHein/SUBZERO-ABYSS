@@ -282,8 +282,14 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url(assets/decor_cloture.png) left bottom/100% auto repeat-x;pointer-events:none}
 .cell.ground.plot .deco::after{content:none}
 .cell.ground.plot.sign::after{content:"À vendre";position:absolute;left:50%;bottom:2px;translate:-50% 0;width:58px;height:75px;white-space:nowrap;text-align:center;font:800 8.5px/49px system-ui,sans-serif;text-indent:-3px;color:#2a1606;text-shadow:0 1px #e8c48a;background:url(assets/decor_panneau.png) center/contain no-repeat;z-index:3;pointer-events:none}
-body.storm #mine::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;background:radial-gradient(#fff 1px,#0000 2px) 0 0/34px 46px,radial-gradient(#fff 1.5px,#0000 2.5px) 17px 9px/57px 71px,#bcd8ff22;animation:snow 1.2s linear infinite}
-@keyframes snow{to{background-position:-68px 92px,-97px 151px,0 0}}
+/* tempête : un blizzard et une pluie glacée balaient l'écran (images sur fond noir, fondues en « screen »), le monstre souffle sur le camp */
+body.storm #mine::before,body.storm #mine::after{content:"";position:fixed;inset:0;pointer-events:none;z-index:6;mix-blend-mode:screen}
+body.storm #mine::before{background:url(assets/fx_blizzard.jpg) 0 0/420px 420px;opacity:.55;animation:blizzard 2.2s linear infinite}
+body.storm #mine::after{background:url(assets/fx_pluie.jpg) 0 0/360px 360px;opacity:.45;animation:pluie .8s linear infinite}
+@keyframes blizzard{to{background-position:-420px 420px}}
+@keyframes pluie{to{background-position:-360px 360px}}
+body.storm #surface::after{content:"";position:absolute;left:50%;top:24px;width:min(46%,240px);aspect-ratio:3/2;translate:-50% 0;background:url(assets/decor_tempete.png) center top/contain no-repeat;pointer-events:none;z-index:5;animation:gronde 1.4s ease-in-out infinite alternate}
+@keyframes gronde{from{transform:translate(-8px,0) scale(1)}to{transform:translate(8px,4px) scale(1.06)}}
 .trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:43px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
 .trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:hop .6s infinite alternate}
 .trader.walk{animation:trader-pas .7s linear infinite}
@@ -2855,6 +2861,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.39","24/12/2026",["Une vraie grosse tempête : un monstre dans le ciel, un blizzard et une pluie glacée"]],
  ["4.38","24/12/2026",["Les fuites ne sont plus placées au plafond d'une couche","La fuite reste visible quand la Pompe la bouche"]],
  ["4.37","24/12/2026",["Correction d'un blocage : les filons repoussent même quand il en reste d'inaccessibles, et pas toujours les mêmes","Un message prévient quand l'eau ou la lave coupent tous les passages (un Bloc de pierre fait un pont)","Sous la 20ᵉ couche, la roche durcit plus vite, et la pioche coûte plus d'alliages après le niveau 30"]],
  ["4.36","24/12/2026",["La mine n'a plus de fond : sous la 20ᵉ couche, de nouvelles couches apparaissent, de plus en plus dures","Une couche sur deux est en roche dure, l'autre plus facile","Les niveaux des bâtiments coûtent 25 % de plus à chaque niveau, la pioche monte jusqu'à 99","La deuxième mine est retirée, remplacée par les couches sans fin"]],
