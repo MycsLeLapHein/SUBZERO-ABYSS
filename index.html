@@ -314,6 +314,9 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .mole.sleep,.mole.idle{width:22px;height:26px;background-size:400% 100%;background-position:0 100%;animation:molerepos 3.2s steps(4,jump-none) infinite}
 .mole.idle{animation-duration:2.4s}
 @keyframes molerepos{from{background-position:0 100%}to{background-position:100% 100%}}
+.mole.marche{animation:molepas .26s ease-in-out infinite alternate;transform-origin:50% 100%}
+.mole.gauche{scale:-1 1}
+@keyframes molepas{from{transform:translateY(0) rotate(-7deg)}to{transform:translateY(-3px) rotate(7deg)}}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
 .mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_gem.png) 50% 30%/19px 19px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
 .cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url(assets/decor_cloture.png) left bottom/100% auto repeat-x;pointer-events:none}
@@ -1929,13 +1932,30 @@ function moleSheet(){
 const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
 const moleArt={};
+let moleArrive=0; // jusqu'à quand elle marche vers son nouveau coin
 ["walk","dig","sleep","happy"].forEach(k=>{ const img=new Image(); img.onload=()=>moleArt[k]=img.src; img.src=`assets/mole_${{dig:"dig_anim",sleep:"sleep_anim",walk:"idle_anim",happy:"happy"}[k]}.png`; });
 function renderMole(){
   const at=moleCell();
   if(at===null){ moleEl.remove(); return; }
-  const box=cellEls[at].children[1]; if(moleEl.parentNode!==box) box.appendChild(moleEl);
-  moleEl.classList.toggle("found",S.mole.show>0);
-  const pose=!moleAwake()?"sleep":S.mole.at!==null?"dig":"walk", art=moleArt[pose];
+  const box=cellEls[at].children[1];
+  if(moleEl.parentNode!==box){
+    // elle change de case : au lieu de sauter, elle fait le trajet à pied
+    const a=moleEl.isConnected?moleEl.getBoundingClientRect():null;
+    box.appendChild(moleEl);
+    const z=moleEl.getBoundingClientRect(), k=z.width/moleEl.offsetWidth||1; // la surface est zoomée
+    const dx=a&&a.width&&z.width?(a.left-z.left)/k:0, dy=a&&a.width&&z.width?(a.top-z.top)/k:0, d=Math.hypot(dx,dy);
+    if(d>4){
+      const ms=Math.min(6000,Math.max(700,d*16));
+      moleArrive=performance.now()+ms;
+      moleEl.classList.toggle("gauche",dx>0);
+      moleEl.animate([{translate:`${dx}px ${dy}px`},{translate:"0px 0px"}],{duration:ms,easing:"linear"}).onfinish=()=>{ moleArrive=0; renderMole(); };
+    }
+  }
+  const marche=performance.now()<moleArrive;
+  if(!marche) moleEl.classList.remove("gauche");
+  moleEl.classList.toggle("marche",marche);
+  moleEl.classList.toggle("found",!marche&&S.mole.show>0);
+  const pose=marche?"walk":!moleAwake()?"sleep":S.mole.at!==null?"dig":"walk", art=moleArt[pose];
   moleEl.classList.toggle("dig",pose==="dig"&&!!art);
   moleEl.classList.toggle("sleep",pose==="sleep"&&!!art);
   moleEl.classList.toggle("idle",pose==="walk"&&!!art);
@@ -3063,6 +3083,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.72","25/12/2026",["La taupe marche jusqu'à son nouveau coin au lieu d'y sauter"]],
  ["4.71","25/12/2026",["La taupe fête sa trouvaille sur place, puis change de coin"]],
  ["4.70","25/12/2026",["La taupe dort pour de vrai (avec sa bulle) et flâne debout au repos"]],
  ["4.69","25/12/2026",["La taupe au repos a son nouveau dessin"]],
