@@ -468,18 +468,18 @@ const BUILD = {
   boiler:{ name:"Chaudière", icon:"♨", color:"#ff6a3d", min:1, unlock:4,
           cost:[{roche:60,bois:30},{roche:80,alliage:30},{roche:150,alliage:80},{roche:250,alliage:180}],
           desc:l=>`Réchauffe de ${8+4*l} °C ${l} couche(s) à partir d'ici` },
-  fan:  { name:"Ventilateur", icon:"🌀", color:"#8fd8ff", min:1, unlock:4,
+  fan:  { name:"Dégazeur", icon:"🌀", color:"#8fd8ff", min:1, unlock:4,
           cost:[{roche:120,alliage:50},{roche:160,alliage:90},{roche:220,alliage:160},{roche:320,alliage:280}],
-          desc:l=>`Refroidit de ${8+4*l} °C et chasse le gaz sur ${l} couche(s) à partir d'ici` },
+          desc:l=>`Aspire le gaz sur ${l} couche(s) à partir d'ici` },
   pump: { name:"Pompe à eau", icon:"🚰", color:"#4db8ff", min:1, unlock:3,
           cost:[{bois:30,roche:30},{roche:60,alliage:20},{roche:100,alliage:60},{roche:180,alliage:140}],
           desc:l=>`Juste au-dessus d'une fuite : la bouche et assèche sa couche et celles du dessous · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
   seal: { name:"Pétrificateur", icon:"🗿", color:"#ff5a2a", min:1, unlock:10,
           cost:[{roche:120,alliage:60},{roche:180,alliage:110},{roche:260,alliage:180},{roche:340,alliage:280}],
           desc:l=>`Juste au-dessus d'une fuite de lave : la bouche et change peu à peu en pierre la lave de sa couche et de celles du dessous` },
-  cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:13,
-          cost:[{roche:200,alliage:100},{roche:260,alliage:180},{roche:340,alliage:280},{roche:420,alliage:400}],
-          desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
+  cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:4,
+          cost:[{roche:120,alliage:50},{roche:160,alliage:90},{roche:220,alliage:160},{roche:320,alliage:280}],
+          desc:l=>`Refroidit de ${8+4*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
   wardrobe:{ name:"Vestiaire", icon:"🎽", color:"#e58fc0", min:0, unlock:3, seul:true,
           cost:[{bois:60,roche:60},{roche:150,alliage:60},{roche:250,alliage:150},{roche:400,alliage:350}],
           desc:l=>`Coud l'équipement des mineurs : tenues jusqu'à « ${TIERS.filter(t=>t[1]<=l).pop()[0]} »` },
@@ -511,7 +511,7 @@ const PROT={
   water:{name:"Bottes cuissardes", icon:"🥾", need:"pump",   cost:{Fossiles:40,Eau:30,Bois:30,pieces:15}, time:300, text:"dans l'eau, ralentit deux fois moins"},
   cold: {name:"Combinaison fourrée", icon:"🧥", need:"boiler", cost:{Charbon:40,Argile:40,Cuivre:20,alliage:20,pieces:20}, time:600, text:"+10 °C contre le froid : le mineur est bien dès 6 °C au lieu de 16"},
   gas:  {name:"Masque à gaz", icon:"😷", need:"fan",    cost:{Spores:30,"Lumière":20,Cristaux:20,alliage:80,pieces:30}, time:900, text:"dans une couche gazée, étouffe et fatigue deux fois moins"},
-  heat: {name:"Combinaison ignifugée", icon:"🧯", need:"fan", cost:{Soufre:30,"Soufre pur":30,Vapeur:40,"Tungstène":20,alliage:150,pieces:45}, time:1200, text:"+10 °C contre la chaleur : le mineur est bien jusqu'à 36 °C au lieu de 26 (pas contre la brûlure de la lave)"}
+  heat: {name:"Combinaison ignifugée", icon:"🧯", need:"cooler", cost:{Soufre:30,"Soufre pur":30,Vapeur:40,"Tungstène":20,alliage:150,pieces:45}, time:1200, text:"+10 °C contre la chaleur : le mineur est bien jusqu'à 36 °C au lieu de 26 (pas contre la brûlure de la lave)"}
 };
 /** Tenue qu'il faut pour travailler à plein rythme dans une couche. */
 const needGear = L=>L>=18?5 : L>=14?4 : L>=10?3 : L>=7?2 : L>=4?1 : 0;
@@ -533,7 +533,7 @@ const LEVEL_ORE = {
   dorm:  ["Or","Soufre pur","Noyau Magmatique"], lift:["Cobalt","Tungstène","Matière Noire"],
   lab:   ["Soufre pur","Feu","Fragments du Vide"],
   boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"],
-  pump:["Cuivre","Titane","Platine"], seal:["Titane","Soufre","Tungstène"], cooler:["Cobalt","Tungstène","Adamantium"],
+  pump:["Cuivre","Titane","Platine"], seal:["Titane","Soufre","Tungstène"], cooler:["Titane","Soufre","Cobalt"],
   wardrobe:["Argent","Or","Platine"],
   house:["Granit","Basalte","Obsidienne"], smelter:["Cuivre","Titane","Tungstène"],
   cutter:["Argent","Or","Platine"], assembler:["Cobalt","Adamantium","Matière Noire"]
@@ -559,7 +559,7 @@ const NPC = {
   lift: { job:"Liftier",    color:"#a8873f", carry:"⚙" },
   lab:  { job:"Savant",     color:"#3fae8f", carry:"🧪" },
   boiler:{ job:"Chaudronnier", color:"#b8432a", carry:"🔥" },
-  fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" },
+  fan:  { job:"Dégazage",  color:"#4a9ac4", carry:"🔧" },
   pump: { job:"Pompiste",    color:"#2a7fc4", carry:"🪣" },
   seal: { job:"Pétrificateur", color:"#c4472a", carry:"🪨" },
   cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" },
@@ -781,7 +781,7 @@ const o2Base   = L=>({9:2,13:1.5,17:1.5})[tpl(L)]||1;
 const o2Mult   = L=>o2Base(L)*Math.max(.4,1-.06*S.logi); // ce qu'un mineur prend au générateur
 /** Somme des appareils d'un type qui couvrent une couche. */
 const reach = (type,L,base,step)=>buildings(type).reduce((a,g)=>a+(L>=g.L && L<g.L+g.l ? base+step*g.l : 0),0);
-const cooling = L=>reach("fan",L,8,4)+reach("cooler",L,16,6);
+const cooling = L=>reach("cooler",L,8,4);
 const lavaIn = L=>Object.entries(S.haz).filter(([i,t])=>t==="l" && layerOf(+i)===L).map(([i])=>+i);
 /** Température d'une couche : la sienne, plus la lave présente, moins ou plus les appareils. */
 /** Une seule poche de gaz empoisonne toute la couche. */
@@ -800,7 +800,7 @@ function tempAt(i){
   let d=9;
   for(const j of lavaIn(L)) d=Math.min(d,Math.max(Math.abs(rowOf(j)-r),Math.abs(j%COLS-c)));
   const near=d<=1?30:d<=3?15:0;
-  return temp(L)+Math.max(0,near-reach("cooler",L,16,6));
+  return temp(L)+Math.max(0,near-cooling(L));
 }
 const COLD=16, HOT=26, SUIT=10; // confort d'un mineur ; une combinaison l'élargit de SUIT degrés
 const coldAt = w=>COLD-(w&&wears(w,"cold")?SUIT:0), hotAt = w=>HOT+(w&&wears(w,"heat")?SUIT:0);
@@ -1607,7 +1607,7 @@ const ACHIEVEMENTS = [
  ["coins100","Le marchand","🪙","Bas de laine","Avoir 100 pièces d'or en poche",100,()=>S.coins,{a:25}],
 
  ["pump1","Les dangers","🚰","Les pieds au sec","Construire une Pompe à eau",1,()=>has("pump"),{f:30}],
- ["climate","Les dangers","🌡","Clim et chauffage","Avoir une Chaudière et un Ventilateur",2,()=>has("boiler")+has("fan"),{a:30}],
+ ["climate","Les dangers","🌡","Clim et chauffage","Avoir une Chaudière et un Refroidisseur",2,()=>has("boiler")+has("cooler"),{a:30}],
  ["cool1","Les dangers","❄","Au frais","Construire un Refroidisseur",1,()=>has("cooler"),{a:40}],
  ["wall10","Les dangers","🧱","Maçon de l'abîme","Avoir 10 blocs de pierre posés",10,()=>Object.values(S.deck).filter(t=>t==="b").length,{a:20}],
  ["mole","Les dangers","🐹","Meilleure amie","Adopter la taupe",1,()=>S.mole?1:0,{f:30}],
@@ -1722,7 +1722,7 @@ const NPC_STORIES = {
   lift:["Gisèle, la liftière","Annonce chaque étage d'une voix de grand magasin : « Couche 9, spores, champignons et courants d'air. » Personne n'ose lui dire d'arrêter."],
   lab:["Professeur Trilobite","Parle aux fossiles et note leurs réponses. Ses carnets sont étonnamment remplis."],
   boiler:["Marius, le chaudronnier","Règle la chaudière à l'oreille. Quand elle siffle, c'est chaud ; quand il siffle, c'est la pause."],
-  fan:["Zéphyrine, la ventiliste","Garde le ventilateur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
+  fan:["Zéphyrine, la dégazeuse","Garde le Dégazeur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
   seal:["Maurice, le pétrificateur","Il souffle sur la lave comme sur sa soupe. Depuis qu'il est là, elle reste polie et se change en cailloux."],
   pump:["Ginette, la pompiste","Pompe, rince, recommence. Elle soutient que l'eau de la couche 3 a un petit goût de chaussette, et la sert quand même à la cantine."],
   wardrobe:["Suzette, la couturière","A habillé trois générations de mineurs. Elle prend les mesures avec une mèche de dynamite et jure que c'est plus précis."],
@@ -1743,7 +1743,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
-    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement. Un Pétrificateur posé juste au-dessus d'une source la bouche ; les Blocs de pierre ne font que la détourner. Là où l'eau touche la lave, elle se fige en obsidienne, très dure à creuser.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Dégazeur l'aspire.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement. Un Pétrificateur posé juste au-dessus d'une source la bouche ; les Blocs de pierre ne font que la détourner. Là où l'eau touche la lave, elle se fige en obsidienne, très dure à creuser.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>♾ <b>Sans fond</b> : sous la 20ᵉ couche, la mine continue, de plus en plus dure. Une couche sur deux est en roche dure, et la pioche monte jusqu'au niveau 99.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
@@ -1801,8 +1801,8 @@ function hazards(dt){
     const count=Object.fromEntries(Object.entries(byL).map(([l,c])=>[l,c.length]));
     for(const [key,cells] of Object.entries(byL)){
       const L=+key;
-      // le Ventilateur et le Refroidisseur chassent le gaz
-      const power=t==="g" ? buildings("fan").concat(buildings("cooler")).filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
+      // le Dégazeur chasse le gaz
+      const power=t==="g" ? buildings("fan").filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
       if(power) cells.filter(i=>!S.src[i]).sort((a,b)=>b-a).slice(0,power).forEach(i=>delete S.haz[i]);
       else if(!(t!=="g" && drained(t,L))) spread(t,cells,L,count);
     }
@@ -1873,7 +1873,7 @@ function wake(i){
   const t=S.src[i];
   if(!t) return "";
   S.haz[i]=t; sfx("rocher_tremble");
-  if(t==="g"){ delete S.src[i]; return "☁️ Poche de gaz ! <small>Toute la couche étouffe : un Ventilateur dans cette couche la chasse.</small>"; }
+  if(t==="g"){ delete S.src[i]; return "☁️ Poche de gaz ! <small>Toute la couche étouffe : un Dégazeur dans cette couche l'aspire.</small>"; }
   return t==="w" ? "💧 Vous avez percé une source ! <small>Elle coule sans fin : posez une Pompe à eau juste au-dessus.</small>"
     : "🌋 De la lave ! <small>Elle coule sans fin : posez un Pétrificateur juste au-dessus.</small>";
 }
@@ -1882,7 +1882,7 @@ function hazHTML(i){
   if(!t) return S.g[i] && S.src[i]==="w" ? '<p class="warn">💧 Fuite d\'eau, bouchée par la Pompe au-dessus.</p>' : S.g[i] && S.src[i]==="l" ? '<p class="warn">🌋 Fuite de lave, bouchée par le Pétrificateur au-dessus.</p>' : "";
   return `<p class="warn">${t==="w"?"💧 Inondé : les mineurs ne passent pas. Une Pompe à eau juste au-dessus de la fuite l'assèche."
     :t==="l"?"🌋 Lave : les mineurs ne passent pas, elle brûle et chauffe tout autour. Un Pétrificateur juste au-dessus de la fuite l'arrête ; un Bloc de pierre ne fait que la détourner."
-    :"☁️ Gaz : toute la couche étouffe et épuise. Un Ventilateur le chasse."}${S.src[i]?" C'est la source.":""}</p>`;
+    :"☁️ Gaz : toute la couche étouffe et épuise. Un Dégazeur l'aspire."}${S.src[i]?" C'est la source.":""}</p>`;
 }
 
 /* ============ LA TAUPE ============ */
@@ -2764,7 +2764,7 @@ function tempHTML(L,i){
   if(!L) return "";
   const t=i===undefined?temp(L):tempAt(i), x=v=>String(v).replace(".",",");
   const effect=t<COLD ? `Trop froid : nourriture ×${x(+coldMult(t).toFixed(1))}. Une Chaudière ou une Combinaison fourrée aide.`
-    : t>HOT ? `Trop chaud : fatigue ×${x(+heatMult(t).toFixed(1))}. Un Ventilateur ou une Combinaison ignifugée aide.` : `Température confortable (${COLD} à ${HOT} °C).`;
+    : t>HOT ? `Trop chaud : fatigue ×${x(+heatMult(t).toFixed(1))}. Un Refroidisseur ou une Combinaison ignifugée aide.` : `Température confortable (${COLD} à ${HOT} °C).`;
   return `<p>🌡 <b class="th${t<COLD?" cold":t>HOT?" hot":""}">${t} °C</b>${t!==TEMP[L]?` (${TEMP[L]} °C naturellement)`:""} · ${effect}</p>`+
     `<div class="thermo" style="--a:${(COLD+30)/1.1}%;--b:${(HOT+30)/1.1}%"><i style="left:${clamp((t+30)/110*100)}%"></i></div>`;
 }
@@ -2775,7 +2775,7 @@ function cellHTML(i){
   if(b){
     const B=BUILD[b.t];
     h=head(B.fixe ? B.name : `${B.name} · Niv.${b.l}`)+h+(PLUG[b.t] && !overLeak(i,b.t) ? `<p class="warn">⚠ Pas au-dessus d'une fuite : ne sert à rien ici. Déplacez ce bâtiment juste au-dessus d'une source ${b.t==="pump"?"d'eau":"de lave"}.</p>` : "")+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
-    if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
+    if(b.t==="boiler"||b.t==="cooler") h+=tempHTML(L);
     if(b.t==="food") h+=foodLine();
     h+=jobsHTML(i);
     if(b.t==="lab") h+=labHTML(b.l);
@@ -3082,6 +3082,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.76","25/12/2026",["Le Ventilateur devient le Dégazeur : il aspire le gaz et ne refroidit plus","Le Refroidisseur arrive dès la couche 4, au même coût, et c'est lui seul qui refroidit (la Combinaison ignifugée le demande)"]],
  ["4.75","25/12/2026",["Atelier à l'arrêt faute de minerai : le message dit maintenant combien de minerais sont libres et pourquoi les autres sont gardés"]],
  ["4.74","25/12/2026",["La jauge de température des fiches est calée sur 16 °C et 26 °C : sous 16 °C le repère est dans le bleu"]],
  ["4.73","25/12/2026",["La taupe marche avec de vrais pas"]],
