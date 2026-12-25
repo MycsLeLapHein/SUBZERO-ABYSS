@@ -310,6 +310,10 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 /* trouvaille (bulle) : les deux images bras levés, 1 et 8 */
 .mole.dig.found{animation:molejoie .5s steps(2,jump-none) infinite}
 @keyframes molejoie{from{background-position:0 100%}to{background-position:100% 100%}}
+/* au repos : 4 images qui respirent (sommeil) ou qui flânent (éveillée, debout) */
+.mole.sleep,.mole.idle{width:22px;height:26px;background-size:400% 100%;background-position:0 100%;animation:molerepos 3.2s steps(4,jump-none) infinite}
+.mole.idle{animation-duration:2.4s}
+@keyframes molerepos{from{background-position:0 100%}to{background-position:100% 100%}}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
 .mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_gem.png) 50% 30%/19px 19px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
 .cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url(assets/decor_cloture.png) left bottom/100% auto repeat-x;pointer-events:none}
@@ -1925,7 +1929,7 @@ function moleSheet(){
 const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
 const moleArt={};
-["walk","dig","sleep","happy"].forEach(k=>{ const img=new Image(); img.onload=()=>moleArt[k]=img.src; img.src=`assets/mole_${k==="dig"?"dig_anim":k}.png`; });
+["walk","dig","sleep","happy"].forEach(k=>{ const img=new Image(); img.onload=()=>moleArt[k]=img.src; img.src=`assets/mole_${{dig:"dig_anim",sleep:"sleep_anim",walk:"idle_anim",happy:"happy"}[k]}.png`; });
 function renderMole(){
   const at=moleCell();
   if(at===null){ moleEl.remove(); return; }
@@ -1934,6 +1938,7 @@ function renderMole(){
   const pose=!moleAwake()?"sleep":S.mole.at!==null?"dig":"walk", art=moleArt[pose];
   moleEl.classList.toggle("dig",pose==="dig"&&!!art);
   moleEl.classList.toggle("sleep",pose==="sleep"&&!!art);
+  moleEl.classList.toggle("idle",pose==="walk"&&!!art);
   moleEl.textContent=art?"":(moleAwake()?"🐹":"💤");
   moleEl.style.backgroundImage=art?`url("${art}")`:"";
 }
@@ -3058,6 +3063,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.70","25/12/2026",["La taupe dort pour de vrai (avec sa bulle) et flâne debout au repos"]],
  ["4.69","25/12/2026",["La taupe au repos a son nouveau dessin"]],
  ["4.68","25/12/2026",["Les boutons du téléphone ne recouvrent plus les onglets du bas"]],
  ["4.67","25/12/2026",["L'onglet Bâtiments a sa propre icône"]],
