@@ -35,7 +35,9 @@ button.chip.ready{background:#2f7d32;border-color:#a6ff7a}
 .bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0}
 .bar.o i{background:#7fe7ff}.bar.e i{background:#ffd166}
-.bar.t.cold i{background:#4aa8ff}.bar.t.ok i{background:#5fd38a}.bar.t.hot i{background:#ff4b3a}
+.mt{position:relative;height:9px;margin:3px 0 17px;border-radius:3px;background:linear-gradient(90deg,#4aa8ff var(--a),#5fd38a var(--a) var(--b),#ff4b3a var(--b))}
+.mt i{position:absolute;top:-3px;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
+.mt span{position:absolute;top:11px;translate:-50% 0;font-size:11px;opacity:.8}
 main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
@@ -2582,11 +2584,15 @@ const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
 /** Jauge de température d'une couche, avec son effet. */
-/** Jauge de température d'un mineur : bleue quand il a froid (sous 0 °C), verte quand il est bien, rouge quand il a chaud. */
-function showTemp(bar,w){
-  const t=layerOf(w.pos)?tempAt(w.pos):TEMP[0], fill=bar.firstElementChild;
-  bar.className="bar t "+(t<coldAt(w)?"cold":t>hotAt(w)?"hot":"ok");
-  fill.style.width=clamp((t+30)/90*100,8,100)+"%";
+/** Jauge de température d'un mineur : bleue sous son seuil de froid, verte quand il est bien, rouge au-delà ; le trait montre où il en est. */
+const GAUGE_MAX=42; // la jauge va de 0 à 42 °C ; au-delà, le trait reste au bord
+function showTemp(el,w){
+  const t=layerOf(w.pos)?tempAt(w.pos):TEMP[0], a=coldAt(w), b=hotAt(w), at=v=>clamp(v/GAUGE_MAX*100,1,99)+"%";
+  if(el._k!==a+"/"+b){
+    el._k=a+"/"+b; el.style.setProperty("--a",at(a)); el.style.setProperty("--b",at(b));
+    [a,b].forEach((v,k)=>{ const n=el.children[k+1]; n.textContent=v+"°"; n.style.left=at(v); });
+  }
+  el.firstElementChild.style.left=at(t);
   return t;
 }
 function tempHTML(L,i){
@@ -2909,6 +2915,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.50","25/12/2026",["La jauge de température de la fiche retrouve ses trois couleurs, avec les repères de froid et de chaud"]],
  ["4.49","25/12/2026",["Un mineur a froid sous 16 °C et chaud au-dessus de 26 °C","Chaque combinaison, fourrée ou ignifugée, élargit ce confort de 10 degrés"]],
  ["4.48","25/12/2026",["La jauge de température n'apparaît plus que sur la fiche du mineur"]],
  ["4.47","25/12/2026",["La température d'un mineur est une jauge : bleue (froid), verte (bien), rouge (chaud)","Les couches n'affichent plus que les degrés"]],
@@ -3061,7 +3068,7 @@ function renderMiner(k){
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p>${TRADES[k].icon} <b>${TRADES[k].name}</b> : ${TRADES[k].text}.</p>`+
       `<p id="mdo"></p><p id="mtime"></p>`+
-      `<div class="gauge">Température : <b id="mtt"></b><div class="bar t" id="mtb"><i></i></div></div>`+gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
+      `<div class="gauge">Température : <b id="mtt"></b><div class="mt" id="mtb"><i></i><span></span><span></span></div></div>`+gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
       `<p id="mgear"></p>`+opt("gear","🎽 Équipement","Tenue et protections",false,`data-k="${k}"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
       opt("zone","▦ Choisir sa zone de minage","Il la creuse en entier, puis reprend au hasard",false,`data-k="${k}"`)+
