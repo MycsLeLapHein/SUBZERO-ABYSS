@@ -1215,7 +1215,7 @@ function chainLock(b){
   if(!workersAt(b)) return "Aucun colon affecté";
   if(!fed()) return stormRaw()?"La tempête bloque le camp":S.food<=0?"Les colons ont faim":"Les colons grelottent : plus rien pour se chauffer";
   if(S.goods[CHAIN[b.t].out]>=GOODS_CAP[CHAIN[b.t].out]) return "Entrepôt plein";
-  const c=CHAIN[b.t], miss=Object.entries(c.need).filter(([k,q])=>k==="minerai"?spareOres().reduce((a,x)=>a+x[1],0)<q:chainHave(k)<q).map(([k])=>k==="minerai"?"minerais en trop":CATS[k]||k);
+  const c=CHAIN[b.t], free=c.need.minerai?spareOres().reduce((a,x)=>a+x[1],0):0, miss=Object.entries(c.need).filter(([k,q])=>k==="minerai"?free<q:chainHave(k)<q).map(([k,q])=>k==="minerai"?`${q} minerais libres (vous en avez ${Math.floor(free)} ; les autres sont gardés pour la pioche, les tenues et les améliorations)`:CATS[k]||k);
   return miss.length?`Il manque : ${miss.join(", ")}`:null;
 }
 /* ---------- convois : livraisons à honorer avant leur départ ---------- */
@@ -3082,6 +3082,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.75","25/12/2026",["Atelier à l'arrêt faute de minerai : le message dit maintenant combien de minerais sont libres et pourquoi les autres sont gardés"]],
  ["4.74","25/12/2026",["La jauge de température des fiches est calée sur 16 °C et 26 °C : sous 16 °C le repère est dans le bleu"]],
  ["4.73","25/12/2026",["La taupe marche avec de vrais pas"]],
  ["4.72","25/12/2026",["La taupe marche jusqu'à son nouveau coin au lieu d'y sauter"]],
