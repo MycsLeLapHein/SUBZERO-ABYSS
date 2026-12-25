@@ -3115,6 +3115,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.85","25/12/2026",["Les boutons de sauvegarde ont leurs dessins"]],
  ["4.84","25/12/2026",["Options : enregistrez votre partie dans un fichier .txt et rechargez-la depuis ce fichier"]],
  ["4.83","25/12/2026",["La Fonderie ne fond plus qu'avec des cailloux, et les filons en rendent deux fois plus"]],
  ["4.82","25/12/2026",["La Fonderie et les autres ateliers ne touchent plus à ce qu'il vous faut pour la pioche, les tenues et les améliorations"]],
@@ -3280,13 +3281,13 @@ const menuHTML = ()=>head("Options")+installHTML()+versionHTML()+
   `<h3>ÉCRAN</h3><div class="seg">${choice("wake",1,OPTS.wake?1:0,"Reste allumé")}${choice("wake",0,OPTS.wake?1:0,"Veille normale")}</div>`+
   `<p><small>${navigator.wakeLock?"La mine s'arrête quand l'écran s'éteint. Le garder allumé consomme de la batterie.":"Ce navigateur ne permet pas de garder l'écran allumé."}</small></p>`+
   `<h3>SAUVEGARDE</h3><p>Automatique toutes les 10 s sur cet appareil.</p>`+
-  opt("intro","But du jeu","Revoir le texte d'accueil")+
-  opt("savefile","💾 Enregistrer en fichier .txt","Dans les téléchargements du téléphone")+
-  opt("export","Exporter la partie","Code Base64 à coller sur un autre appareil")+
+  opt("intro",'<img class="emo" src="assets/ico_intro.png" alt=""> But du jeu',"Revoir le texte d'accueil")+
+  opt("savefile",'<img class="emo" src="assets/ico_save.png" alt=""> Enregistrer en fichier .txt',"Dans les téléchargements du téléphone")+
+  opt("export",'<img class="emo" src="assets/ico_export.png" alt=""> Exporter la partie',"Code Base64 à coller sur un autre appareil")+
   `<textarea id="code" placeholder="Collez un code ici pour importer" spellcheck="false" autocapitalize="off"></textarea>`+
-  opt("loadfile","📂 Choisir un fichier .txt","Met son code dans la case ; touchez ensuite « Importer ce code »")+
-  opt("import","Importer ce code","Remplace la partie de cet appareil")+
-  opt("reset","Nouvelle partie","Efface la progression sur cet appareil");
+  opt("loadfile",'<img class="emo" src="assets/ico_load.png" alt=""> Choisir un fichier .txt',"Met son code dans la case ; touchez ensuite « Importer ce code »")+
+  opt("import",'<img class="emo" src="assets/ico_import.png" alt=""> Importer ce code',"Remplace la partie de cet appareil")+
+  opt("reset",'<img class="emo" src="assets/ico_reset.png" alt=""> Nouvelle partie',"Efface la progression sur cet appareil");
 
 const speedOf = w=>(w.h<=0 || (w.o<=0 && layerOf(w.pos)>0)) ? .25 : 1;
 /** Secondes restantes sur la case visée (tous les mineurs présents comptés). */
