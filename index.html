@@ -480,9 +480,9 @@ const TIERS=[
 // protections : chacune n'existe qu'après le bâtiment qui fait mieux qu'elle
 const PROT={
   water:{name:"Bottes cuissardes", icon:"🥾", need:"pump",   cost:{Fossiles:40,Eau:30,Bois:30,pieces:15}, time:300, text:"dans l'eau, ralentit deux fois moins"},
-  cold: {name:"Combinaison fourrée", icon:"🧥", need:"boiler", cost:{Charbon:40,Argile:40,Cuivre:20,alliage:20,pieces:20}, time:600, text:"le froid ne fait plus manger qu'à moitié autant en trop"},
+  cold: {name:"Combinaison fourrée", icon:"🧥", need:"boiler", cost:{Charbon:40,Argile:40,Cuivre:20,alliage:20,pieces:20}, time:600, text:"+10 °C contre le froid : le mineur est bien dès 6 °C au lieu de 16"},
   gas:  {name:"Masque à gaz", icon:"😷", need:"fan",    cost:{Spores:30,"Lumière":20,Cristaux:20,alliage:80,pieces:30}, time:900, text:"dans une couche gazée, étouffe et fatigue deux fois moins"},
-  heat: {name:"Combinaison ignifugée", icon:"🧯", need:"fan", cost:{Soufre:30,"Soufre pur":30,Vapeur:40,"Tungstène":20,alliage:150,pieces:45}, time:1200, text:"la chaleur fatigue deux fois moins en trop (pas contre la brûlure de la lave)"}
+  heat: {name:"Combinaison ignifugée", icon:"🧯", need:"fan", cost:{Soufre:30,"Soufre pur":30,Vapeur:40,"Tungstène":20,alliage:150,pieces:45}, time:1200, text:"+10 °C contre la chaleur : le mineur est bien jusqu'à 36 °C au lieu de 26 (pas contre la brûlure de la lave)"}
 };
 /** Tenue qu'il faut pour travailler à plein rythme dans une couche. */
 const needGear = L=>L>=18?5 : L>=14?4 : L>=10?3 : L>=7?2 : L>=4?1 : 0;
@@ -491,7 +491,7 @@ const gearTire = w=>1-.04*(w.gear||0);
 const wears = (w,k)=>!!(w.prot && w.prot[k]);
 const BURN_SAFE=180; // secondes sans nouvelle brûlure après une brûlure
 const PUMP_FOOD=.15; // nourriture par seconde et par niveau de Pompe posée sur une nappe
-/* Température naturelle de chaque couche (°C). Confortable de 0 à 30 ; 0 = surface, à l'abri. */
+/* Température naturelle de chaque couche (°C). Un mineur est bien de 16 à 26 ; 0 = surface, à l'abri. */
 const TEMP=[15, 10,12,13,8,-4,6,2,-14,4, 34,28,22,45,40,52,72,60,-8,-24,-30];
 const COMFORT=20; // les appareils ne dépassent jamais cette valeur
 const BASE_LEVEL=4;     // niveaux à prix fixe ; au-delà, sans limite et de plus en plus chers
@@ -770,11 +770,13 @@ function tempAt(i){
   const near=d<=1?30:d<=3?15:0;
   return temp(L)+Math.max(0,near-reach("cooler",L,16,6));
 }
-const coldMult = t=>t<0 ? 1+Math.min(1,-t/20) : 1;     // sous 0 °C : on mange plus
-const heatMult = t=>t>30 ? 1+Math.min(1,(t-30)/30) : 1; // au-delà de 30 °C : on fatigue plus vite
+const COLD=16, HOT=26, SUIT=10; // confort d'un mineur ; une combinaison l'élargit de SUIT degrés
+const coldAt = w=>COLD-(w&&wears(w,"cold")?SUIT:0), hotAt = w=>HOT+(w&&wears(w,"heat")?SUIT:0);
+const coldMult = (t,w)=>t<coldAt(w) ? 1+Math.min(1,(coldAt(w)-t)/40) : 1; // trop froid : on mange plus
+const heatMult = (t,w)=>t>hotAt(w) ? 1+Math.min(1,(t-hotAt(w))/34) : 1;    // trop chaud : on fatigue plus vite
 const foodMult = L=>coldMult(temp(L))*(L===17?1.5:1)*(1-.03*S.logi);
-const tired    = (i,w)=>{ const h=heatMult(tempAt(i)); return (w&&wears(w,"heat")?1+(h-1)/2:h)*(layerOf(i)===12?.5:1); };
-const eats     = (L,w)=>foodMult(L)/coldMult(temp(L))*(wears(w,"cold")?1+(coldMult(temp(L))-1)/2:coldMult(temp(L)));
+const tired    = (i,w)=>heatMult(tempAt(i),w)*(layerOf(i)===12?.5:1);
+const eats     = (L,w)=>foodMult(L)/coldMult(temp(L))*coldMult(temp(L),w);
 const wear     = L=>tpl(L)===6?1.1:tpl(L)===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
 const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couches de 12 rangées)
@@ -2379,7 +2381,7 @@ function render(){
     sec.classList.remove("fog");
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : gasIn(L) ? "☁️ Gaz" : covered(L) ? "O2 ✓" : "⚠ Sans O2";
-    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<0?" cold":t>30?" hot":""}">🌡${t}°</em> `+head; }
+    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<COLD?" cold":t>HOT?" hot":""}">🌡${t}°</em> `+head; }
     if(L===open && L<NL && !why) head+=" · touchez le fond ↓";
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
@@ -2583,16 +2585,16 @@ const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}"
 /** Jauge de température d'un mineur : bleue quand il a froid (sous 0 °C), verte quand il est bien, rouge quand il a chaud. */
 function showTemp(bar,w){
   const t=layerOf(w.pos)?tempAt(w.pos):TEMP[0], fill=bar.firstElementChild;
-  bar.className="bar t "+(t<0?"cold":t>30?"hot":"ok");
+  bar.className="bar t "+(t<coldAt(w)?"cold":t>hotAt(w)?"hot":"ok");
   fill.style.width=clamp((t+30)/90*100,8,100)+"%";
   return t;
 }
 function tempHTML(L,i){
   if(!L) return "";
   const t=i===undefined?temp(L):tempAt(i), x=v=>String(v).replace(".",",");
-  const effect=t<0 ? `Trop froid : nourriture ×${x(+coldMult(t).toFixed(1))}. Une Chaudière réchauffe.`
-    : t>30 ? `Trop chaud : fatigue ×${x(+heatMult(t).toFixed(1))}. Un Ventilateur refroidit.` : "Température confortable.";
-  return `<p>🌡 <b class="th${t<0?" cold":t>30?" hot":""}">${t} °C</b>${t!==TEMP[L]?` (${TEMP[L]} °C naturellement)`:""} · ${effect}</p>`+
+  const effect=t<COLD ? `Trop froid : nourriture ×${x(+coldMult(t).toFixed(1))}. Une Chaudière ou une Combinaison fourrée aide.`
+    : t>HOT ? `Trop chaud : fatigue ×${x(+heatMult(t).toFixed(1))}. Un Ventilateur ou une Combinaison ignifugée aide.` : `Température confortable (${COLD} à ${HOT} °C).`;
+  return `<p>🌡 <b class="th${t<COLD?" cold":t>HOT?" hot":""}">${t} °C</b>${t!==TEMP[L]?` (${TEMP[L]} °C naturellement)`:""} · ${effect}</p>`+
     `<div class="thermo"><i style="left:${clamp((t+30)/110*100)}%"></i></div>`;
 }
 function cellHTML(i){
@@ -2907,6 +2909,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.49","25/12/2026",["Un mineur a froid sous 16 °C et chaud au-dessus de 26 °C","Chaque combinaison, fourrée ou ignifugée, élargit ce confort de 10 degrés"]],
  ["4.48","25/12/2026",["La jauge de température n'apparaît plus que sur la fiche du mineur"]],
  ["4.47","25/12/2026",["La température d'un mineur est une jauge : bleue (froid), verte (bien), rouge (chaud)","Les couches n'affichent plus que les degrés"]],
  ["4.46","25/12/2026",["Jauge de température sur chaque mineur, en haut de l'écran et sur sa fiche"]],
