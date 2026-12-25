@@ -75,6 +75,7 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
 #astre.moon{background-image:url(assets/moon.png)}
 .cell.boulder .deco{inset:0;background:url(assets/boulder_1.png) center/contain no-repeat}
+.cell.obsidian{box-shadow:inset 0 0 0 2px #c9a6ff,inset 0 0 10px #000;filter:brightness(.6) saturate(.5) hue-rotate(250deg)}
 section[data-rock="2"] .cell.boulder .deco{background-image:url(assets/boulder_2.png)}
 section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3.png)}
 .cell.gem .deco{inset:12%;background:var(--res) center/contain no-repeat;filter:drop-shadow(0 0 2px #fffa)}
@@ -673,10 +674,11 @@ const KIND = Array.from({length:N},(_,i)=>kindAt(i));
 const pickRes = (i,list)=>list[hash(seedOf(i)*7+3)%list.length];
 const gemName = i=>pickRes(i,LAYERS[layerOf(i)].res.filter(r=>RES[r].cat!=="roche"));
 /** Contenu actuel d'une case : les rochers tombent, leur position est dans S.rocks. */
-const kindOf = i=>S.rocks[i]?"boulder":KIND[i]==="boulder"?"dirt":KIND[i];
+const kindOf = i=>S.obs[i]?"obsidian":S.rocks[i]?"boulder":KIND[i]==="boulder"?"dirt":KIND[i];
 function resOf(i){
   const L=layerOf(i), k=kindOf(i);
   if(k==="tree") return "Bois";
+  if(k==="obsidian") return "Obsidienne";
   const rock=LAYERS[L].res.filter(r=>RES[r].cat==="roche");
   if(k==="gem") return gemName(i);
   return rock.length?pickRes(i,rock):"Cailloux";
@@ -719,7 +721,7 @@ function newState(layers=BASE_LAYERS){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0,cristal:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, obs:{}, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0,cristal:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:4, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -794,11 +796,12 @@ const tired    = (i,w)=>heatMult(tempAt(i),w)*(layerOf(i)===12?.5:1);
 const eats     = (L,w)=>foodMult(L)/coldMult(temp(L))*coldMult(temp(L),w);
 const wear     = L=>tpl(L)===6?1.1:tpl(L)===15?1.35:1;
 const pickSpeed= ()=>(1+.2*(S.pick-1))*(hasBonus(6)?1.05:1)*(1+.05*best("forge"));
+const OBS_HARD=8; // l'obsidienne (eau + lave) se creuse 8 fois plus lentement que la terre
 const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couches de 12 rangées)
 /** Une couche sur deux est nettement plus dure : C2 > C3 > C1, C4 > C3, et la tendance monte. */
 const saw = L=>L ? (L%2 ? .8 : 1.35) : 1;
 /** Temps d'une case pour UN mineur, en secondes. Les couches profondes pèsent jusqu'à 2 fois plus, pour rester dures à 5 mineurs. */
-const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*saw(L)*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)*(1+.6*hard())/pickSpeed()/(1+.15*perk("dig")); };
+const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*saw(L)*(1+L/20):.5)*(kindOf(i)==="obsidian"?OBS_HARD:kindOf(i)==="boulder"?2:1)*wear(L)*(1+.6*hard())/pickSpeed()/(1+.15*perk("dig")); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
 const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i)*moleBoost(w);
@@ -857,7 +860,7 @@ function paths(from){
       if(wet(j) && !wet(i)) continue; // l'eau et la lave barrent le passage : on peut seulement en sortir
       const free=S.g[j]||S.b[j];
       if(!free && !open[layerOf(j)]) continue;
-      const nd=d+(free?1:12);
+      const nd=d+(free?1:S.obs[j]?12*OBS_HARD:12); // on contourne l'obsidienne quand on peut
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; (buckets[nd]||(buckets[nd]=[])).push(j); }
     }
   }
@@ -888,7 +891,7 @@ function autoTarget(w){
     const near=Math.min(...list.map(i=>dist[i]));
     list=list.filter(i=>dist[i]<=near+6);
     const weight=list.map(i=>{ const down=rowOf(i)-rowOf(w.pos);
-      return Math.pow(3,down)*(KIND[i]==="gem"?(tradeOf(w)===0?9:3):1)*(kindOf(i)==="boulder"?(tradeOf(w)===1?3:.4):1); });
+      return Math.pow(3,down)*(KIND[i]==="gem"?(tradeOf(w)===0?9:3):1)*(kindOf(i)==="boulder"?(tradeOf(w)===1?3:.4):kindOf(i)==="obsidian"?.1:1); });
     let r=Math.random()*weight.reduce((a,b)=>a+b,0);
     return list.find((_,k)=>(r-=weight[k])<=0) ?? list[list.length-1];
   }
@@ -966,7 +969,7 @@ function discover(i){
 }
 function complete(i,w){
   const L=layerOf(i), k=kindOf(i), first=!S.g[i], before=maxOpen();
-  const name=resOf(i), base=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : 3+Math.ceil(L/2);
+  const name=resOf(i), base=k==="tree"?8 : k==="gem"?5+Math.ceil(L/2) : k==="boulder"?6+L : k==="obsidian"?8+Math.ceil(L/2) : 3+Math.ceil(L/2);
   const qty=k==="gem" ? Math.ceil(base*(w && tradeOf(w)===0?1.5:1)*(hasBonus(12)?1.25:1)*(1+.1*rank("geo"))) : k==="tree" && w && tradeOf(w)===3 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   // les filons laissent aussi des gravats : la roche ne manque jamais, même une fois tout creusé
@@ -974,7 +977,7 @@ function complete(i,w){
     // et un peu de la roche de leur couche (la couche 2 rend aussi de la terre), pour que le Vestiaire n'en manque jamais
     for(const r of [...LAYERS[L].res.filter(r=>RES[r].cat==="roche"&&r!=="Cailloux"),...(L===2?["Terre"]:[])]){ const q=Math.ceil(rubble/2); addRes(r,q); S.log.loot[r]=(S.log.loot[r]||0)+q; }
   }
-  delete S.prog[i]; delete S.rocks[i]; delete S.fall[i];
+  delete S.prog[i]; delete S.rocks[i]; delete S.obs[i]; delete S.fall[i];
   if(k==="tree") count("tree"); else if(k==="boulder") count("boulder"); else if(k==="gem") count("vein");
   if(k==="gem"){
     S.uses[i]=(S.uses[i]||0)+1;
@@ -1697,7 +1700,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
-    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement. Un Pétrificateur posé juste au-dessus d'une source la bouche ; les Blocs de pierre ne font que la détourner.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement. Un Pétrificateur posé juste au-dessus d'une source la bouche ; les Blocs de pierre ne font que la détourner. Là où l'eau touche la lave, elle se fige en obsidienne, très dure à creuser.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>♾ <b>Sans fond</b> : sous la 20ᵉ couche, la mine continue, de plus en plus dure. Une couche sur deux est en roche dure, et la pioche monte jusqu'au niveau 99.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
@@ -1764,6 +1767,25 @@ function hazards(dt){
     // une source d'eau ou de lave recoule toujours, sauf l'eau sous une pompe
     for(const [i,v] of Object.entries(S.src)) if(v===t && t!=="g" && S.g[i] && !S.b[i]){
       if(capped(+i)) delete S.haz[i]; else S.haz[i]=t;
+    }
+  }
+  harden();
+}
+/** Là où l'eau touche la lave, la case se fige en obsidienne. Les fuites elles-mêmes restent. */
+let obsTold=false;
+function harden(){
+  const busy=new Set(S.workers.map(w=>w.pos)); if(S.mole && S.mole.at!==null) busy.add(S.mole.at);
+  const free=i=>!S.src[i] && !busy.has(i) && i!==HEART;
+  for(const [key,t] of Object.entries(S.haz)){
+    if(t!=="l") continue;
+    const l=+key;
+    for(const w of NB[l].filter(j=>S.haz[j]==="w")){
+      const i=free(l)?l:free(w)?w:null;
+      if(i===null) continue;
+      delete S.haz[i]; delete S.deck[i]; delete S.flip[i]; delete S.prog[i];
+      S.g[i]=0; S.obs[i]=1; if(KIND[i]==="gem") S.uses[i]=VEIN_USES;
+      if(!obsTold){ obsTold=true; sfx("rocher_tremble"); toast("🌋💧 L'eau touche la lave : elle se fige en obsidienne.<br><small>Très dure à creuser.</small>",5000); }
+      if(i===l) break;
     }
   }
 }
@@ -2166,6 +2188,7 @@ function restore(d){
     buys:(Array.isArray(d.trader.buys)?d.trader.buys:[]).filter(x=>x&&RES[x.r]).slice(0,3).map(x=>({r:x.r,done:!!x.done})),
     shop:(Array.isArray(d.trader.shop)?d.trader.shop:[]).filter(x=>x&&Object.prototype.hasOwnProperty.call(WARES,x.id)).slice(0,3).map(x=>({id:x.id,done:!!x.done}))};
   if(d.mole) o.mole={fed:Math.min(MOLE_TIME,n(d.mole.fed)), t:n(d.mole.t), at:cell(d.mole.at)};
+  Object.keys(d.obs||{}).map(Number).forEach(i=>{ if(cell(i)!==null && layerOf(i) && !o.g[i]) o.obs[i]=1; });
   Object.entries(d.deck||{}).forEach(([i,t])=>{ if(cell(+i)!==null && layerOf(+i) && o.g[+i] && (t==="p"||t==="s"||t==="b")) o.deck[i]=t; });
   Object.entries(d.flip||{}).forEach(([i,v])=>{ if(o.deck[i]==="s") o.flip[i]=v?1:0; });
   // rochers et trouvailles : une ancienne partie les reçoit dans ce qui reste à creuser
@@ -2436,7 +2459,7 @@ function render(){
         // liquides : toutes les cases sur la même horloge, pour que la nappe coule d'un bloc
         if(!/ hz-[wl]/.test(cls)) el.style.removeProperty("--d");
         else if(!el.style.getPropertyValue("--d")){ const s=performance.now()/1000; el.style.setProperty("--d",`-${(s%6).toFixed(3)}s`); el.style.setProperty("--px",`${i%COLS%2*100}%`); el.style.setProperty("--py",`${rowOf(i)%2*100}%`); }
-        const tex=ASSETS.layer[L], st=el.style;
+        const tex=ASSETS.layer[S.obs[i]?15:L], st=el.style; // l'obsidienne a sa texture
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
         // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
         const soil = tex && (!B || L>0); // un bâtiment sous terre garde la galerie autour de lui
@@ -2663,7 +2686,7 @@ function cellHTML(i){
     return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","La case redevient comme avant, sans remboursement");
   }
   const vein=isVein(i), work=!S.g[i]||vein;
-  const what = KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||(kindOf(i)==="gem"&&!S.g[i])?`Filon : ${resOf(i)}` :
+  const what = S.obs[i]?"Bloc d'obsidienne (très dur)" : KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||(kindOf(i)==="gem"&&!S.g[i])?`Filon : ${resOf(i)}` :
     S.deck[i]?DECK[S.deck[i]].name : S.g[i]?"Galerie" : kindOf(i)==="boulder"?`Rocher : ${resOf(i)} (2× plus long)`:`Terre : ${resOf(i)}`;
   h=head(`${what} · couche ${L}`)+h;
   if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
@@ -2954,6 +2977,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.56","25/12/2026",["Quand l'eau touche la lave, la case se fige en obsidienne : minable, mais 8 fois plus longue que la terre"]],
  ["4.55","25/12/2026",["Nouveau bâtiment, le Pétrificateur (couche 10) : posé juste au-dessus d'une fuite de lave, il la bouche et change la lave en pierre"]],
  ["4.54","25/12/2026",["La taupe ne lève les bras que lorsqu'elle trouve quelque chose"]],
  ["4.53","25/12/2026",["La taupe creuse pour de vrai : nouvelle animation en 8 images"]],
