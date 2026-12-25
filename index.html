@@ -773,6 +773,7 @@ const walkSpeed = L=>4*(1+(hasIn("lift",L)?.5:0));
 const maxLevel = b=>BUILD[b.t].fixe ? 1 : MAX_LEVEL;
 /** Pourquoi ce bâtiment ne peut pas être ajouté dans la couche L, ou null. */
 const already = (key,L)=>BUILD[key].seul && buildings(key).length ? "Déjà construit : un seul suffit" : BUILD[key].parCouche && hasIn(key,L) ? "Déjà un dans cette couche" : null;
+const SLEEP_RATE = 90/120; // endormi à 0, réveillé à 90 d'endurance : 2 minutes sans Dortoir ni Logistique
 const restBoost = ()=>(1+.1*S.logi)*(1+.25*best("dorm"));
 const healBoost = ()=>1+.5*best("infirm");
 const refEvery  = ()=>REF_EVERY*(1-.08*rank("metal"));
@@ -2062,7 +2063,7 @@ function tick(dt){
       if(w.dying>=STARVE_TIME) return faint(w,why);
     }
     if(w.state==="sleep"){
-      w.e = clamp(w.e + 4*restBoost()*(starving?.5:1)*dt);
+      w.e = clamp(w.e + SLEEP_RATE*restBoost()*(starving?.5:1)*dt);
       if(w.e<90) return;
       w.state="idle";
     }
@@ -3082,6 +3083,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.79","25/12/2026",["Les mineurs dorment 2 minutes ; le Dortoir raccourcit toujours leur sommeil"]],
  ["4.78","25/12/2026",["Les images remplacées (comme le Dégazeur) s'affichent bien après une mise à jour"]],
  ["4.77","25/12/2026",["Le Dégazeur et son ouvrier ont leurs nouveaux dessins"]],
  ["4.76","25/12/2026",["Le Ventilateur devient le Dégazeur : il aspire le gaz et ne refroidit plus","Le Refroidisseur arrive dès la couche 4, au même coût, et c'est lui seul qui refroidit (la Combinaison ignifugée le demande)"]],
@@ -3284,7 +3286,7 @@ function renderMiner(k){
     const t=remaining(w.goal);
     time = w.state==="walk" ? `En route. Creusage de la case : ${fmt((1-(S.prog[w.goal]||0))*digTime(w.goal)/digBoost(w,w.goal))} à un seul.`
                             : `⏱ Temps restant sur la case : ${fmt(t)} (${Math.round((S.prog[w.goal]||0)*100)} %)`;
-  } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(4*restBoost()*(S.food<=0?.5:1)))}`;
+  } else if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(Math.max(0,90-w.e)/(SLEEP_RATE*restBoost()*(S.food<=0?.5:1)))}`;
   set("mtime",time);
   set("mft", w.h<=0?"affamé !":w.h<=HUNGRY?(S.food<10?"faim, mais la réserve est vide":"faim"):`rassasié à ${Math.round(w.h)} %`); set("met",Math.round(w.e)+" %"); set("mot",Math.round(w.o)+" %");
   $("#mfb").style.width=w.h+"%"; $("#meb").style.width=w.e+"%"; $("#mob").style.width=w.o+"%";
