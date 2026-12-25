@@ -2378,7 +2378,7 @@ function render(){
     sec.classList.remove("fog");
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : gasIn(L) ? "☁️ Gaz" : covered(L) ? "O2 ✓" : "⚠ Sans O2";
-    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<0?" cold":t>30?" hot":""}">🌡${t}°</em> `+head; }
+    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<0?" cold":t>30?" hot":""}">🌡${t}° ${t<0?"froid":t>30?"chaud":"bien"}</em> `+head; }
     if(L===open && L<NL && !why) head+=" · touchez le fond ↓";
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
@@ -2579,6 +2579,19 @@ const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
 /** Jauge de température d'une couche, avec son effet. */
+/** Ce que ressent un mineur là où il est, et quoi faire. */
+function feelHTML(w){
+  const L=layerOf(w.pos), t=L?tempAt(w.pos):TEMP[0], x=v=>String(+v.toFixed(1)).replace(".",",");
+  const need=k=>{ const B=BUILD[k]; return maxOpen()<B.unlock ? `${B.name} (débloqué à la couche ${B.unlock})` : B.name; };
+  const out=[];
+  if(t<0) out.push(`<b class="th cold">Il a froid</b> (${t} °C) : il mange ×${x(eats(L,w)/foodMult(L)*coldMult(temp(L)))}. À faire : ${need("boiler")} dans cette couche${PROT.cold&&!wears(w,"cold")?", ou la Combinaison fourrée":""}.`);
+  else if(t>30) out.push(`<b class="th hot">Il a trop chaud</b> (${t} °C) : il se fatigue ×${x(wears(w,"heat")?1+(heatMult(t)-1)/2:heatMult(t))}. À faire : ${need("fan")} ou ${need("cooler")} dans cette couche${t>temp(L)?", et des Blocs de pierre contre la lave":""}${!wears(w,"heat")?", ou la Combinaison ignifugée":""}.`);
+  else out.push(`<b>Température : il est bien</b> (${t} °C, confortable de 0 à 30).`);
+  if(gasIn(L)) out.push(`<b class="th hot">Du gaz dans la couche</b> : il étouffe et s'épuise. À faire : ${need("fan")} dans cette couche.`);
+  if(L && !covered(L)) out.push(`<b class="th cold">Pas d'oxygène ici</b>. À faire : un Générateur d'O2 dans cette couche ou au-dessus.`);
+  if(S.haz[w.pos]==="w") out.push(`<b class="th cold">Il est dans l'eau</b> : une Pompe juste au-dessus de la fuite.`);
+  return out.map(h=>`<p>${h}</p>`).join("");
+}
 function tempHTML(L,i){
   if(!L) return "";
   const t=i===undefined?temp(L):tempAt(i), x=v=>String(v).replace(".",",");
@@ -2899,6 +2912,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.45","25/12/2026",["La fiche d'un mineur dit s'il a froid, chaud ou s'il est bien, et quoi faire","Les couches affichent « froid », « chaud » ou « bien » à côté des degrés"]],
  ["4.44","25/12/2026",["Monte-charge : un seul niveau, un par couche, qui n'accélère que sa couche","12 bâtiments par couche au lieu de 5"]],
  ["4.43","25/12/2026",["Les nappes d'eau et de lave d'une seule tuile de haut ont de nouveau des vagues"]],
  ["4.42","25/12/2026",["L'eau et la lave forment une seule nappe : traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues sous la source"]],
@@ -3045,7 +3059,7 @@ function renderMiner(k){
       `<img class="portrait" src="assets/portrait_${LOOK[k]}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p>${TRADES[k].icon} <b>${TRADES[k].name}</b> : ${TRADES[k].text}.</p>`+
-      `<p id="mdo"></p><p id="mtime"></p>`+
+      `<p id="mdo"></p><p id="mtime"></p><div id="mfeel"></div>`+
       gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
       `<p id="mgear"></p>`+opt("gear","🎽 Équipement","Tenue et protections",false,`data-k="${k}"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
@@ -3055,6 +3069,7 @@ function renderMiner(k){
   }
   const set=(id,t)=>{ const n=$("#"+id); if(n._t!==t) n.textContent=n._t=t; };
   const left=w.zone.filter(toMine).length;
+  setHTML($("#mfeel"),feelHTML(w));
   set("mgear",gearTxt(w));
   set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
   let time="";
