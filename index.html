@@ -1500,7 +1500,35 @@ function resUses(n){
   if(cat==="energie") out.push("<b>Atelier</b> : améliore la logistique.","<b>Forage profond</b> : indispensable aux couches 7, 16 et 20.");
   return out;
 }
+/* ---------- ce que l'atelier et la taupe produisent ---------- */
+const GOODS_INFO={
+  lingot:{name:"Lingots", img:"ico_lingot", from:()=>`Fabriqués par la <b>Fonderie</b>, avec des colons affectés : ${chainTxt("smelter")}. À ne pas confondre avec l'<b>Alliage</b>, qui vient de la Raffinerie.`},
+  cristal:{name:"Cristaux de taupe", img:"ico_gem", from:()=>"Déterrés par la <b>taupe</b> seule, un par minute quand elle est nourrie (Atelier, dès la couche 2)."},
+  rouage:{name:"Rouages", img:"ico_rouage", from:()=>`Fabriqués par l'<b>Atelier d'usinage</b>, avec des colons affectés : ${chainTxt("cutter")}.`},
+  machine:{name:"Machines", img:"ico_machine", from:()=>`Fabriquées par l'<b>Assembleuse</b>, avec des colons affectés : ${chainTxt("assembler")}.`}
+};
+const goodsImg = g=>`<img class="ri" src="assets/${GOODS_INFO[g].img}.png" alt="">`;
+const chainTxt = t=>{ const c=CHAIN[t]; return Object.entries(c.need).map(([r,q])=>`${q} ${r==="minerai"?"minerais":r==="roche"?"roche":r==="energie"?"énergie":r==="alliage"?"alliages":GOODS_INFO[r]?GOODS_INFO[r].name.toLowerCase():r}`).join(" + ")+` pour 1, en ${fmt(c.time)}`; };
+function goodsUses(g){
+  const out=[];
+  for(const [t,c] of Object.entries(CHAIN)) if(c.need[g]) out.push(`<b>${BUILD[t].name}</b> : ${c.need[g]} par ${GOODS_INFO[c.out].name.toLowerCase().replace(/s$/,"")}.`);
+  const built=Object.values(BUILD).filter(B=>B.cost.some(c=>c[g])).map(B=>B.name);
+  if(built.length) out.push(`<b>Construire ou améliorer</b> : ${built.join(", ")}.`);
+  const lv={lingot:5,cristal:5,rouage:6,machine:8}[g];
+  out.push(`<b>Tous les bâtiments</b> : nécessaires à partir du niveau ${lv}.`);
+  const sewn=TIERS.filter(t=>t[2][g]).map(t=>`${t[0]} (${t[2][g]})`);
+  if(sewn.length) out.push(`<b>Vestiaire</b> : ${sewn.join(", ")}.`);
+  if(PLOTS.some(p=>p.cost[g])) out.push("<b>Surface</b> : achat de parcelles.");
+  if(g!=="cristal") out.push("<b>Convois</b> : certains en demandent.");
+  return out;
+}
+function goodsHTML(g,from){
+  const I=GOODS_INFO[g];
+  return head(goodsImg(g)+I.name)+`<p>En stock : <b>${S.goods[g]}</b>. ${I.from()}</p><h3>À QUOI ÇA SERT</h3>`+goodsUses(g).map(t=>`<p>${t}</p>`).join("")+
+    `<button class="opt" data-nav="${from==="wiki"?"wiki":"stock"}">← Retour ${from==="wiki"?"à l'encyclopédie":"aux stocks"}</button>`;
+}
 function resHTML(n,from){
+  if(GOODS_INFO[n]) return goodsHTML(n,from);
   const special=n==="Alliages"||n==="Énergie";
   const qty=n==="Alliages"?S.alliage:n==="Énergie"?Math.floor(S.energie):Math.floor(S.res[n]||0);
   const where=special?(n==="Alliages"?"Fabriqués par la Raffinerie, ou gagnés dans les coffres et les commandes.":"Produite par la Centrale Énergétique.")
@@ -2807,12 +2835,14 @@ function upHTML(){
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
 }
 function stockHTML(){
-  const btn=(n,img,q)=>`<button class="res" data-act="res" data-n="${n}">${img}<span>${n}</span><b>${q}</b></button>`;
-  const goods=GOODS.filter(g=>S.goods[g]).map(g=>`<span class="chip">${CATS[g]} : ${S.goods[g]}</span>`).join(" ");
-  const rows=btn("Alliages",ui("alliage"),S.alliage)+btn("Énergie",ui("energie"),Math.floor(S.energie))+
+  const btn=(n,img,q,name=n)=>`<button class="res" data-act="res" data-n="${n}">${img}<span>${name}</span><b>${q}</b></button>`;
+  // en tête : les lingots et les cristaux de taupe, puis les rouages et les machines quand il y en a
+  const goods=["lingot","cristal","rouage","machine"].filter(g=>g==="lingot"||g==="cristal"||S.goods[g])
+    .map(g=>btn(g,goodsImg(g),S.goods[g],GOODS_INFO[g].name)).join("");
+  const rows=goods+btn("Alliages",ui("alliage"),S.alliage)+btn("Énergie",ui("energie"),Math.floor(S.energie))+
     Object.entries(S.res).filter(([,q])=>q>0).map(([n,q])=>btn(n,`<img class="ri" src="${resImg(n)}" alt="">`,q)).join("");
   const plans=Object.entries(S.plans).filter(([,q])=>q>0).map(([t,q])=>`<p>${BUILD[t].name} : <b>${q}</b> construction(s) gratuite(s)</p>`).join("");
-  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p>${goods?`<p>${goods}</p>`:""}<div class="reslist">${rows}</div>`+
+  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><div class="reslist">${rows}</div>`+
     (S.colons||housing()?`<p>🧑 Colons : ${S.colons}/${housing()}, ${idle()} libre(s)${S.cold?" · ils grelottent !":""}</p>`:"")+
     (plans?`<h3>PLANS</h3>${plans}`:"")+
     `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length}/${FOSSILS.length} fossiles exposés</small></button>`+
@@ -3000,6 +3030,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.64","25/12/2026",["Stocks : les lingots et les cristaux de taupe sont en tête, avec leur fiche détaillée"]],
  ["4.63","25/12/2026",["Lave pétrifiée plus sombre et plus rouge, avec la botte, la cuillère et l'os entiers"]],
  ["4.62","25/12/2026",["La lave pétrifiée a sa propre image"]],
  ["4.61","25/12/2026",["Neuf nouveaux dessins à la place des derniers symboles (bulle de la taupe, Zzz, emplacement à construire, boutons de zone…)"]],
