@@ -546,7 +546,7 @@ const NPC = {
   boiler:{ job:"Chaudronnier", color:"#b8432a", carry:"🔥" },
   fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" },
   pump: { job:"Pompiste",    color:"#2a7fc4", carry:"🪣" },
-  seal: { job:"Pétrificateur", color:"#c4472a", carry:"🗿" },
+  seal: { job:"Pétrificateur", color:"#c4472a", carry:"🪨" },
   cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" },
   wardrobe:{ job:"Couturière", color:"#c4558f", carry:"🧵" },
   house:{ job:"Voisin",     color:"#c98a4a", carry:"📦" },
@@ -2249,7 +2249,7 @@ const EMO={"💫":"ico_dizzy","🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_
   "🎽":"ico_wardrobe","🧵":"ico_couturiere","🥾":"prot_water","🧥":"prot_cold","😷":"prot_gas","🧯":"prot_heat","🦴":"res_fossiles",
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes","🛠":"ui_atelier",
   "⚡":"ui_energie","📦":"ui_stocks","🍽":"ui_food","🌙":"moon","☀":"sun","🐹":"mole_happy","🧱":"hz_block","🪨":"boulder_1","🪜":"decor_escalier",
-  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","❄":"cooler_1",
+  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🗿":"seal_1","❄":"cooler_1",
   "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20",
   "⚙":"ico_rouage","🤖":"ico_machine","🧑":"ico_colon","🌨":"ico_tempete","🌟":"ico_eclat","🚧":"ico_parcelle","👤":"ico_affecter"};
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
@@ -2954,6 +2954,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.56","25/12/2026",["Le Pétrificateur et son ouvrier ont leurs images"]],
  ["4.55","25/12/2026",["Nouveau bâtiment, le Pétrificateur (couche 10) : posé juste au-dessus d'une fuite de lave, il la bouche et change la lave en pierre"]],
  ["4.54","25/12/2026",["La taupe ne lève les bras que lorsqu'elle trouve quelque chose"]],
  ["4.53","25/12/2026",["La taupe creuse pour de vrai : nouvelle animation en 8 images"]],
