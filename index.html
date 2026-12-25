@@ -317,7 +317,7 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .mole.marche{width:23px;height:26px;background-size:400% 100%;background-position:0 100%;animation:molerepos .56s steps(4,jump-none) infinite}
 .mole.gauche{scale:-1 1}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
-.mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_gem.png) 50% 30%/19px 19px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
+.mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_cristal.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
 .cell.ground.plot:not(.tree)::before{content:"";position:absolute;inset:0;background:url(assets/decor_cloture.png) left bottom/100% auto repeat-x;pointer-events:none}
 .cell.ground.plot .deco::after{content:none}
 .cell.ground.plot.sign::after{content:"À vendre";position:absolute;left:50%;bottom:2px;translate:-50% 0;width:58px;height:75px;white-space:nowrap;text-align:center;font:800 8.5px/49px system-ui,sans-serif;text-indent:-3px;color:#2a1606;text-shadow:0 1px #e8c48a;background:url(assets/decor_panneau.png) center/contain no-repeat;z-index:3;pointer-events:none}
@@ -432,7 +432,7 @@ const RES = {};
 LAYERS.forEach((l,L)=>l.res.forEach(r=>{
   if(!RES[r]) RES[r] = { cat: r==="Bois"?"bois": ROCK.includes(r)?"roche": r==="Charbon"?"charbon":"minerai", val: 1+Math.floor(L/5) };
 }));
-const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or", lingot:'<img class="emo" src="assets/ico_lingot.png" alt=""> Lingots', rouage:"⚙ Rouages", machine:"🤖 Machines", cristal:"💎 Cristaux de taupe" };
+const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or", lingot:'<img class="emo" src="assets/ico_lingot.png" alt=""> Lingots', rouage:"⚙ Rouages", machine:"🤖 Machines", cristal:'<img class="emo" src="assets/ico_cristal.png" alt=""> Cristaux de taupe' };
 const GOODS=["lingot","rouage","machine","cristal"];
 
 const FOOD_RATE=.25; // nourriture par seconde et par niveau de Serre
@@ -1550,7 +1550,7 @@ function resUses(n){
 /* ---------- ce que l'atelier et la taupe produisent ---------- */
 const GOODS_INFO={
   lingot:{name:"Lingots", img:"ico_lingot", from:()=>`Fabriqués par la <b>Fonderie</b>, avec des colons affectés : ${chainTxt("smelter")}. À ne pas confondre avec l'<b>Alliage</b>, qui vient de la Raffinerie.`},
-  cristal:{name:"Cristaux de taupe", img:"ico_gem", from:()=>"Déterrés par la <b>taupe</b> seule, un par minute quand elle est nourrie (Atelier, dès la couche 2)."},
+  cristal:{name:"Cristaux de taupe", img:"ico_cristal", from:()=>"Déterrés par la <b>taupe</b> seule, un par minute quand elle est nourrie (Atelier, dès la couche 2)."},
   rouage:{name:"Rouages", img:"ico_rouage", from:()=>`Fabriqués par l'<b>Atelier d'usinage</b>, avec des colons affectés : ${chainTxt("cutter")}.`},
   machine:{name:"Machines", img:"ico_machine", from:()=>`Fabriquées par l'<b>Assembleuse</b>, avec des colons affectés : ${chainTxt("assembler")}.`}
 };
@@ -1950,7 +1950,7 @@ function moleTick(dt){
   if(m.at===null){ m.at=moleSpot(); if(m.at===null) return; }
   if((m.t+=dt)<MOLE_DIG){ if(fete && m.show<=0) m.at=moleSpot(); return; } // la fête finie, elle change de coin
   m.t=0; m.show=MOLE_SHOW; S.goods.cristal++; sfx("ressource");
-  toast(`💎 La taupe a déterré un cristal (${S.goods.cristal}).`,3000);
+  toast(`<img class="emo" src="assets/ico_cristal.png" alt=""> La taupe a déterré un cristal (${S.goods.cristal}).`,3000);
 }
 function moleHTML(){
   if(!S.mole) return maxOpen()<2 ? "" : opt("adopt","🐹 Adopter la taupe",`${MOLE_FOOD} nourriture · elle seule déterre les cristaux des tenues et des hauts niveaux`,S.food<MOLE_FOOD);
@@ -3115,6 +3115,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.86","25/12/2026",["Les cristaux de taupe ont leur propre dessin (bulle et Stocks)"]],
  ["4.85","25/12/2026",["Les boutons de sauvegarde ont leurs dessins"]],
  ["4.84","25/12/2026",["Options : enregistrez votre partie dans un fichier .txt et rechargez-la depuis ce fichier"]],
  ["4.83","25/12/2026",["La Fonderie ne fond plus qu'avec des cailloux, et les filons en rendent deux fois plus"]],
