@@ -947,12 +947,13 @@ function retarget(w){
   return clear(route(prev,w.goal));
 }
 
-const WOOD_CAP=500; // au-delà, le bois ne sert plus à rien : on arrête de le stocker
+// au-delà, le bois ne sert plus à rien : on arrête de le stocker ; +10 % par niveau de Logistique
+const woodCap = ()=>Math.round(500*(1+.1*S.logi));
 function addRes(name,q){
   const cur=S.res[name]||0;
-  S.res[name]=name==="Bois" ? Math.max(cur,Math.min(WOOD_CAP,cur+q)) : cur+q;
+  S.res[name]=name==="Bois" ? Math.max(cur,Math.min(woodCap(),cur+q)) : cur+q;
 }
-const woodFull = i=>KIND[i]==="tree" && (S.res.Bois||0)>=WOOD_CAP;
+const woodFull = i=>KIND[i]==="tree" && (S.res.Bois||0)>=woodCap();
 /** Ouvre le coffre ou ramasse le fossile caché dans la case, et renvoie le message. */
 function discover(i){
   const type=S.secrets[i], L=layerOf(i);
@@ -2317,7 +2318,7 @@ function restore(d){
   Object.entries(d.deck||{}).forEach(([i,t])=>{
     if(t!=="s" || cell(+i)===null || !o.g[+i]) return;
     if(o.rocks[+i-COLS]) o.deck[i]="p";
-    else o.res.Bois=Math.max(o.res.Bois||0,Math.min(WOOD_CAP,(o.res.Bois||0)+8));
+    else o.res.Bois=Math.max(o.res.Bois||0,Math.min(Math.round(500*(1+.1*Math.min(10,n(d.logi)))),(o.res.Bois||0)+8));
   });
   o.secrets = d.secrets ? Object.fromEntries(Object.entries(d.secrets).filter(([i,t])=>cell(+i)!==null&&(t==="chest"||t==="fossil"))) : placeSecrets(o.g,o.b);
   // fuites pas encore découvertes au plafond d'une couche : on les descend ; les fuites déjà percées ne bougent pas
@@ -2528,7 +2529,7 @@ function render(){
   const ore = Object.entries(S.res).reduce((a,[n,q])=>a+(["minerai","charbon"].includes(RES[n].cat)?q:0),0);
   setHTML($("#chips"),[
     [`${ui("food")}${Math.floor(S.food)}/${foodCap()}`, S.food<=0],
-    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${WOOD_CAP}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
+    [`<img class="ri" src="${resImg("Bois")}" alt="Bois">${totals.bois}/${woodCap()}`], [`<img class="ri" src="${resImg("Cailloux")}" alt="Roche">${totals.roche}`], [`${ui("ore")}Minerais ${ore}`],
     [`${ui("alliage")}${S.alliage}`], [`${ui("energie")}${Math.floor(S.energie)}/${powerCap()}`], ...(S.coins?[[`🪙 ${S.coins}`]]:[])
   ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+ordersChip()+
     (S.contract?`<button class="chip orders${affordable(S.contract.need)?" ready":""}" data-nav="contract"><img class="emo" src="assets/ico_contrat.png" alt=""> Convoi ${clock(S.contract.t)}</button>`:"")+
@@ -2905,7 +2906,7 @@ function upHTML(){
   return head(ui("atelier")+"Atelier")+hireHTML()+moleHTML()+
     opt("pick",`Pioche / Forage → Niv.${S.pick+1}`,`${costTxt(pc)} — bloc de base ${fmt(BASE_TIME/pickSpeed())} → ${fmt(BASE_TIME/(pickSpeed()+.35))}`,S.pick>=PICK_MAX||best("forge")<forgeNeeded()||!affordable(pc))+
     (S.pick<PICK_MAX && best("forge")<forgeNeeded() ? `<p class="warn">⚒ Il faut une Forge niveau ${forgeNeeded()} pour monter la pioche plus haut.</p>` : "")+
-    opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — stocks +10 %, repos +10 %, conso nourriture −3 %, O2 −6 %`,S.logi>=10||!affordable(lc))+
+    opt("logi",ui("logistique")+(S.logi>=10?"Logistique / Stockage : max":`Logistique / Stockage → Niv.${S.logi+1}`),`${costTxt(lc)} — réserves de bois, nourriture et énergie +10 %, repos +10 %, conso nourriture −3 %, O2 −6 %`,S.logi>=10||!affordable(lc))+
     (S.pick<23?`<p>Pioche Niv.${pickNeeded(Math.max(11,Math.floor((S.pick-5)/2)+12))} requise pour la couche ${Math.max(11,Math.floor((S.pick-5)/2)+12)}.</p>`:"")+
     `<p>Réservoir / Portée O2 : touchez un Générateur d'O2 pour l'améliorer (3 couches max par module).</p>`+
     `<p>Les Alliages viennent de la Raffinerie (couche 2). L'Énergie de départ est une réserve : elle se recharge avec la Centrale (couche 5).</p>`;
@@ -3106,6 +3107,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.93","25/12/2026",["La Logistique augmente aussi la réserve de bois : +10 % par niveau, jusqu'à 1000"]],
  ["4.92","25/12/2026",["Encyclopédie : le bon voisinage de chaque bâtiment est indiqué"]],
  ["4.91","25/12/2026",["15 bâtiments par couche sous terre au lieu de 12"]],
  ["4.90","25/12/2026",["Bon voisinage : le +25 % est en vert ou en rouge dans la fiche du bâtiment (plus de badge dans la mine)"]],
