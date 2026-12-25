@@ -1025,10 +1025,12 @@ function showVictory(){
   v.querySelector("button").onclick=()=>v.hidden=true;
 }
 
-/* ---------- filons de secours : jamais à court de minerai pour de bon ---------- */
-const REGROW_AFTER=120; // secondes sans aucun filon accessible
+/* ---------- filons qui repoussent : jamais à court de minerai pour de bon ---------- */
+const REGROW_AFTER=120; // secondes de mine entre deux repousses, qu'il reste des filons ou non
 let regrowT=0;
 function regrow(dt){
+  if((regrowT+=dt)<REGROW_AFTER) return;
+  regrowT=0;
   const open=i=>layerOf(i)<=maxOpen() && !blocked(layerOf(i)) && !S.b[i] && !S.deck[i];
   // seuls comptent les filons qu'un mineur peut atteindre (ni sous un bâtiment, ni coupé par l'eau ou la lave)
   const {dist}=paths(START);
@@ -1038,10 +1040,13 @@ function regrow(dt){
   const wanted=[...Object.entries(S.pick<PICK_MAX?pickCost():{}),...Object.entries(gearWish())];
   Object.entries(S.b).forEach(([i,x])=>{ if(x.l<maxLevel(x)) wanted.push(...Object.entries(upCost(+i))); });
   const lack=wanted.find(([r,q])=>RES[r] && (S.res[r]||0)<q && gems.some(i=>gemName(i)===r) && !live.some(i=>gemName(i)===r));
-  if(!gems.length || (live.length && !lack)){ regrowT=0; return; }
-  if((regrowT+=dt)<REGROW_AFTER) return;
-  regrowT=0;
-  const back=lack ? gems.filter(i=>gemName(i)===lack[0]).slice(-3) : []; // les plus profonds
+  // roche qui manque (basalte…) : un filon de sa couche repousse, les filons en rendent aussi
+  const back=[];
+  for(const r of [...new Set(wanted.filter(([r,q])=>RES[r]&&RES[r].cat==="roche"&&(S.res[r]||0)<q).map(([r])=>r))].sort(()=>Math.random()-.5)){
+    const i=gems.filter(i=>usesLeft(i)<=0 && !back.includes(i) && LAYERS[layerOf(i)].res.includes(r)).pop();
+    if(i!==undefined && back.length<2) back.push(i);
+  }
+  if(lack) back.push(...gems.filter(i=>gemName(i)===lack[0] && !back.includes(i)).slice(-(3-back.length))); // les plus profonds
   // et d'autres au hasard, pour que la Raffinerie ait toujours de quoi faire des alliages
   const rest=gems.filter(i=>usesLeft(i)<=0 && !back.includes(i));
   while(back.length<3 && rest.length) back.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
@@ -3083,6 +3088,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.80","25/12/2026",["À l'essai : 3 filons épuisés repoussent toutes les 2 minutes, même s'il en reste d'autres","S'il manque une roche (basalte…), un des filons repousse dans sa couche"]],
  ["4.79","25/12/2026",["Les mineurs dorment 2 minutes ; le Dortoir raccourcit toujours leur sommeil"]],
  ["4.78","25/12/2026",["Les images remplacées (comme le Dégazeur) s'affichent bien après une mise à jour"]],
  ["4.77","25/12/2026",["Le Dégazeur et son ouvrier ont leurs nouveaux dessins"]],
