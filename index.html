@@ -614,7 +614,7 @@ const newLog = ()=>({dug:0,loot:{},chests:0,fossils:0,pages:0,falls:0,hurt:0,lay
 const COLS=12, DEPTH=12, BASE_LAYERS=20;
 let NL=BASE_LAYERS, ROWS=2+NL*DEPTH, N=ROWS*COLS; // la mine n'a pas de fond : elle gagne une couche à mesure qu'on descend
 const OLD_DEPTH=6, OLD_N=(2+20*OLD_DEPTH)*COLS; // grille des sauvegardes d'avant la 4.5
-const MAX_BUILD=12;                        // bâtiments max par couche souterraine
+const MAX_BUILD=15;                        // bâtiments max par couche souterraine
 // la surface est une longue bande : la rangée 1 (colonnes 12 à 23) puis, à sa droite, la rangée 0 (0 à 11) ; elle est vendue par parcelles de 3 cases
 const PLOTS=[{cells:[21,22,23],cost:{alliage:200,lingot:10}},{cells:[12,13,14],cost:{alliage:500,lingot:30,rouage:5}},{cells:[0,1,2],cost:{alliage:1200,rouage:30,machine:3}},
   {cells:[3,4,5],cost:{alliage:2000,rouage:50,machine:6}},{cells:[6,7,8],cost:{alliage:3000,rouage:80,machine:10}},{cells:[9,10,11],cost:{alliage:5000,rouage:120,machine:20}}];
@@ -3099,6 +3099,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.91","25/12/2026",["15 bâtiments par couche sous terre au lieu de 12"]],
  ["4.90","25/12/2026",["Bon voisinage : le +25 % est en vert ou en rouge dans la fiche du bâtiment (plus de badge dans la mine)"]],
  ["4.89","25/12/2026",["Bon voisinage visible sur les bâtiments : +25 % en vert quand il joue, en rouge sinon"]],
  ["4.88","25/12/2026",["Bon voisinage : les partenaires s'aident jusqu'à 3 cases de distance, dans la même couche"]],
