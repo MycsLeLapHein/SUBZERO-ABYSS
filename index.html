@@ -35,11 +35,7 @@ button.chip.ready{background:#2f7d32;border-color:#a6ff7a}
 .bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0}
 .bar.o i{background:#7fe7ff}.bar.e i{background:#ffd166}
-.tp{display:flex;flex-direction:column;margin-top:3px;font-size:10px}
-.tp[hidden]{display:none}
-.tp b{font-size:10px;white-space:nowrap}
-.tp .thermo{display:block;height:5px;margin:2px 0 1px}
-.tp .thermo i{top:-2px;height:9px;width:3px}
+.bar.t.cold i{background:#4aa8ff}.bar.t.ok i{background:#5fd38a}.bar.t.hot i{background:#ff4b3a}
 main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
@@ -2271,7 +2267,7 @@ function buildMine(){
     m.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>'; return m;
   });
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
-    `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div><div class="tp"><b></b><span class="thermo"><i></i></span></div></button>`).join("");
+    `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div><div class="bar t"><i></i></div></button>`).join("");
 }
 /** Tirer la surface à la souris (au doigt, le défilement est natif). Au départ, on montre le milieu du camp. */
 function dragPan(pan){
@@ -2383,7 +2379,7 @@ function render(){
     sec.classList.remove("fog");
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : gasIn(L) ? "☁️ Gaz" : covered(L) ? "O2 ✓" : "⚠ Sans O2";
-    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<0?" cold":t>30?" hot":""}">🌡${t}° ${t<0?"froid":t>30?"chaud":"bien"}</em> `+head; }
+    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<0?" cold":t>30?" hot":""}">🌡${t}°</em> `+head; }
     if(L===open && L<NL && !why) head+=" · touchez le fond ↓";
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
@@ -2442,8 +2438,8 @@ function render(){
     setHTML(card.children[1], icons(stateTxt(w)));
     card.children[2].firstChild.style.width=w.o+"%";
     card.children[3].firstChild.style.width=w.e+"%";
-    showTemp(card.children[4],w);
-    card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
+    const t=showTemp(card.children[4],w);
+    card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} % · ${t} °C`;
   });
   renderNPCs();
   renderMole();
@@ -2585,12 +2581,12 @@ const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
 /** Jauge de température d'une couche, avec son effet. */
-/** Jauge de température d'un mineur : froid sous 0 °C, chaud au-delà de 30 °C. */
-function showTemp(el,w){
-  const t=layerOf(w.pos)?tempAt(w.pos):TEMP[0], cls=t<0?"cold":t>30?"hot":"";
-  const label=`${t<0?"froid":t>30?"chaud":"bien"} · ${t} °C`;
-  const b=el.firstElementChild;
-  if(b._t!==label){ b.textContent=b._t=label; b.className="th "+cls; el.lastElementChild.firstChild.style.left=clamp((t+30)/110*100)+"%"; }
+/** Jauge de température d'un mineur : bleue quand il a froid (sous 0 °C), verte quand il est bien, rouge quand il a chaud. */
+function showTemp(bar,w){
+  const t=layerOf(w.pos)?tempAt(w.pos):TEMP[0], fill=bar.firstElementChild;
+  bar.className="bar t "+(t<0?"cold":t>30?"hot":"ok");
+  fill.style.width=clamp((t+30)/90*100,8,100)+"%";
+  return t;
 }
 function tempHTML(L,i){
   if(!L) return "";
@@ -2912,6 +2908,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.47","25/12/2026",["La température d'un mineur est une jauge : bleue (froid), verte (bien), rouge (chaud)","Les couches n'affichent plus que les degrés"]],
  ["4.46","25/12/2026",["Jauge de température sur chaque mineur, en haut de l'écran et sur sa fiche"]],
  ["4.45","25/12/2026",["Les couches affichent « froid », « chaud » ou « bien » à côté des degrés"]],
  ["4.44","25/12/2026",["Monte-charge : un seul niveau, un par couche, qui n'accélère que sa couche","12 bâtiments par couche au lieu de 5"]],
@@ -3060,8 +3057,8 @@ function renderMiner(k){
       `<img class="portrait" src="assets/portrait_${LOOK[k]}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p>${TRADES[k].icon} <b>${TRADES[k].name}</b> : ${TRADES[k].text}.</p>`+
-      `<p id="mdo"></p><p id="mtime"></p><div class="gauge" id="mtemp">Température : <b></b><div class="thermo"><i></i></div></div>`+
-      gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
+      `<p id="mdo"></p><p id="mtime"></p>`+
+      `<div class="gauge">Température : <b id="mtt"></b><div class="bar t" id="mtb"><i></i></div></div>`+gauge("mf","Faim","f")+gauge("me","Énergie","e")+gauge("mo","Oxygène","o")+
       `<p id="mgear"></p>`+opt("gear","🎽 Équipement","Tenue et protections",false,`data-k="${k}"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
       opt("zone","▦ Choisir sa zone de minage","Il la creuse en entier, puis reprend au hasard",false,`data-k="${k}"`)+
@@ -3070,7 +3067,7 @@ function renderMiner(k){
   }
   const set=(id,t)=>{ const n=$("#"+id); if(n._t!==t) n.textContent=n._t=t; };
   const left=w.zone.filter(toMine).length;
-  const tm=$("#mtemp"); showTemp({firstElementChild:tm.children[0],lastElementChild:tm.children[1]},w);
+  set("mtt",`${showTemp($("#mtb"),w)} °C`);
   set("mgear",gearTxt(w));
   set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
   let time="";
