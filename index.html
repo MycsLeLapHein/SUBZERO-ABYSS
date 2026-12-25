@@ -270,15 +270,17 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.hz-w.src::after{background:#1f6fd0d9;box-shadow:inset 0 0 0 2px #fff9}
 .cell.hz-l.src::after{box-shadow:inset 0 0 0 2px #fff9}
 @keyframes lava{to{filter:brightness(1.3)}}
-/* eau et lave : une seule nappe. Traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues seulement sous la source */
+/* eau et lave : une seule nappe. Traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues sous la source et sur les nappes d'une tuile de haut */
 body.img-water .cell.hz-w:not(.src)::after{background:url(assets/hz_water_glisse.png) var(--px) 0/200% 100%,url(assets/hz_water_fond.png) var(--px) 0/200% 100%;border:0;box-shadow:none;opacity:.9;animation:glisse 2s linear var(--d,0s) infinite}
 body.img-water .cell.hz-w:not(.src).vg::after{animation-direction:reverse}
 body.img-water .cell.hz-w:not(.src).chute::after{background:url(assets/hz_water_coule.png) 0 var(--py)/100% 200%,url(assets/hz_water_fond.png) var(--px) 0/200% 100%;animation:coule 1s linear var(--d,0s) infinite;box-shadow:inset 2px 0 #fff5,inset -2px 0 #fff5}
 body.img-water .cell.hz-w:not(.src).vague::after{background:url(assets/hz_water_vague.png) var(--px) 100%/200% 150%;animation:vague 2s linear var(--d,0s) infinite;box-shadow:none}
+body.img-water .cell.hz-w:not(.src).vague.vg::after{animation-direction:reverse}
 body.img-lava .cell.hz-l:not(.src)::after{background:url(assets/hz_lava_glisse.png) var(--px) 0/200% 100%,url(assets/hz_lava_fond.png) var(--px) 0/200% 100%;border:0;box-shadow:none;opacity:1;animation:glisse 3s linear var(--d,0s) infinite}
 body.img-lava .cell.hz-l:not(.src).vg::after{animation-direction:reverse}
 body.img-lava .cell.hz-l:not(.src).chute::after{background:url(assets/hz_lava_coule.png) 0 var(--py)/100% 200%,url(assets/hz_lava_fond.png) var(--px) 0/200% 100%;animation:coule 2s linear var(--d,0s) infinite;box-shadow:inset 2px 0 #fff5,inset -2px 0 #fff5}
 body.img-lava .cell.hz-l:not(.src).vague::after{background:url(assets/hz_lava_vague.png) var(--px) 100%/200% 150%;animation:vague 3s linear var(--d,0s) infinite;box-shadow:none}
+body.img-lava .cell.hz-l:not(.src).vague.vg::after{animation-direction:reverse}
 @keyframes glisse{from{background-position:var(--px) 0,var(--px) 0}to{background-position:calc(var(--px) - 200%) 0,var(--px) 0}}
 @keyframes coule{from{background-position:0 calc(var(--py) + 200%),var(--px) 0}to{background-position:0 var(--py),var(--px) 0}}
 @keyframes vague{from{background-position:var(--px) 100%}to{background-position:calc(var(--px) - 200%) 100%}}
@@ -2286,15 +2288,18 @@ function stairClass(i){
   const suite=(near(under)&&S.deck[under]==="s"&&stairLeft(under)===left)||(near(side)&&S.deck[side]==="p");
   return "stair"+(left?" flip":"")+(suite?" suite":"");
 }
-/** Forme d'une case d'eau ou de lave : sous la source (vagues), chute (elle continue en dessous, ou descend d'au-dessus sans voisin), sinon nappe qui glisse en s'éloignant de la source. */
+/** Forme d'une case d'eau ou de lave : sous la source ou nappe d'une tuile de haut (vagues), chute (elle continue en dessous, ou descend d'au-dessus sans voisin), sinon nappe qui glisse en s'éloignant de la source. */
 function liquide(i){
   const t=S.haz[i]; if(t!=="w" && t!=="l") return "";
   const c=i%COLS, meme=j=>j>=0 && j<N && S.haz[j]===t && layerOf(j)===layerOf(i);
   if(S.src[i-COLS]===t && meme(i-COLS)) return " vague";
+  const src=Object.keys(S.src).find(k=>S.src[k]===t && layerOf(+k)===layerOf(i)), gauche=src!==undefined && c<src%COLS;
+  if(!meme(i-COLS) && !meme(i+COLS)) return gauche?" vague vg":" vague"; // une seule tuile de haut : vagues
+  const plat=j=>meme(j) && !meme(j-COLS) && !meme(j+COLS); // pied d'une chute dans une nappe d'une tuile : la vague continue
+  if(!meme(i+COLS) && ((c>0&&plat(i-1)) || (c<COLS-1&&plat(i+1)))) return gauche?" vague vg":" vague";
   const seul=j=>!(j%COLS>0&&meme(j-1)) && !(j%COLS<COLS-1&&meme(j+1)); // sans voisin liquide à gauche ni à droite
   if((seul(i)&&(meme(i+COLS)||meme(i-COLS))) || (meme(i+COLS)&&seul(i+COLS))) return " chute";
-  const src=Object.keys(S.src).find(k=>S.src[k]===t && layerOf(+k)===layerOf(i));
-  return src!==undefined && c<src%COLS ? " vg" : "";
+  return gauche ? " vg" : "";
 }
 function cellClass(i){
   const B=S.b[i], k=kindOf(i);
@@ -2888,6 +2893,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.43","25/12/2026",["Les nappes d'eau et de lave d'une seule tuile de haut ont de nouveau des vagues"]],
  ["4.42","25/12/2026",["L'eau et la lave forment une seule nappe : traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues sous la source"]],
  ["4.41","25/12/2026",["La tempête est fluide, sans à-coups"]],
  ["4.40","24/12/2026",["Une poche de gaz empoisonne toute sa couche (oxygène et énergie)","Le Ventilateur est disponible dès la couche 4"]],
