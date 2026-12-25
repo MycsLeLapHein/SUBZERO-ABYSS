@@ -1157,10 +1157,14 @@ function levelCost(b){
   c.cristal=2*n; // au-delà du 4e niveau, la taupe est indispensable
   return c;
 }
-function upCost(i){
-  const b=S.b[i];
+/** Le coût d'une amélioration sans les roches en trop. */
+function upBase(b){
   const ore=levelOre(b), {cristal,...plain}=levelCost(b), c=scale(rise({[ore]:oreQty(b.l), ...plain},b.l));
   if(cristal) c.cristal=cristal;
+  return c;
+}
+function upCost(i){
+  const b=S.b[i], ore=levelOre(b), c=upBase(b);
   // les roches en trop partent aussi dans le chantier ; on n'en réclame jamais plus qu'il n'en reste, donc rien ne se bloque
   const bulk=BULK.filter(([,L])=>L<=sourceLayer(ore)).pop(); if(!bulk) return c;
   const r=bulk[0], q=Math.min(Math.round(BULK_QTY*b.l*mid()), spareRock(r), Math.floor(have("roche")-(c.roche||0)));
@@ -1171,13 +1175,21 @@ const BULK=[["Calcaire",3],["Fossiles",4],["Eau",5],["Granit",6],["Basalte",8],[
 /** Ce qui reste d'une roche une fois mises de côté toutes les tenues pas encore cousues. */
 const spareRock = r=>Math.max(0, Math.floor((S.res[r]||0) - CREW.reduce((a,_,k)=>a+TIERS.slice(S.workers[k]?.gear||0).reduce((x,t)=>x+(t[2][r]||0),0),0)));
 const RESERVE=30;
-/** Quantité d'un minerai que la Raffinerie et la Centrale laissent de côté : pour la pioche et les améliorations. */
-function reserveOf(r,pc){
-  let need=Math.max(RESERVE, S.pick<PICK_MAX ? pc[r]||0 : 0);
-  need=Math.max(need,gearWish()[r]||0);
-  for(const x of Object.values(S.b)) if(x.l<maxLevel(x) && levelOre(x)===r) need=Math.max(need,Math.min(300,Math.round(oreQty(x.l)*lvlRise(x.l)*mid())));
-  return need;
+/** Ce que réclament la prochaine pioche, la prochaine tenue de chaque mineur et la prochaine amélioration de chaque bâtiment.
+    Entre bâtiments on garde le plus gros coût, pas leur somme : les ateliers ne restent jamais bloqués pour de bon. */
+function needs(){
+  const n={}, max=(c,cap)=>{ for(const [r,q] of Object.entries(c)) n[r]=Math.max(n[r]||0, cap && RES[r] && RES[r].cat==="minerai" ? Math.min(cap,q) : q); };
+  if(S.pick<PICK_MAX) max(pickCost());
+  if(buildings("wardrobe").length){
+    const gear={};
+    for(const w of S.workers) for(const [r,q] of Object.entries(TIERS[w.gear||0]?.[2]||{})) gear[r]=(gear[r]||0)+q;
+    max(gear);
+  }
+  for(const x of Object.values(S.b)) if(x.l<maxLevel(x)) max(upBase(x),300);
+  return n;
 }
+/** Quantité d'un minerai que la Raffinerie, la Centrale et les ateliers laissent de côté. */
+const reserveOf = (r,n)=>Math.max(RESERVE, n[r]||0);
 /* ---------- voisinages : deux bâtiments partenaires côte à côte s'aident ---------- */
 const PARTNERS={food:["pump","house"], house:["food"], power:["smelter","ref"], ref:["power"], smelter:["power","cutter"], cutter:["smelter","assembler"], assembler:["cutter"]};
 const friends = i=>{ const b=S.b[i]; if(!b||!PARTNERS[b.t]) return [];
@@ -1203,17 +1215,26 @@ const CHAIN={
 };
 const GOODS_CAP={lingot:200,rouage:100,machine:30}; // entrepôt plein : l'atelier s'arrête et ne consomme plus rien
 /** Minerais que les chaînes peuvent prendre : ce qui dépasse les réserves. */
-const spareOres = ()=>{ const pc=pickCost(); return Object.keys(S.res).filter(r=>RES[r].cat==="minerai").map(r=>[r,Math.max(0,S.res[r]-reserveOf(r,pc))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]); };
-/** Ce qu'un atelier peut prendre : la roche de la prochaine pioche reste toujours de côté. */
-const chainHave = c=>c==="roche" ? have(c)-(S.pick<PICK_MAX?pickCost().roche:0) : have(c);
+const spareOres = (n=needs())=>Object.keys(S.res).filter(r=>RES[r].cat==="minerai").map(r=>[r,Math.max(0,S.res[r]-reserveOf(r,n))]).filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]);
+/** Roches libres, cailloux d'abord. */
+const spareRocks = n=>Object.keys(S.res).filter(r=>RES[r].cat==="roche").map(r=>[r,Math.max(0,S.res[r]-(n[r]||0))]).filter(x=>x[1]>0)
+  .sort((a,b)=>(b[0]==="Cailloux")-(a[0]==="Cailloux") || b[1]-a[1]);
+/** Ce qu'un atelier peut prendre de c (il lui en faut q) sans toucher à ce que le joueur met de côté. */
+function chainFree(c,q,need,n){
+  const sum=l=>l.reduce((a,x)=>a+x[1],0);
+  if(c==="minerai") return sum(spareOres(n).map(([r,v])=>[r,Math.max(0,v-(need[r]||0))]));
+  if(c==="roche") return sum(spareRocks(n))-(n.roche||0);
+  // la réserve d'énergie et l'entrepôt sont plafonnés : on ne garde jamais plus que ce qu'ils peuvent contenir en trop
+  const cap=c==="energie" ? powerCap()-q : GOODS_CAP[c] ? GOODS_CAP[c]-q : Infinity;
+  return have(c)-Math.max(0,Math.min(n[c]||0,cap));
+}
 function feedChain(need){
-  const ores=need.minerai?spareOres():[];
-  if(need.minerai && ores.reduce((a,x)=>a+x[1],0)<need.minerai) return false;
-  if(Object.entries(need).some(([c,q])=>c!=="minerai" && chainHave(c)<q)) return false;
-  for(const [c,q] of Object.entries(need)){
-    if(c!=="minerai"){ take(c,q); continue; }
-    let left=q; for(const [r,n] of ores){ const u=Math.min(n,left); S.res[r]-=u; left-=u; if(!left) break; }
-  }
+  const n=needs();
+  if(Object.entries(need).some(([c,q])=>chainFree(c,q,need,n)<q)) return false;
+  const draw=(list,q)=>{ for(const [r,v] of list){ const u=Math.min(v,q); S.res[r]-=u; q-=u; if(!q) break; } };
+  for(const [c,q] of Object.entries(need)) if(c!=="minerai" && c!=="roche") take(c,q);
+  if(need.roche) draw(spareRocks(n),need.roche);
+  if(need.minerai) draw(spareOres(n),need.minerai);
   return true;
 }
 /** Pourquoi un atelier de la chaîne n'avance pas, ou null. */
@@ -1221,7 +1242,12 @@ function chainLock(b){
   if(!workersAt(b)) return "Aucun colon affecté";
   if(!fed()) return stormRaw()?"La tempête bloque le camp":S.food<=0?"Les colons ont faim":"Les colons grelottent : plus rien pour se chauffer";
   if(S.goods[CHAIN[b.t].out]>=GOODS_CAP[CHAIN[b.t].out]) return "Entrepôt plein";
-  const c=CHAIN[b.t], free=c.need.minerai?spareOres().reduce((a,x)=>a+x[1],0):0, miss=Object.entries(c.need).filter(([k,q])=>k==="minerai"?free<q:chainHave(k)<q).map(([k,q])=>k==="minerai"?`${q} minerais libres (vous en avez ${Math.floor(free)} ; les autres sont gardés pour la pioche, les tenues et les améliorations)`:CATS[k]||k);
+  const c=CHAIN[b.t], n=needs(), kept="gardés pour la pioche, les tenues et les améliorations";
+  const miss=Object.entries(c.need).filter(([k,q])=>chainFree(k,q,c.need,n)<q).map(([k,q])=>{
+    if(k==="minerai") return `${q} minerais libres (vous en avez ${Math.floor(chainFree(k,q,c.need,n))} ; les autres sont ${kept})`;
+    const nom=k==="roche"?"roche":CATS[k]||k;
+    return have(k)<q ? nom : `${nom} disponible (le stock est gardé pour la pioche, les tenues et les améliorations)`;
+  });
   return miss.length?`Il manque : ${miss.join(", ")}`:null;
 }
 /* ---------- convois : livraisons à honorer avant leur départ ---------- */
@@ -1983,7 +2009,7 @@ function tick(dt){
     for(let n=Math.floor(eff("ref")+Math.random()); n>0; n--){
       // 2 points de valeur = 1 alliage ; le charbon reste à la Centrale, et une réserve reste en stock
       let need = 2;
-      const pc = pickCost(), spare = r=>Math.max(0,(S.res[r]||0)-reserveOf(r,pc));
+      const pc = needs(), spare = r=>Math.max(0,(S.res[r]||0)-reserveOf(r,pc));
       const ores = Object.keys(S.res).filter(r=>RES[r].cat==="minerai" && spare(r)>0);
       if(ores.reduce((a,r)=>a+spare(r)*RES[r].val,0) < need) break;
       ores.sort((a,b)=>spare(b)-spare(a));
@@ -1997,7 +2023,7 @@ function tick(dt){
   if(timers.power>=POWER_EVERY){
     timers.power -= POWER_EVERY;
     for(let n=Math.floor(eff("power")+Math.random()); n>0 && S.energie<=powerCap()-10; n--){
-      const pc=pickCost(), spare=r=>(S.res[r]||0)-reserveOf(r,pc);
+      const pc=needs(), spare=r=>(S.res[r]||0)-reserveOf(r,pc);
       const ores=Object.keys(S.res).filter(r=>RES[r].cat==="minerai" && S.res[r]>0).sort((a,b)=>spare(b)-spare(a));
       // on brûle le surplus ; la réserve ne part en fumée que si l'énergie va manquer
       const fuel = FUEL.find(f=>spare(f)>0) || ores.find(r=>spare(r)>0) ||
@@ -3088,6 +3114,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.82","25/12/2026",["La Fonderie et les autres ateliers ne touchent plus à ce qu'il vous faut pour la pioche, les tenues et les améliorations"]],
  ["4.81","25/12/2026",["Les filons rendent deux fois plus de roche (basalte, argile, terre…), cailloux exceptés"]],
  ["4.80","25/12/2026",["À l'essai : 3 filons épuisés repoussent toutes les 2 minutes, même s'il en reste d'autres","S'il manque une roche (basalte…), un des filons repousse dans sa couche"]],
  ["4.79","25/12/2026",["Les mineurs dorment 2 minutes ; le Dortoir raccourcit toujours leur sommeil"]],
