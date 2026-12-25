@@ -432,9 +432,9 @@ const BUILD = {
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", min:0, unlock:2, seul:true,
           cost:[{bois:60},{bois:80,alliage:25},{bois:120,alliage:60},{bois:160,alliage:140}],
           desc:l=>`Les mineurs récupèrent leur énergie ${25*l} % plus vite` },
-  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", min:0, unlock:4, seul:true,
+  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", min:0, unlock:4, parCouche:true, fixe:true,
           cost:[{roche:100,alliage:30},{alliage:60,energie:20},{alliage:140,energie:40},{alliage:280,energie:60}],
-          desc:l=>`Les mineurs se déplacent ${50*l} % plus vite dans les galeries` },
+          desc:()=>`Un par couche : les mineurs s'y déplacent 50 % plus vite` },
   lab:  { name:"Laboratoire", icon:"🧪", color:"#7dffd9", min:0, unlock:5, seul:true,
           cost:[{alliage:60,energie:20},{alliage:100,energie:40},{alliage:200,energie:60},{alliage:400,energie:80}],
           desc:l=>`Étudie les fossiles : recherches jusqu'au rang ${l+1}` },
@@ -586,7 +586,7 @@ const newLog = ()=>({dug:0,loot:{},chests:0,fossils:0,pages:0,falls:0,hurt:0,lay
 const COLS=12, DEPTH=12, BASE_LAYERS=20;
 let NL=BASE_LAYERS, ROWS=2+NL*DEPTH, N=ROWS*COLS; // la mine n'a pas de fond : elle gagne une couche à mesure qu'on descend
 const OLD_DEPTH=6, OLD_N=(2+20*OLD_DEPTH)*COLS; // grille des sauvegardes d'avant la 4.5
-const MAX_BUILD=5;                         // bâtiments max par couche souterraine
+const MAX_BUILD=12;                        // bâtiments max par couche souterraine
 // la surface est une longue bande : la rangée 1 (colonnes 12 à 23) puis, à sa droite, la rangée 0 (0 à 11) ; elle est vendue par parcelles de 3 cases
 const PLOTS=[{cells:[21,22,23],cost:{alliage:200,lingot:10}},{cells:[12,13,14],cost:{alliage:500,lingot:30,rouage:5}},{cells:[0,1,2],cost:{alliage:1200,rouage:30,machine:3}},
   {cells:[3,4,5],cost:{alliage:2000,rouage:50,machine:6}},{cells:[6,7,8],cost:{alliage:3000,rouage:80,machine:10}},{cells:[9,10,11],cost:{alliage:5000,rouage:120,machine:20}}];
@@ -728,12 +728,18 @@ const buildCount = L=>Object.keys(S.b).filter(i=>layerOf(+i)===L).length;
 const sumLevels = type=>buildings(type).reduce((a,b)=>a+b.l,0);
 const foodCap  = ()=>Math.round((100+30*sumLevels("food"))*(1+.1*S.logi))+(hasBonus(3)?50:0);
 const powerCap = ()=>Math.round((100+50*sumLevels("power"))*(1+.1*S.logi));
-/** Niveau du meilleur bâtiment d'un type (un seul suffit pour Forge, Infirmerie, Dortoir, Monte-charge et Laboratoire). */
+/** Niveau du meilleur bâtiment d'un type (un seul suffit pour Forge, Infirmerie, Dortoir et Laboratoire). */
 const best = type=>buildings(type).reduce((a,b)=>Math.max(a,b.l),0);
 const rank = k=>S.research[k]||0;
 /** Niveau de Forge exigé pour monter la pioche depuis le niveau actuel. */
 const forgeNeeded = ()=>S.pick>=10 ? Math.min(4,Math.floor((S.pick-10)/5)+1) : 0;
-const walkSpeed = ()=>4*(1+.5*best("lift"));
+/** Un Monte-charge n'accélère que sa couche. */
+const hasIn = (type,L)=>buildings(type).some(x=>x.L===L);
+const walkSpeed = L=>4*(1+(hasIn("lift",L)?.5:0));
+/** Certains bâtiments n'ont qu'un niveau. */
+const maxLevel = b=>BUILD[b.t].fixe ? 1 : MAX_LEVEL;
+/** Pourquoi ce bâtiment ne peut pas être ajouté dans la couche L, ou null. */
+const already = (key,L)=>BUILD[key].seul && buildings(key).length ? "Déjà construit : un seul suffit" : BUILD[key].parCouche && hasIn(key,L) ? "Déjà un dans cette couche" : null;
 const restBoost = ()=>(1+.1*S.logi)*(1+.25*best("dorm"));
 const healBoost = ()=>1+.5*best("infirm");
 const refEvery  = ()=>REF_EVERY*(1-.08*rank("metal"));
@@ -992,7 +998,7 @@ function regrow(dt){
   const live=gems.filter(i=>usesLeft(i)>0);
   // minerais attendus par la pioche ou une amélioration, qu'il manque et qu'aucun filon ne donne plus
   const wanted=[...Object.entries(S.pick<PICK_MAX?pickCost():{}),...Object.entries(gearWish())];
-  Object.entries(S.b).forEach(([i,x])=>{ if(x.l<MAX_LEVEL) wanted.push(...Object.entries(upCost(+i))); });
+  Object.entries(S.b).forEach(([i,x])=>{ if(x.l<maxLevel(x)) wanted.push(...Object.entries(upCost(+i))); });
   const lack=wanted.find(([r,q])=>RES[r] && (S.res[r]||0)<q && gems.some(i=>gemName(i)===r) && !live.some(i=>gemName(i)===r));
   if(!gems.length || (live.length && !lack)){ regrowT=0; return; }
   if((regrowT+=dt)<REGROW_AFTER) return;
@@ -1124,7 +1130,7 @@ const RESERVE=30;
 function reserveOf(r,pc){
   let need=Math.max(RESERVE, S.pick<PICK_MAX ? pc[r]||0 : 0);
   need=Math.max(need,gearWish()[r]||0);
-  for(const x of Object.values(S.b)) if(x.l<MAX_LEVEL && levelOre(x)===r) need=Math.max(need,Math.min(300,Math.round(oreQty(x.l)*lvlRise(x.l)*mid())));
+  for(const x of Object.values(S.b)) if(x.l<maxLevel(x) && levelOre(x)===r) need=Math.max(need,Math.min(300,Math.round(oreQty(x.l)*lvlRise(x.l)*mid())));
   return need;
 }
 /* ---------- voisinages : deux bâtiments partenaires côte à côte s'aident ---------- */
@@ -1667,7 +1673,7 @@ function wikiHTML(tab){
   let h=head(`<img class="ni" src="assets/ui_encyclo.png" alt=""> Encyclopédie`)+`<div class="wtabs">${tabs.map(([k,t])=>`<button data-act="wtab" data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div>`;
   if(tab==="build"){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
-      `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>Niveaux 2 à 4 : ${LEVEL_ORE[k].join(", ")}`)).join("");
+      `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>♾ <b>Sans fond</b> : sous la 20ᵉ couche, la mine continue, de plus en plus dure. Une couche sur deux est en roche dure, et la pioche monte jusqu'au niveau 99.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
@@ -1932,7 +1938,7 @@ function tick(dt){
     // marche dans les tunnels (4 cases/s), puis creuse depuis la case voisine
     const reach = S.g[w.goal] ? 1 : 2;
     if(path.length>reach || (S.g[w.goal] && w.pos!==w.goal)){
-      w.state="walk"; w.step+=dt*walkSpeed()*(exhausted?.35:1)*(S.haz[w.pos]==="w"?(wears(w,"water")?.75:.5):1);
+      w.state="walk"; w.step+=dt*walkSpeed(layerOf(w.pos))*(exhausted?.35:1)*(S.haz[w.pos]==="w"?(wears(w,"water")?.75:.5):1);
       let k=Math.min(Math.floor(w.step), path.length-reach);
       if(k>0){ w.pos=path[k]; w.step-=k; }
       return;
@@ -1960,7 +1966,7 @@ function goUp(w,dt,weak){
   }
   const b=path.findIndex(i=>!S.g[i] && !S.b[i]);
   if(b===1){ w.state="dig"; w.goal=path[1]; dig(w,path[1],dt*(weak?.25:1)); return false; }
-  w.state=w.hurt>0?"hurt":"walk"; w.step+=dt*walkSpeed()*(weak?.35:1);
+  w.state=w.hurt>0?"hurt":"walk"; w.step+=dt*walkSpeed(layerOf(w.pos))*(weak?.35:1);
   const k=Math.min(Math.floor(w.step), (b<0?path.length:b)-1);
   if(k>0){ w.pos=path[k]; w.step-=k; }
   return false;
@@ -2090,7 +2096,7 @@ function restore(d){
   for(let i=0;i<N;i++){
     if(d.prog && n(d.prog[i])) o.prog[i]=Math.min(1,d.prog[i]);
     const b=d.b && d.b[i];
-    if(b && KIND[i]!=="tree" && i!==HEART && Object.prototype.hasOwnProperty.call(BUILD,b.t)) { o.b[i]={t:b.t,l:clamp(Math.floor(n(b.l,1)),1,MAX_LEVEL)};
+    if(b && KIND[i]!=="tree" && i!==HEART && Object.prototype.hasOwnProperty.call(BUILD,b.t)) { o.b[i]={t:b.t,l:clamp(Math.floor(n(b.l,1)),1,maxLevel(b))};
       if(n(b.w)) o.b[i].w=Math.min(3,Math.floor(b.w));
       if(n(b.p)) o.b[i].p=Math.min(1,b.p); }
   }
@@ -2498,7 +2504,7 @@ function canMove(from,to){
   if(!b) return !!d && canDeck(to) && (d==="b" || !S.haz[to]);
   if(!canBuild(to)) return false;
   const L=layerOf(to), B=BUILD[b.t];
-  return L>=B.min && maxOpen()>=B.unlock && stands(b.t,to) && (layerOf(from)===L || buildCount(L)<plotCap(L)); // dans la même couche, le compte ne change pas
+  return L>=B.min && maxOpen()>=B.unlock && stands(b.t,to) && !(B.parCouche && layerOf(from)!==L && hasIn(b.t,L)) && (layerOf(from)===L || buildCount(L)<plotCap(L)); // dans la même couche, le compte ne change pas
 }
 function moveBuilding(to){
   const from=moving;
@@ -2587,13 +2593,13 @@ function cellHTML(i){
   if(i===moleCell()) h+=moleHTML();
   if(b){
     const B=BUILD[b.t];
-    h=head(`${B.name} · Niv.${b.l}`)+h+(b.t==="pump" && !overLeak(i) ? '<p class="warn">⚠ Cette pompe n\'est pas au-dessus d\'une fuite : elle ne pompe rien. Déplacez-la juste au-dessus d\'une source d\'eau.</p>' : "")+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
+    h=head(B.fixe ? B.name : `${B.name} · Niv.${b.l}`)+h+(b.t==="pump" && !overLeak(i) ? '<p class="warn">⚠ Cette pompe n\'est pas au-dessus d\'une fuite : elle ne pompe rien. Déplacez-la juste au-dessus d\'une source d\'eau.</p>' : "")+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
     if(b.t==="food") h+=foodLine();
     h+=jobsHTML(i);
     if(b.t==="lab") h+=labHTML(b.l);
     if(b.t==="wardrobe") h+=S.workers.map((w,k)=>opt("gear",`🎽 ${esc(w.name)}`,gearTxt(w),false,`data-k="${k}"`)).join("");
-    if(b.l<MAX_LEVEL){
+    if(b.l<maxLevel(b)){
       const c=upCost(i);
       h+=opt("upgrade", b.t==="o2"?`Réservoir / Portée O2 → Niv.${b.l+1}`:`Améliorer → Niv.${b.l+1}`, costTxt(c)+" — "+B.desc(b.l+1), !affordable(c));
       if(b.l>=BASE_LEVEL) h+=`<p><small>Au-delà du niveau ${BASE_LEVEL}, les chantiers réclament des lingots, des rouages puis des machines.</small></p>`;
@@ -2625,7 +2631,7 @@ function cellHTML(i){
     if(work) h+=`<p class="warn">La case ne sera plus minable tant que le bâtiment est là.</p>`;
     for(const [key,B] of Object.entries(BUILD)){
       const c=buildCost(key);
-      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : B.seul && buildings(key).length ? "Déjà construit : un seul suffit" : !stands(key,i) ? (key==="pump" ? "Seulement juste au-dessus d'une fuite d'eau" : "Rien sous les pieds : posez d'abord une plateforme") : null;
+      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : already(key,L) ? already(key,L) : !stands(key,i) ? (key==="pump" ? "Seulement juste au-dessus d'une fuite d'eau" : "Rien sous les pieds : posez d'abord une plateforme") : null;
       h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
@@ -2893,6 +2899,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.44","25/12/2026",["Monte-charge : un seul niveau, un par couche, qui n'accélère que sa couche","12 bâtiments par couche au lieu de 5"]],
  ["4.43","25/12/2026",["Les nappes d'eau et de lave d'une seule tuile de haut ont de nouveau des vagues"]],
  ["4.42","25/12/2026",["L'eau et la lave forment une seule nappe : traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues sous la source"]],
  ["4.41","25/12/2026",["La tempête est fluide, sans à-coups"]],
@@ -3131,7 +3138,7 @@ function act(btn){
   else if(a==="all"){ S.workers.forEach((_,k)=>assign(k,i)); if(S.workers.length>=3) S.stats.pile=1; }
   else if(a==="build"){
     const key=btn.dataset.b, B=BUILD[key], L=layerOf(i);
-    if(canBuild(i) && !(B.seul && buildings(key).length) && stands(key,i) && buildCount(L)<plotCap(L) && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
+    if(canBuild(i) && !already(key,L) && stands(key,i) && buildCount(L)<plotCap(L) && L>=B.min && maxOpen()>=B.unlock && pay(buildCost(key))){
       if(S.plans[key]) S.plans[key]--;
       S.b[i]={t:key,l:1}; delete S.prog[i]; sfx("batiment");
       S.workers.forEach(w=>{ if(w.goal===i) w.goal=null; if(w.man===i) w.man=null; });
@@ -3144,7 +3151,7 @@ function act(btn){
   }
   else if(a==="flip"){ if(S.deck[i]==="s") S.flip[i]=stairLeft(i)?0:1; }
   else if(a==="job"){ const d=+btn.dataset.d; if(b && jobSlots(b) && (d<0?workersAt(b)>0:idle()>0&&workersAt(b)<jobSlots(b))) b.w=workersAt(b)+Math.sign(d); }
-  else if(a==="upgrade"){ if(b && b.l<MAX_LEVEL && pay(upCost(i))){ b.l++; sfx("batiment"); } }
+  else if(a==="upgrade"){ if(b && b.l<maxLevel(b) && pay(upCost(i))){ b.l++; sfx("batiment"); } }
   else if(a==="study"){
     const k=btn.dataset.r, r=rank(k)+1;
     if(b && b.t==="lab" && !S.study && !studyLock(k,b.l) && pay(studyCost(r))) S.study={k, t:600*r};
