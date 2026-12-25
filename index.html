@@ -2267,7 +2267,7 @@ function buildMine(){
     m.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>'; return m;
   });
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
-    `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div><div class="bar t"><i></i></div></button>`).join("");
+    `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
 }
 /** Tirer la surface à la souris (au doigt, le défilement est natif). Au départ, on montre le milieu du camp. */
 function dragPan(pan){
@@ -2416,7 +2416,7 @@ function render(){
     const card=$("#crew").children[k], locked=!S.workers[k];
     card.hidden=locked && !!HIRE[k];
     card.disabled=locked;
-    card.children[2].hidden=card.children[3].hidden=card.children[4].hidden=locked;
+    card.children[2].hidden=card.children[3].hidden=locked;
     if(!locked) return;
     minerEls[k].remove(); card.title="";
     card.children[0].textContent="● "+name; card.children[0]._t=null;
@@ -2438,8 +2438,7 @@ function render(){
     setHTML(card.children[1], icons(stateTxt(w)));
     card.children[2].firstChild.style.width=w.o+"%";
     card.children[3].firstChild.style.width=w.e+"%";
-    const t=showTemp(card.children[4],w);
-    card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} % · ${t} °C`;
+    card.title=`O2 ${Math.round(w.o)} % · Endurance ${Math.round(w.e)} %`;
   });
   renderNPCs();
   renderMole();
@@ -2908,6 +2907,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.48","25/12/2026",["La jauge de température n'apparaît plus que sur la fiche du mineur"]],
  ["4.47","25/12/2026",["La température d'un mineur est une jauge : bleue (froid), verte (bien), rouge (chaud)","Les couches n'affichent plus que les degrés"]],
  ["4.46","25/12/2026",["Jauge de température sur chaque mineur, en haut de l'écran et sur sa fiche"]],
  ["4.45","25/12/2026",["Les couches affichent « froid », « chaud » ou « bien » à côté des degrés"]],
