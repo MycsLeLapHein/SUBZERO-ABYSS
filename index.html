@@ -75,6 +75,7 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
 #astre.moon{background-image:url(assets/moon.png)}
 .cell.boulder .deco{inset:0;background:url(assets/boulder_1.png) center/contain no-repeat}
+.cell.stone .deco{inset:0;background:url(assets/hz_block.png) center/100% 100% no-repeat}
 .cell.obsidian{box-shadow:inset 0 0 0 2px #c9a6ff,inset 0 0 10px #000;filter:brightness(.6) saturate(.5) hue-rotate(250deg)}
 section[data-rock="2"] .cell.boulder .deco{background-image:url(assets/boulder_2.png)}
 section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3.png)}
@@ -462,7 +463,7 @@ const BUILD = {
           desc:l=>`Juste au-dessus d'une fuite : la bouche et assèche sa couche et celles du dessous · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
   seal: { name:"Pétrificateur", icon:"🗿", color:"#ff5a2a", min:1, unlock:10,
           cost:[{roche:120,alliage:60},{roche:180,alliage:110},{roche:260,alliage:180},{roche:340,alliage:280}],
-          desc:l=>`Juste au-dessus d'une fuite de lave : la bouche et change en pierre la lave de sa couche et de celles du dessous` },
+          desc:l=>`Juste au-dessus d'une fuite de lave : la bouche et change peu à peu en pierre la lave de sa couche et de celles du dessous` },
   cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:13,
           cost:[{roche:200,alliage:100},{roche:260,alliage:180},{roche:340,alliage:280},{roche:420,alliage:400}],
           desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
@@ -674,11 +675,12 @@ const KIND = Array.from({length:N},(_,i)=>kindAt(i));
 const pickRes = (i,list)=>list[hash(seedOf(i)*7+3)%list.length];
 const gemName = i=>pickRes(i,LAYERS[layerOf(i)].res.filter(r=>RES[r].cat!=="roche"));
 /** Contenu actuel d'une case : les rochers tombent, leur position est dans S.rocks. */
-const kindOf = i=>S.obs[i]?"obsidian":S.rocks[i]?"boulder":KIND[i]==="boulder"?"dirt":KIND[i];
+const kindOf = i=>S.obs[i]?(S.obs[i]===2?"stone":"obsidian"):S.rocks[i]?"boulder":KIND[i]==="boulder"?"dirt":KIND[i];
 function resOf(i){
   const L=layerOf(i), k=kindOf(i);
   if(k==="tree") return "Bois";
   if(k==="obsidian") return "Obsidienne";
+  if(k==="stone") return "Cailloux";
   const rock=LAYERS[L].res.filter(r=>RES[r].cat==="roche");
   if(k==="gem") return gemName(i);
   return rock.length?pickRes(i,rock):"Cailloux";
@@ -721,7 +723,7 @@ function newState(layers=BASE_LAYERS){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, obs:{}, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0,cristal:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, obs:{}, petr:1, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0,cristal:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:4, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -801,7 +803,7 @@ const BASE_TIME=13; // secondes par case de terre au niveau 1 (20 avant les couc
 /** Une couche sur deux est nettement plus dure : C2 > C3 > C1, C4 > C3, et la tendance monte. */
 const saw = L=>L ? (L%2 ? .8 : 1.35) : 1;
 /** Temps d'une case pour UN mineur, en secondes. Les couches profondes pèsent jusqu'à 2 fois plus, pour rester dures à 5 mineurs. */
-const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*saw(L)*(1+L/20):.5)*(kindOf(i)==="obsidian"?OBS_HARD:kindOf(i)==="boulder"?2:1)*wear(L)*(1+.6*hard())/pickSpeed()/(1+.15*perk("dig")); };
+const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*saw(L)*(1+L/20):.5)*(kindOf(i)==="obsidian"?OBS_HARD:kindOf(i)==="boulder"||kindOf(i)==="stone"?2:1)*wear(L)*(1+.6*hard())/pickSpeed()/(1+.15*perk("dig")); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
 const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i)*moleBoost(w);
@@ -860,7 +862,7 @@ function paths(from){
       if(wet(j) && !wet(i)) continue; // l'eau et la lave barrent le passage : on peut seulement en sortir
       const free=S.g[j]||S.b[j];
       if(!free && !open[layerOf(j)]) continue;
-      const nd=d+(free?1:S.obs[j]?12*OBS_HARD:12); // on contourne l'obsidienne quand on peut
+      const nd=d+(free?1:S.obs[j]===1?12*OBS_HARD:S.obs[j]?24:12); // on contourne l'obsidienne quand on peut
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; (buckets[nd]||(buckets[nd]=[])).push(j); }
     }
   }
@@ -1770,6 +1772,7 @@ function hazards(dt){
     }
   }
   harden();
+  if(!S.petr){ S.petr=1; petrifyPast(); }
 }
 /** Là où l'eau touche la lave, la case se fige en obsidienne. Les fuites elles-mêmes restent. */
 let obsTold=false;
@@ -1789,6 +1792,26 @@ function harden(){
     }
   }
 }
+/** La case se referme en pierre, qu'on peut creuser. Un mineur ou la taupe dessus : on attend. */
+function petrify(i){
+  if(i===HEART || S.src[i] || S.b[i] || S.workers.some(w=>w.pos===i) || (S.mole && S.mole.at===i)) return;
+  delete S.haz[i]; delete S.deck[i]; delete S.flip[i]; delete S.prog[i];
+  S.g[i]=0; S.obs[i]=2; if(KIND[i]==="gem") S.uses[i]=VEIN_USES;
+}
+/** Parties d'avant : la lave qu'un Pétrificateur avait seulement aspirée devient de la pierre, là où elle avait coulé. */
+function petrifyPast(){
+  for(const p of plugs("l")){
+    const src=p.i+COLS, before=S.haz, flow={[src]:"l"}, count={[layerOf(src)]:1};
+    S.haz=flow;
+    for(let k=0;k<60;k++){
+      const byL={};
+      for(const i of Object.keys(flow).map(Number)) (byL[layerOf(i)]=byL[layerOf(i)]||[]).push(i);
+      for(const [L,cells] of Object.entries(byL)) spread("l",cells,+L,count);
+    }
+    S.haz=before;
+    Object.keys(flow).map(Number).filter(i=>!S.deck[i]).forEach(petrify);
+  }
+}
 const capped = src=>{ const b=S.b[src-COLS]; return !!b && !!PLUG[b.t] && PLUG[b.t]===S.src[src]; };
 /** Couches qu'un bouchon vide : de sa fuite jusqu'à la prochaine fuite du même genre encore ouverte, plus bas. */
 function plugSpan(t,plug){
@@ -1801,7 +1824,7 @@ function drain(t){
   for(const p of plugs(t)){
     const [a,b]=plugSpan(t,p);
     Object.keys(S.haz).map(Number).filter(i=>S.haz[i]===t && !S.src[i] && layerOf(i)>=a && layerOf(i)<b)
-      .sort((x,y)=>y-x).slice(0,p.l).forEach(i=>delete S.haz[i]);
+      .sort((x,y)=>y-x).slice(0,t==="l"?2*p.l:p.l).forEach(i=>{ if(t==="l") petrify(i); else delete S.haz[i]; });
   }
 }
 /** Ouvre la source cachée dans la case creusée. */
@@ -2188,7 +2211,8 @@ function restore(d){
     buys:(Array.isArray(d.trader.buys)?d.trader.buys:[]).filter(x=>x&&RES[x.r]).slice(0,3).map(x=>({r:x.r,done:!!x.done})),
     shop:(Array.isArray(d.trader.shop)?d.trader.shop:[]).filter(x=>x&&Object.prototype.hasOwnProperty.call(WARES,x.id)).slice(0,3).map(x=>({id:x.id,done:!!x.done}))};
   if(d.mole) o.mole={fed:Math.min(MOLE_TIME,n(d.mole.fed)), t:n(d.mole.t), at:cell(d.mole.at)};
-  Object.keys(d.obs||{}).map(Number).forEach(i=>{ if(cell(i)!==null && layerOf(i) && !o.g[i]) o.obs[i]=1; });
+  Object.keys(d.obs||{}).map(Number).forEach(i=>{ if(cell(i)!==null && layerOf(i) && !o.g[i]) o.obs[i]=d.obs[i]===2?2:1; });
+  o.petr=d.petr?1:0;
   Object.entries(d.deck||{}).forEach(([i,t])=>{ if(cell(+i)!==null && layerOf(+i) && o.g[+i] && (t==="p"||t==="s"||t==="b")) o.deck[i]=t; });
   Object.entries(d.flip||{}).forEach(([i,v])=>{ if(o.deck[i]==="s") o.flip[i]=v?1:0; });
   // rochers et trouvailles : une ancienne partie les reçoit dans ce qui reste à creuser
@@ -2459,7 +2483,7 @@ function render(){
         // liquides : toutes les cases sur la même horloge, pour que la nappe coule d'un bloc
         if(!/ hz-[wl]/.test(cls)) el.style.removeProperty("--d");
         else if(!el.style.getPropertyValue("--d")){ const s=performance.now()/1000; el.style.setProperty("--d",`-${(s%6).toFixed(3)}s`); el.style.setProperty("--px",`${i%COLS%2*100}%`); el.style.setProperty("--py",`${rowOf(i)%2*100}%`); }
-        const tex=ASSETS.layer[S.obs[i]?15:L], st=el.style; // l'obsidienne a sa texture
+        const tex=ASSETS.layer[S.obs[i]===1?15:L], st=el.style; // l'obsidienne a sa texture
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
         // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
         const soil = tex && (!B || L>0); // un bâtiment sous terre garde la galerie autour de lui
@@ -2686,7 +2710,7 @@ function cellHTML(i){
     return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","La case redevient comme avant, sans remboursement");
   }
   const vein=isVein(i), work=!S.g[i]||vein;
-  const what = S.obs[i]?"Bloc d'obsidienne (très dur)" : KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||(kindOf(i)==="gem"&&!S.g[i])?`Filon : ${resOf(i)}` :
+  const what = S.obs[i]===2?"Lave changée en pierre" : S.obs[i]?"Bloc d'obsidienne (très dur)" : KIND[i]==="tree"?"Arbre (Bois)" : i===HEART?"Cœur du Néant" : vein||(kindOf(i)==="gem"&&!S.g[i])?`Filon : ${resOf(i)}` :
     S.deck[i]?DECK[S.deck[i]].name : S.g[i]?"Galerie" : kindOf(i)==="boulder"?`Rocher : ${resOf(i)} (2× plus long)`:`Terre : ${resOf(i)}`;
   h=head(`${what} · couche ${L}`)+h;
   if(why) h+=`<p class="warn">${ui("lock")}${why}</p>`;
@@ -2977,6 +3001,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.58","25/12/2026",["Le Pétrificateur change bien la lave en pierre, à creuser, y compris là où il l'avait déjà aspirée"]],
  ["4.57","25/12/2026",["Quand l'eau touche la lave, la case se fige en obsidienne : minable, mais 8 fois plus longue que la terre"]],
  ["4.56","25/12/2026",["Le Pétrificateur et son ouvrier ont leurs images"]],
  ["4.55","25/12/2026",["Nouveau bâtiment, le Pétrificateur (couche 10) : posé juste au-dessus d'une fuite de lave, il la bouche et change la lave en pierre"]],
