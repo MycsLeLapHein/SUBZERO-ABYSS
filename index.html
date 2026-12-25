@@ -264,9 +264,9 @@ button.ach{display:block;width:100%;padding:0;border:0;border-radius:0;text-alig
 #updbar button{flex:none;padding:7px 9px}
 body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.build .bi{font-size:18px;line-height:1}
-/* bon voisinage : vert quand il joue, rouge quand il manque un partenaire à portée */
-.cell.build[data-nb]::after{content:attr(data-nb);position:absolute;right:0;bottom:0;z-index:4;padding:0 1px;border-radius:3px;font:800 7px/9px system-ui,sans-serif;white-space:nowrap;color:#fff;background:#c9303e;pointer-events:none}
-.cell.build.nbon[data-nb]::after{background:#1f9d4c}
+/* bon voisinage, dans la fiche : « +25 % » en vert quand il joue, en rouge sinon */
+.nbon{color:#4ade80}
+.nboff{color:#ff6b78}
 .lh .th{font-style:normal;font-weight:700}
 .th.cold{color:#8fd8ff}.th.hot{color:#ff9a5a}
 .thermo{position:relative;height:10px;margin:6px 0 2px;border-radius:5px;background:linear-gradient(90deg,#4aa8ff var(--a),#5fd38a var(--a) var(--b),#ff4b3a var(--b))}
@@ -1360,8 +1360,8 @@ function foodLine(){
 }
 function jobsHTML(i){
   const b=S.b[i], f=friends(i);
-  let h=f.length?`<p>🤝 Bon voisinage : +${25*f.length} % (${f.map(t=>BUILD[t].name).join(", ")})</p>`
-    : PARTNERS[b.t]?`<p><small>🤝 +25 % à 3 cases ou moins de : ${PARTNERS[b.t].map(t=>BUILD[t].name).join(" ou ")}.</small></p>`:"";
+  let h=f.length?`<p>🤝 Bon voisinage : <b class="nbon">+${25*f.length} %</b> (${f.map(t=>BUILD[t].name).join(", ")})</p>`
+    : PARTNERS[b.t]?`<p><small>🤝 <b class="nboff">+25 %</b> à 3 cases ou moins de : ${PARTNERS[b.t].map(t=>BUILD[t].name).join(" ou ")}.</small></p>`:"";
   if(b.t==="house") h+=`<p>🧑 Colons : <b>${S.colons}/${housing()}</b>, dont ${idle()} libre(s).${S.colons<housing()?(S.food>foodCap()/2?" Un nouveau est en route.":" Ils attendent un garde-manger à moitié plein."):""}</p>`+
     `<p><small>Ils mangent et se chauffent : 1 charbon (ou 5 bois) pour quatre, toutes les 10 min.${S.cold?" En ce moment, ils grelottent et ne travaillent pas.":""}</small></p>`;
   if(!jobSlots(b)) return h;
@@ -2556,11 +2556,8 @@ function render(){
       const leak=S.g[i] && !S.b[i] ? S.src[i] : null; // une fuite bouchée reste affichée
       const hz=S.haz[i]?` hz hz-${S.haz[i]}${S.src[i]?" src":""}${liquide(i)}`:leak==="w"||leak==="l"?` hz hz-${leak} src`:"";
       const cls=cellClass(i)+lockd+hz+(S.mole&&S.mole.at===i&&!S.g[i]?" sniff":"")+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
-      const nb=B && PARTNERS[S.b[i].t] ? friends(i).length : null;
-      if(nb===null) delete el.dataset.nb; else el.dataset.nb=`+${25*Math.max(1,nb)}%`;
-      const full=cls+(nb?" nbon":"");
-      if(el.className!==full){
-        el.className=full;
+      if(el.className!==cls){
+        el.className=cls;
         // liquides : toutes les cases sur la même horloge, pour que la nappe coule d'un bloc
         if(!/ hz-[wl]/.test(cls)) el.style.removeProperty("--d");
         else if(!el.style.getPropertyValue("--d")){ const s=performance.now()/1000; el.style.setProperty("--d",`-${(s%6).toFixed(3)}s`); el.style.setProperty("--px",`${i%COLS%2*100}%`); el.style.setProperty("--py",`${rowOf(i)%2*100}%`); }
@@ -3102,6 +3099,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.90","25/12/2026",["Bon voisinage : le +25 % est en vert ou en rouge dans la fiche du bâtiment (plus de badge dans la mine)"]],
  ["4.89","25/12/2026",["Bon voisinage visible sur les bâtiments : +25 % en vert quand il joue, en rouge sinon"]],
  ["4.88","25/12/2026",["Bon voisinage : les partenaires s'aident jusqu'à 3 cases de distance, dans la même couche"]],
  ["4.87","25/12/2026",["Les escaliers sont retirés du jeu ; le bois de ceux déjà posés est rendu"]],
