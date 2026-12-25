@@ -75,7 +75,7 @@ section.fog::after{content:"";position:absolute;left:0;right:0;bottom:0;top:var(
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
 #astre.moon{background-image:url(assets/moon.png)}
 .cell.boulder .deco{inset:0;background:url(assets/boulder_1.png) center/contain no-repeat}
-.cell.stone .deco{inset:0;background:url(assets/hz_block.png) center/100% 100% no-repeat}
+.cell.stone{box-shadow:inset 0 0 0 1px #5a2f1d99}
 .cell.obsidian{box-shadow:inset 0 0 0 1px #a98be0,inset 0 0 6px #0008}
 section[data-rock="2"] .cell.boulder .deco{background-image:url(assets/boulder_2.png)}
 section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3.png)}
@@ -2482,7 +2482,7 @@ function render(){
         // liquides : toutes les cases sur la même horloge, pour que la nappe coule d'un bloc
         if(!/ hz-[wl]/.test(cls)) el.style.removeProperty("--d");
         else if(!el.style.getPropertyValue("--d")){ const s=performance.now()/1000; el.style.setProperty("--d",`-${(s%6).toFixed(3)}s`); el.style.setProperty("--px",`${i%COLS%2*100}%`); el.style.setProperty("--py",`${rowOf(i)%2*100}%`); }
-        const obs=S.obs[i]===1, tex=obs?"assets/hz_obsidian.jpg":ASSETS.layer[L], st=el.style; // l'obsidienne a son image, sur 2×2 cases
+        const obs=!!S.obs[i], tex=obs?`assets/hz_${S.obs[i]===2?"petrified":"obsidian"}.jpg`:ASSETS.layer[L], st=el.style; // obsidienne et lave pétrifiée ont leur image, sur 2×2 cases
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
         // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
         const soil = tex && (!B || L>0), pas = obs?2:8; // un bâtiment sous terre garde la galerie autour de lui
@@ -3000,6 +3000,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.62","25/12/2026",["La lave pétrifiée a sa propre image"]],
  ["4.61","25/12/2026",["Neuf nouveaux dessins à la place des derniers symboles (bulle de la taupe, Zzz, emplacement à construire, boutons de zone…)"]],
  ["4.60","25/12/2026",["Trois émojis de plus remplacés par les images du jeu (fonderie, maison, poumons)"]],
  ["4.59","25/12/2026",["Le Pétrificateur change bien la lave en pierre, à creuser, y compris là où il l'avait déjà aspirée"]],
