@@ -497,11 +497,11 @@ const BUILD = {
 // [nom, niveau de Vestiaire exigé, coût, secondes de couture]
 const TIERS=[
   ["Tenue de terre",    1, {Terre:40,Cailloux:30,Bois:30}, 300],
-  ["Tenue de fer",      1, {Fer:30,Argile:40,Calcaire:80,alliage:20,pieces:15}, 600],
-  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:100,Fossiles:60,Eau:60,Argent:20,alliage:60,cristal:3, pieces:25}, 900],
-  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:120,Or:20,alliage:150,cristal:6, pieces:40}, 1500],
-  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:120,Vapeur:80,"Améthyste":30,"Éther":30,alliage:300,cristal:10, pieces:55}, 2100],
-  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:180,Vapeur:100,Obsidienne:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,cristal:15, pieces:75}, 2700]
+  ["Tenue de fer",      1, {Fer:30,Argile:40,Calcaire:80,alliage:20,pieces:60}, 600],
+  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:100,Fossiles:60,Eau:60,Argent:20,alliage:60,cristal:3, pieces:100}, 900],
+  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:120,Or:20,alliage:150,cristal:6, pieces:160}, 1500],
+  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:120,Vapeur:80,"Améthyste":30,"Éther":30,alliage:300,cristal:10, pieces:220}, 2100],
+  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:180,Vapeur:100,Obsidienne:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,cristal:15, pieces:300}, 2700]
 ];
 // protections : chacune n'existe qu'après le bâtiment qui fait mieux qu'elle
 const PROT={
@@ -696,6 +696,8 @@ function resOf(i){
   return rock.length?pickRes(i,rock):"Cailloux";
 }
 /** Filon : gemme ou arbre déjà dégagé, exploitable en boucle. */
+/** Cases à creuser entre deux filons repoussés : beaucoup quand l'équipe est petite, une seule à 4 mineurs et plus. */
+const veinPause = ()=>Math.max(1,9-2*S.workers.length);
 const VEIN_USES=3; // récoltes par filon, la première comprise ; les arbres, eux, repoussent toujours
 const usesLeft = i=>VEIN_USES-(S.uses[i]||0);
 const isVein = i=>S.g[i] && !S.b[i] && (KIND[i]==="tree" || (KIND[i]==="gem" && usesLeft(i)>0));
@@ -893,12 +895,16 @@ function autoTarget(w){
     const safe=list.filter(i=>breathable(layerOf(i)));
     if(safe.length) list=safe; else w.desperate=true;
   }
-  // d'abord finir les filons déjà ouverts, le plus proche en premier : aucun n'est laissé derrière
+  // d'abord finir les filons déjà ouverts, le plus proche en premier : aucun n'est laissé derrière.
+  // Entre deux filons repoussés (pas encore entamés), le mineur creuse d'abord quelques cases, sinon il ne descend plus.
+  // sauf le minerai qui manque à la pioche : celui-là est repris tout de suite
+  const manque=S.pick<PICK_MAX && Object.entries(pickCost()).find(([r,q])=>RES[r] && RES[r].cat==="minerai" && (S.res[r]||0)<q)?.[0];
   let vein=null;
   for(let i=2*COLS;i<N;i++)
-    if(KIND[i]==="gem" && isVein(i) && !blocked(layerOf(i)) && dist[i]<Infinity && !taken.has(i) && (w.o>=25||w.desperate||breathable(layerOf(i))) && (vein===null||dist[i]<dist[vein])) vein=i;
-  if(vein!==null) return vein;
+    if(KIND[i]==="gem" && isVein(i) && !blocked(layerOf(i)) && dist[i]<Infinity && !taken.has(i) && (w.o>=25||w.desperate||breathable(layerOf(i))) && (S.uses[i]||!(w.repris>0)||!list.length||gemName(i)===manque) && (vein===null||dist[i]<dist[vein])) vein=i;
+  if(vein!==null){ if(!S.uses[vein]) w.repris=veinPause(); return vein; }
   if(list.length){
+    w.repris=(w.repris||0)-1;
     const free=list.filter(i=>!taken.has(i)); if(free.length) list=free;
     const near=Math.min(...list.map(i=>dist[i]));
     list=list.filter(i=>dist[i]<=near+6);
@@ -1172,16 +1178,12 @@ const BULK=[["Calcaire",3],["Fossiles",4],["Eau",5],["Granit",6],["Basalte",8],[
 /** Ce qui reste d'une roche une fois mises de côté toutes les tenues pas encore cousues. */
 const spareRock = r=>Math.max(0, Math.floor((S.res[r]||0) - CREW.reduce((a,_,k)=>a+TIERS.slice(S.workers[k]?.gear||0).reduce((x,t)=>x+(t[2][r]||0),0),0)));
 const RESERVE=30;
-/** Ce que réclament la prochaine pioche, la prochaine tenue de chaque mineur et la prochaine amélioration de chaque bâtiment.
+/** Ce que réclament la prochaine pioche, la prochaine tenue et la prochaine amélioration de chaque bâtiment.
     Entre bâtiments on garde le plus gros coût, pas leur somme : les ateliers ne restent jamais bloqués pour de bon. */
 function needs(){
   const n={}, max=(c,cap)=>{ for(const [r,q] of Object.entries(c)) n[r]=Math.max(n[r]||0, cap && RES[r] && RES[r].cat==="minerai" ? Math.min(cap,q) : q); };
   if(S.pick<PICK_MAX) max(pickCost());
-  if(buildings("wardrobe").length){
-    const gear={};
-    for(const w of S.workers) for(const [r,q] of Object.entries(TIERS[w.gear||0]?.[2]||{})) gear[r]=(gear[r]||0)+q;
-    max(gear);
-  }
+  max(gearWish()); // une seule tenue d'avance : celle du mineur le moins équipé
   for(const x of Object.values(S.b)) if(x.l<maxLevel(x)) max(upBase(x),300);
   return n;
 }
@@ -1212,7 +1214,7 @@ const fed = ()=>S.food>0 && !S.cold && !(stormRaw());
 /** Puissance d'un type : niveaux, voisinage et colons affectés (+25 % chacun). */
 const output = ()=>1+.15*perk("prod");
 const eff = type=>output()*buildings(type).filter(x=>x.L || !stormRaw()).reduce((a,x)=>a+x.l*boost(x.i)*(1+.25*(fed()?workersAt(S.b[x.i]):0)),0);
-const ARRIVAL=240, HEAT_EVERY=600, COLON_FOOD=.025; // secondes entre arrivées, entre deux corvées de chauffage ; rations/s
+const ARRIVAL=240, HEAT_EVERY=600, COLON_FOOD=.08; // secondes entre arrivées, entre deux corvées de chauffage ; rations/s
 // [durée par colon en secondes, ce que ça consomme]
 const CHAIN={
   smelter:{out:"lingot",  time:45,  need:{minerai:4,Charbon:1,Cailloux:8,energie:5}},
@@ -1229,8 +1231,6 @@ const spareRocks = n=>Object.keys(S.res).filter(r=>RES[r].cat==="roche").map(r=>
 function chainFree(c,q,need,n){
   const sum=l=>l.reduce((a,x)=>a+x[1],0);
   if(c==="minerai") return sum(spareOres(n).map(([r,v])=>[r,Math.max(0,v-(need[r]||0))]));
-  // la roche demandée par la pioche ou un chantier peut être n'importe laquelle : les autres roches libres comptent
-  if(c==="Cailloux") return Math.min(have(c)-(n[c]||0), sum(spareRocks(n))-(n.roche||0));
   // la réserve d'énergie et l'entrepôt sont plafonnés : on ne garde jamais plus que ce qu'ils peuvent contenir en trop
   const cap=c==="energie" ? powerCap()-q : GOODS_CAP[c] ? GOODS_CAP[c]-q : Infinity;
   return have(c)-Math.max(0,Math.min(n[c]||0,cap));
@@ -1555,7 +1555,7 @@ function resUses(n){
 /* ---------- ce que l'atelier et la taupe produisent ---------- */
 const GOODS_INFO={
   lingot:{name:"Lingots", img:"ico_lingot", from:()=>`Fabriqués par la <b>Fonderie</b>, avec des colons affectés : ${chainTxt("smelter")}. À ne pas confondre avec l'<b>Alliage</b>, qui vient de la Raffinerie.`},
-  cristal:{name:"Cristaux de taupe", img:"ico_cristal", from:()=>"Déterrés par la <b>taupe</b> seule, un par minute quand elle est nourrie (Atelier, dès la couche 2)."},
+  cristal:{name:"Cristaux de taupe", img:"ico_cristal", from:()=>"Déterrés par la <b>taupe</b> seule, un toutes les 3 minutes quand elle est nourrie (Atelier, dès la couche 2)."},
   rouage:{name:"Rouages", img:"ico_rouage", from:()=>`Fabriqués par l'<b>Atelier d'usinage</b>, avec des colons affectés : ${chainTxt("cutter")}.`},
   machine:{name:"Machines", img:"ico_machine", from:()=>`Fabriquées par l'<b>Assembleuse</b>, avec des colons affectés : ${chainTxt("assembler")}.`}
 };
@@ -1925,7 +1925,7 @@ function hazHTML(i){
 
 /* ============ LA TAUPE ============ */
 const MOLE_SHOW=8; // secondes où la bulle montre sa trouvaille
-const MOLE_FOOD=50, MOLE_TIME=600, MOLE_DIG=60, MOLE_BOOST=.2, MOLE_LASTS=60; // repas, durée d'un repas, secondes par cristal, bonus de creusage et sa durée
+const MOLE_FOOD=50, MOLE_TIME=600, MOLE_DIG=180, MOLE_BOOST=.2, MOLE_LASTS=60; // repas, durée d'un repas, secondes par cristal, bonus de creusage et sa durée
 const moleAwake = ()=>S.mole && S.mole.fed>0;
 /** Case où se trouve la taupe : dans la mine quand elle fouille, sinon au camp. */
 const moleCell = ()=>S.mole ? (moleAwake() && S.mole.at!==null ? S.mole.at : START+4) : null;
@@ -1960,11 +1960,11 @@ function moleTick(dt){
 function moleHTML(){
   if(!S.mole) return maxOpen()<2 ? "" : opt("adopt","🐹 Adopter la taupe",`${MOLE_FOOD} nourriture · elle seule déterre les cristaux des tenues et des hauts niveaux`,S.food<MOLE_FOOD);
   const m=S.mole, state=m.fed<=0?"Elle dort : elle a faim." : m.at!==null?`Elle fouille la couche ${layerOf(m.at)} : les mineurs qu'elle y croise creusent ${100*MOLE_BOOST} % plus vite pendant 1 min.`:"Elle cherche une case vide où fouiller.";
-  return opt("feed","🐹 Nourrir la taupe",`${state}${m.fed>0?` · rassasiée encore ${fmt(m.fed)}`:""} · 1 cristal par minute · cristaux : ${S.goods.cristal} · coûte ${MOLE_FOOD} nourriture`,m.fed>MOLE_TIME/2||S.food<MOLE_FOOD);
+  return opt("feed","🐹 Nourrir la taupe",`${state}${m.fed>0?` · rassasiée encore ${fmt(m.fed)}`:""} · 1 cristal toutes les 3 minutes · cristaux : ${S.goods.cristal} · coûte ${MOLE_FOOD} nourriture`,m.fed>MOLE_TIME/2||S.food<MOLE_FOOD);
 }
 /** Sa fiche, en la touchant. */
 function moleSheet(){
-  return head("🐹 La taupe")+`<p>Elle seule déterre les <b>cristaux de taupe</b>, exigés pour les tenues et les hauts niveaux des bâtiments : un par minute, sous les cases vidées.</p><p>Les mineurs qu'elle croise dans leur couche creusent ${100*MOLE_BOOST} % plus vite pendant 1 min.</p>`+moleHTML();
+  return head("🐹 La taupe")+`<p>Elle seule déterre les <b>cristaux de taupe</b>, exigés pour les tenues et les hauts niveaux des bâtiments : un toutes les 3 minutes, sous les cases vidées.</p><p>Les mineurs qu'elle croise dans leur couche creusent ${100*MOLE_BOOST} % plus vite pendant 1 min.</p>`+moleHTML();
 }
 const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
@@ -3107,6 +3107,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.94","25/12/2026",["Ateliers : une seule tenue mise de côté d'avance, et la Fonderie prend tous les cailloux libres","Colons plus gourmands, tenues 4 fois plus chères en pièces, cristaux de taupe toutes les 3 minutes","Correction : avec une petite équipe, les mineurs restaient sur les filons repoussés et ne descendaient plus"]],
  ["4.93","25/12/2026",["La Logistique augmente aussi la réserve de bois : +10 % par niveau, jusqu'à 1000"]],
  ["4.92","25/12/2026",["Encyclopédie : le bon voisinage de chaque bâtiment est indiqué"]],
  ["4.91","25/12/2026",["15 bâtiments par couche sous terre au lieu de 12"]],

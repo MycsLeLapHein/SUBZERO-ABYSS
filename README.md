@@ -23,7 +23,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - Grille de 12 cases par rangée ; les couches pas encore atteintes sont visibles sous un brouillard.
 
-- Un filon donne 3 récoltes puis disparaît ; les mineurs finissent d'abord les filons ouverts. S'il n'en reste aucun d'accessible (ou plus aucun d'un minerai attendu), quelques-uns reviennent au bout de 2 minutes.
+- Un filon donne 3 récoltes puis disparaît ; les mineurs finissent d'abord les filons entamés ; entre deux filons repoussés, ils creusent d'abord quelques cases (surtout avec une petite équipe), sauf pour le minerai qui manque à la pioche. S'il n'en reste aucun d'accessible (ou plus aucun d'un minerai attendu), quelques-uns reviennent au bout de 2 minutes.
 - Sous la 20ᵉ couche, la roche durcit de 8 % par couche ; au-delà du niveau 30, la pioche coûte 10 % d'alliages de plus à chaque niveau.
 
 - Métiers : Nova récolte plus de minerai sur les filons, Brick casse les rochers plus vite, Iris consomme moins d'O2.
@@ -58,4 +58,4 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Marchand de passage (dès la couche 2, de jour, toutes les 20 min pendant 3 min ; ses pièces paient l'équipement) : achète des lots de 25 contre des pièces, vend 3 articles. Images attendues : `assets/merchant_idle.png`, `merchant_cart.png`, `portrait_merchant.png`.
 - Vestiaire (4.11, coûts en ressources, alliages et pièces du marchand) : six tenues par mineur (rang exigé selon la profondeur, sinon −15 % de vitesse par rang) et quatre protections (le bâtiment correspondant d'abord). Images attendues : `assets/wardrobe_1..4.png`.
 - 4.16 : colons (Maisons, +25 % par colon), chaîne Fonderie → Atelier d'usinage → Assembleuse, niveaux sans limite, voisinage +25 %, parcelles de surface, convois, tempêtes, mine suivante. Images attendues : `assets/{house,smelter,cutter,assembler}_1..4.png`.
-- 4.23 : colons plus gourmands (0,025 ration/s), la Fonderie consomme de la roche, entrepôts limités (200 lingots, 100 rouages, 30 machines), convoi manqué payé aussi en Alliages, tempêtes plus exigeantes en combustible.
+- 4.23 : colons plus gourmands (0,08 ration/s depuis la 4.94), la Fonderie consomme de la roche, entrepôts limités (200 lingots, 100 rouages, 30 machines), convoi manqué payé aussi en Alliages, tempêtes plus exigeantes en combustible.
