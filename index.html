@@ -163,6 +163,10 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet .warn{color:#ff9aa8;opacity:1}
 #sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}
 #sheet .opt small{display:block;opacity:.75}
+#sheet .opt.bld{display:flex;align-items:center;gap:10px}
+#sheet .bld img{width:40px;height:40px;object-fit:contain}
+#sheet .bld i{width:40px;font-size:24px;font-style:normal;text-align:center}
+#sheet.low{max-height:46dvh}
 #sheet .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #4a4680;border-radius:8px;padding:6px;font:11px monospace;margin-top:6px}
 #toast{pointer-events:none;position:fixed;left:50%;top:40%;transform:translateX(-50%);width:min(90%,420px);background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9;display:none}
@@ -210,6 +214,7 @@ body.wide main{grid-area:1/2/span 2;min-height:0;border-inline:1px solid #322e5c
 body.wide nav,body.wide #picker{grid-area:2/1;border-left:1px solid #322e5c}
 body.wide nav{grid-template-columns:repeat(2,1fr)}
 body.wide #sheet{zoom:var(--ui);max-height:calc(78dvh / var(--ui))}
+body.wide #sheet.low{max-height:calc(46dvh / var(--ui))}
 body.wide #toast{zoom:var(--ui)}
 nav button{position:relative;min-width:0;overflow:hidden}
 @media (max-width:420px){nav{padding-inline:4px} nav button{font-size:10.5px;padding-inline:0;letter-spacing:-.2px}}
@@ -337,7 +342,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
   </header>
   <main id="mine"></main>
   <nav>
-    <button data-nav="front"><img class="ni" src="assets/ui_front.png" alt="">Front</button>
+    <button data-nav="builds"><img class="ni" src="assets/house_1.png" alt="">Bâtiments</button>
     <button data-nav="up"><img class="ni" src="assets/ui_atelier.png" alt="">Atelier</button>
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
     <button data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt="">Musée</button>
@@ -2686,11 +2691,30 @@ function renderPicker(){
 /* ---------- panneaux ---------- */
 let panel = null; // {type:"cell",i} | {type:"up"|"stock"|"menu"}
 let armed = null;  // confirmation en deux touches
+/* ---------- onglet Bâtiments : tout ce qui est construit, couche par couche ---------- */
+function buildsHTML(){
+  const list=Object.keys(S.b).map(Number).sort((a,b)=>a-b);
+  let L=-1, h=head('<img class="ni" src="assets/house_1.png" alt=""> Bâtiments');
+  if(!list.length) return h+"<p>Aucun bâtiment pour l'instant. Touchez une case pour construire.</p>";
+  for(const i of list){
+    const b=S.b[i], B=BUILD[b.t], slots=jobSlots(b), art=artOf(b.t,b.l);
+    if(layerOf(i)!==L){ L=layerOf(i); h+=`<h3>C${L} · ${LAYERS[L].name}</h3>`; }
+    h+=`<button class="opt bld" data-act="goto" data-i="${i}">${art?`<img src="${art}" alt="">`:`<i>${B.icon}</i>`}<span>${B.name}<small>Niveau ${b.l}${slots?` · 👤 ${workersAt(b)}/${slots} colon${slots>1?"s":""}`:""}</small></span></button>`;
+  }
+  return h;
+}
+/** Aller à un bâtiment : sa couche à l'écran, sa fiche en dessous. */
+function gotoBuilding(i){
+  if(!S.b[i]) return renderSheet();
+  openPanel({type:"cell",i,low:true});
+  cellEls[i].style.scrollMarginTop="48px";
+  cellEls[i].scrollIntoView({behavior:"smooth",block:"start"});
+}
 function openPanel(p){
   picking=null; moving=null;
   if(p.type==="miner") count("poke");
   panel=p; armed=null; $("#sheet")._h=null;
-  $("#veil").classList.add("show"); renderSheet();
+  $("#veil").classList.add("show"); $("#sheet").classList.toggle("low",!!p.low); renderSheet();
 }
 function closePanel(){ panel=null; $("#veil").classList.remove("show"); }
 const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
@@ -3030,6 +3054,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.66","25/12/2026",["L'onglet Bâtiments remplace Front : tous vos bâtiments couche par couche, touchez-en un pour y aller"]],
  ["4.65","25/12/2026",["Nouvelle image pour la lave pétrifiée"]],
  ["4.64","25/12/2026",["Stocks : les lingots et les cristaux de taupe sont en tête, avec leur fiche détaillée"]],
  ["4.63","25/12/2026",["Lave pétrifiée plus sombre et plus rouge, avec la botte, la cuillère et l'os entiers"]],
@@ -3230,7 +3255,7 @@ function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").
 function renderSheet(){
   if(!panel) return;
   if(panel.type==="miner") return renderMiner(panel.k);
-  const h = panel.type==="mole"?moleSheet() : panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="gear"?gearHTML(panel.k) : panel.type==="contract"?contractHTML() : panel.type==="storm"?stormHTML() : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
+  const h = panel.type==="builds"?buildsHTML() : panel.type==="mole"?moleSheet() : panel.type==="cell"?cellHTML(panel.i) : panel.type==="up"?upHTML() : panel.type==="stock"?stockHTML() : panel.type==="back"?backHTML(panel) : panel.type==="museum"?museumHTML() : panel.type==="gear"?gearHTML(panel.k) : panel.type==="contract"?contractHTML() : panel.type==="storm"?stormHTML() : panel.type==="trader"?traderHTML() : panel.type==="ach"?achHTML(panel.filter) : panel.type==="wiki"?wikiHTML(panel.tab||"res") : panel.type==="orders"?ordersHTML() : panel.type==="res"?resHTML(panel.n,panel.from) : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && panel.type==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -3250,6 +3275,7 @@ function act(btn){
   if(a==="plot"){ const p=PLOTS[S.plots]; if(p && pay(p.cost)){ S.plots++; sfx("parcelle"); toast("🚧 Nouvelle parcelle débloquée en surface !"); } save(); return render(); }
   if(a==="gear") return openPanel({type:"gear",k:+btn.dataset.k});
   if(a==="craft"){ craft(+btn.dataset.k,btn.dataset.item); save(); return render(); }
+  if(a==="goto") return gotoBuilding(+btn.dataset.i);
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
   if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; w.zone=[]; w.aim=null; save(); return render(); }
@@ -3360,7 +3386,6 @@ document.addEventListener("click",e=>{
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
-  if(b.dataset.nav==="front") return cellEls[S.workers[0].pos].scrollIntoView({behavior:"smooth",block:"center"});
   if(b.dataset.nav) return openPanel({type:b.dataset.nav});
   if(b.dataset.crew!==undefined) return openPanel({type:"miner",k:+b.dataset.crew});
 });
