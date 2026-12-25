@@ -380,7 +380,7 @@ const ASSETS = {
   layer: Object.fromEntries(Array.from({length:20},(_,k)=>[k+1,`assets/layer_${String(k+1).padStart(2,"0")}.jpg`])),  // tuiles sans raccord
   building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
   npc: { o2:pnjImg("o2"), food:pnjImg("food"), ref:pnjImg("ref"), power:pnjImg("power"),
-         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","house","smelter","cutter","assembler"].map(k=>[k,pnjImg(k)])) }   // personnages des bâtiments
+         ...Object.fromEntries(["forge","infirm","dorm","lift","lab","boiler","fan","pump","seal","cooler","wardrobe","house","smelter","cutter","assembler"].map(k=>[k,pnjImg(k)])) }   // personnages des bâtiments
 };
 
 /* ============ DONNÉES (cahier des charges) ============ */
@@ -459,6 +459,9 @@ const BUILD = {
   pump: { name:"Pompe à eau", icon:"🚰", color:"#4db8ff", min:1, unlock:3,
           cost:[{bois:30,roche:30},{roche:60,alliage:20},{roche:100,alliage:60},{roche:180,alliage:140}],
           desc:l=>`Juste au-dessus d'une fuite : la bouche et assèche sa couche et celles du dessous · avec une Serre : +${(PUMP_FOOD*l).toFixed(2)} nourriture/s` },
+  seal: { name:"Pétrificateur", icon:"🗿", color:"#ff5a2a", min:1, unlock:10,
+          cost:[{roche:120,alliage:60},{roche:180,alliage:110},{roche:260,alliage:180},{roche:340,alliage:280}],
+          desc:l=>`Juste au-dessus d'une fuite de lave : la bouche et change en pierre la lave de sa couche et de celles du dessous` },
   cooler:{ name:"Refroidisseur", icon:"❄", color:"#bfefff", min:1, unlock:13,
           cost:[{roche:200,alliage:100},{roche:260,alliage:180},{roche:340,alliage:280},{roche:420,alliage:400}],
           desc:l=>`Refroidit de ${16+6*l} °C ${l} couche(s) à partir d'ici, même près de la lave` },
@@ -515,7 +518,7 @@ const LEVEL_ORE = {
   dorm:  ["Or","Soufre pur","Noyau Magmatique"], lift:["Cobalt","Tungstène","Matière Noire"],
   lab:   ["Soufre pur","Feu","Fragments du Vide"],
   boiler:["Charbon","Cuivre","Tungstène"], fan:["Titane","Soufre","Cobalt"],
-  pump:["Cuivre","Titane","Platine"], cooler:["Cobalt","Tungstène","Adamantium"],
+  pump:["Cuivre","Titane","Platine"], seal:["Titane","Soufre","Tungstène"], cooler:["Cobalt","Tungstène","Adamantium"],
   wardrobe:["Argent","Or","Platine"],
   house:["Granit","Basalte","Obsidienne"], smelter:["Cuivre","Titane","Tungstène"],
   cutter:["Argent","Or","Platine"], assembler:["Cobalt","Adamantium","Matière Noire"]
@@ -543,6 +546,7 @@ const NPC = {
   boiler:{ job:"Chaudronnier", color:"#b8432a", carry:"🔥" },
   fan:  { job:"Ventiliste",  color:"#4a9ac4", carry:"🔧" },
   pump: { job:"Pompiste",    color:"#2a7fc4", carry:"🪣" },
+  seal: { job:"Pétrificateur", color:"#c4472a", carry:"🗿" },
   cooler:{ job:"Frigoriste", color:"#9fdcec", carry:"🧊" },
   wardrobe:{ job:"Couturière", color:"#c4558f", carry:"🧵" },
   house:{ job:"Voisin",     color:"#c98a4a", carry:"📦" },
@@ -815,10 +819,11 @@ function blocked(L){
 /** Une case est travaillable : à creuser, ou filon à exploiter. */
 const workable = i=>!S.b[i] && (!S.g[i] || isVein(i)) && !blocked(layerOf(i));
 /** Un bâtiment se pose sur une galerie, un filon ou un bloc qui touche un tunnel. Le bloc n'est alors plus minable. */
-const overLeak = i=>i+COLS<N && S.src[i+COLS]==="w" && !!S.g[i+COLS];
+const PLUG={pump:"w", seal:"l"}; // bâtiment qui bouche une fuite, et de quoi
+const overLeak = (i,key)=>i+COLS<N && S.src[i+COLS]===PLUG[key] && !!S.g[i+COLS];
 /** La Pompe se pose juste au-dessus d'une fuite (elle y tient sans plateforme) ; les autres bâtiments ont besoin d'un sol. */
-const stands = (key,i)=>key==="pump" ? overLeak(i) : !S.g[i] || supported(i);
-const leakPumps = ()=>buildings("pump").filter(x=>overLeak(x.i));
+const stands = (key,i)=>PLUG[key] ? overLeak(i,key) : !S.g[i] || supported(i);
+const plugs = t=>buildings(t==="w"?"pump":"seal").filter(x=>overLeak(x.i,t==="w"?"pump":"seal"));
 const canBuild = i=>!S.b[i] && !plotLocked(i) && S.deck[i]!=="s" && S.deck[i]!=="b" && !S.haz[i] && !(S.g[i] && S.src[i]) && KIND[i]!=="tree" && i!==HEART && (S.g[i] || (touchesTunnel(i) && !blocked(layerOf(i))));
 
 /* ---------- plateformes et escaliers, dans les galeries des couches ---------- */
@@ -834,7 +839,7 @@ const canDeck = i=>layerOf(i)>0 && S.g[i] && !S.b[i] && !S.deck[i] && !isVein(i)
 ["plat","escalier"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/decor_${n}.png`; });
 
 // images des nouveaux bâtiments, quand elles existent ; sinon leur symbole reste
-["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","house","smelter","cutter","assembler"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
+["forge","infirm","dorm","lift","lab","boiler","fan","pump","seal","cooler","wardrobe","house","smelter","cutter","assembler"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
 // niveau 4 des quatre premiers bâtiments
 ["o2","food","ref","power"].forEach(k=>{ const img=new Image(), src=`assets/${k}_4.png`; img.onload=()=>{ ASSETS.building[k][3]=src; }; img.src=src; });
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
@@ -1672,6 +1677,7 @@ const NPC_STORIES = {
   lab:["Professeur Trilobite","Parle aux fossiles et note leurs réponses. Ses carnets sont étonnamment remplis."],
   boiler:["Marius, le chaudronnier","Règle la chaudière à l'oreille. Quand elle siffle, c'est chaud ; quand il siffle, c'est la pause."],
   fan:["Zéphyrine, la ventiliste","Garde le ventilateur braqué sur son chapeau « pour tester ». Le chapeau a fait trois fois le tour de la couche 13."],
+  seal:["Maurice, le pétrificateur","Il souffle sur la lave comme sur sa soupe. Depuis qu'il est là, elle reste polie et se change en cailloux."],
   pump:["Ginette, la pompiste","Pompe, rince, recommence. Elle soutient que l'eau de la couche 3 a un petit goût de chaussette, et la sert quand même à la cantine."],
   wardrobe:["Suzette, la couturière","A habillé trois générations de mineurs. Elle prend les mesures avec une mèche de dynamite et jure que c'est plus précis."],
   house:["La famille Gravier","Sept cousins, une bouilloire. Ils s'inscrivent à toutes les corvées, puis se disputent pour savoir lequel s'était inscrit."],
@@ -1691,7 +1697,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
-    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement. Un Pétrificateur posé juste au-dessus d'une source la bouche ; les Blocs de pierre ne font que la détourner.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>♾ <b>Sans fond</b> : sous la 20ᵉ couche, la mine continue, de plus en plus dure. Une couche sur deux est en roche dure, et la pioche monte jusqu'au niveau 99.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
@@ -1752,27 +1758,27 @@ function hazards(dt){
       // le Ventilateur et le Refroidisseur chassent le gaz
       const power=t==="g" ? buildings("fan").concat(buildings("cooler")).filter(x=>L>=x.L && L<x.L+x.l).reduce((a,x)=>a+x.l,0) : 0;
       if(power) cells.filter(i=>!S.src[i]).sort((a,b)=>b-a).slice(0,power).forEach(i=>delete S.haz[i]);
-      else if(!(t==="w" && drained(L))) spread(t,cells,L,count);
+      else if(!(t!=="g" && drained(t,L))) spread(t,cells,L,count);
     }
-    if(t==="w") drain();
+    if(t!=="g") drain(t);
     // une source d'eau ou de lave recoule toujours, sauf l'eau sous une pompe
     for(const [i,v] of Object.entries(S.src)) if(v===t && t!=="g" && S.g[i] && !S.b[i]){
-      if(t==="w" && capped(+i)) delete S.haz[i]; else S.haz[i]=t;
+      if(capped(+i)) delete S.haz[i]; else S.haz[i]=t;
     }
   }
 }
-const capped = src=>{ const b=S.b[src-COLS]; return !!b && b.t==="pump"; };
-/** Couches qu'une pompe vide : de sa fuite jusqu'à la prochaine fuite d'eau encore ouverte, plus bas. */
-function pumpSpan(pump){
-  const top=layerOf(pump.i+COLS);
-  const open=Object.entries(S.src).filter(([i,v])=>v==="w" && S.g[i] && !capped(+i) && layerOf(+i)>top).map(([i])=>layerOf(+i));
+const capped = src=>{ const b=S.b[src-COLS]; return !!b && !!PLUG[b.t] && PLUG[b.t]===S.src[src]; };
+/** Couches qu'un bouchon vide : de sa fuite jusqu'à la prochaine fuite du même genre encore ouverte, plus bas. */
+function plugSpan(t,plug){
+  const top=layerOf(plug.i+COLS);
+  const open=Object.entries(S.src).filter(([i,v])=>v===t && S.g[i] && !capped(+i) && layerOf(+i)>top).map(([i])=>layerOf(+i));
   return [top, Math.min(NL+1,...open)];
 }
-const drained = L=>leakPumps().some(p=>{ const [a,b]=pumpSpan(p); return L>=a && L<b; });
-function drain(){
-  for(const p of leakPumps()){
-    const [a,b]=pumpSpan(p);
-    Object.keys(S.haz).map(Number).filter(i=>S.haz[i]==="w" && !S.src[i] && layerOf(i)>=a && layerOf(i)<b)
+const drained = (t,L)=>plugs(t).some(p=>{ const [a,b]=plugSpan(t,p); return L>=a && L<b; });
+function drain(t){
+  for(const p of plugs(t)){
+    const [a,b]=plugSpan(t,p);
+    Object.keys(S.haz).map(Number).filter(i=>S.haz[i]===t && !S.src[i] && layerOf(i)>=a && layerOf(i)<b)
       .sort((x,y)=>y-x).slice(0,p.l).forEach(i=>delete S.haz[i]);
   }
 }
@@ -1783,13 +1789,13 @@ function wake(i){
   S.haz[i]=t; sfx("rocher_tremble");
   if(t==="g"){ delete S.src[i]; return "☁️ Poche de gaz ! <small>Toute la couche étouffe : un Ventilateur dans cette couche la chasse.</small>"; }
   return t==="w" ? "💧 Vous avez percé une source ! <small>Elle coule sans fin : posez une Pompe à eau juste au-dessus.</small>"
-    : "🌋 De la lave ! <small>Elle descend lentement : détournez-la avec des blocs de pierre.</small>";
+    : "🌋 De la lave ! <small>Elle coule sans fin : posez un Pétrificateur juste au-dessus.</small>";
 }
 function hazHTML(i){
   const t=S.haz[i];
-  if(!t) return S.g[i] && S.src[i]==="w" ? '<p class="warn">💧 Fuite d\'eau, bouchée par la Pompe au-dessus.</p>' : "";
+  if(!t) return S.g[i] && S.src[i]==="w" ? '<p class="warn">💧 Fuite d\'eau, bouchée par la Pompe au-dessus.</p>' : S.g[i] && S.src[i]==="l" ? '<p class="warn">🌋 Fuite de lave, bouchée par le Pétrificateur au-dessus.</p>' : "";
   return `<p class="warn">${t==="w"?"💧 Inondé : les mineurs ne passent pas. Une Pompe à eau juste au-dessus de la fuite l'assèche."
-    :t==="l"?"🌋 Lave : les mineurs ne passent pas, elle brûle et chauffe tout autour. Un Bloc de pierre l'arrête."
+    :t==="l"?"🌋 Lave : les mineurs ne passent pas, elle brûle et chauffe tout autour. Un Pétrificateur juste au-dessus de la fuite l'arrête ; un Bloc de pierre ne fait que la détourner."
     :"☁️ Gaz : toute la couche étouffe et épuise. Un Ventilateur le chasse."}${S.src[i]?" C'est la source.":""}</p>`;
 }
 
@@ -2642,7 +2648,7 @@ function cellHTML(i){
   if(i===moleCell()) h+=moleHTML();
   if(b){
     const B=BUILD[b.t];
-    h=head(B.fixe ? B.name : `${B.name} · Niv.${b.l}`)+h+(b.t==="pump" && !overLeak(i) ? '<p class="warn">⚠ Cette pompe n\'est pas au-dessus d\'une fuite : elle ne pompe rien. Déplacez-la juste au-dessus d\'une source d\'eau.</p>' : "")+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
+    h=head(B.fixe ? B.name : `${B.name} · Niv.${b.l}`)+h+(PLUG[b.t] && !overLeak(i,b.t) ? `<p class="warn">⚠ Pas au-dessus d'une fuite : ne sert à rien ici. Déplacez ce bâtiment juste au-dessus d'une source ${b.t==="pump"?"d'eau":"de lave"}.</p>` : "")+`<p>${B.desc(b.l)}</p><p>Sur place : un ${NPC[b.t].job.toLowerCase()}.</p>`;
     if(b.t==="boiler"||b.t==="fan") h+=tempHTML(L);
     if(b.t==="food") h+=foodLine();
     h+=jobsHTML(i);
@@ -2680,7 +2686,7 @@ function cellHTML(i){
     if(work) h+=`<p class="warn">La case ne sera plus minable tant que le bâtiment est là.</p>`;
     for(const [key,B] of Object.entries(BUILD)){
       const c=buildCost(key);
-      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : already(key,L) ? already(key,L) : !stands(key,i) ? (key==="pump" ? "Seulement juste au-dessus d'une fuite d'eau" : "Rien sous les pieds : posez d'abord une plateforme") : null;
+      const lock = buildCount(L)>=plotCap(L) ? "Couche pleine" : L<B.min ? "Interdit en surface" : maxOpen()<B.unlock ? `Débloqué à la couche ${B.unlock}` : already(key,L) ? already(key,L) : !stands(key,i) ? (PLUG[key] ? `Seulement juste au-dessus d'une fuite ${key==="pump"?"d'eau":"de lave"}` : "Rien sous les pieds : posez d'abord une plateforme") : null;
       h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc(1)}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
@@ -2948,6 +2954,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.55","25/12/2026",["Nouveau bâtiment, le Pétrificateur (couche 10) : posé juste au-dessus d'une fuite de lave, il la bouche et change la lave en pierre"]],
  ["4.54","25/12/2026",["La taupe ne lève les bras que lorsqu'elle trouve quelque chose"]],
  ["4.53","25/12/2026",["La taupe creuse pour de vrai : nouvelle animation en 8 images"]],
  ["4.52","25/12/2026",["Touchez la taupe pour voir ce qu'elle fait","Une bulle de pensée montre ce qu'elle vient de trouver"]],
