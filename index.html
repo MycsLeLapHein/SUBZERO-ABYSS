@@ -1906,16 +1906,16 @@ function moleSpot(){
 function moleTick(dt){
   moleMeet(dt);
   const m=S.mole;
-  if(m && m.show>0) m.show-=dt;
+  const fete=!!m && m.show>0; // bras levés : elle reste sur sa trouvaille
+  if(fete) m.show-=dt;
   if(!m || m.fed<=0) return;
   m.fed-=dt;
   if(m.fed<=0){ toast("🐹 La taupe a faim : elle s'est endormie."); return; }
   if(m.at!==null && (!S.g[m.at] || S.b[m.at] || S.haz[m.at])) m.at=null;
   if(m.at===null){ m.at=moleSpot(); if(m.at===null) return; }
-  if((m.t+=dt)<MOLE_DIG) return;
+  if((m.t+=dt)<MOLE_DIG){ if(fete && m.show<=0) m.at=moleSpot(); return; } // la fête finie, elle change de coin
   m.t=0; m.show=MOLE_SHOW; S.goods.cristal++; sfx("ressource");
   toast(`💎 La taupe a déterré un cristal (${S.goods.cristal}).`,3000);
-  m.at=moleSpot();
 }
 function moleHTML(){
   if(!S.mole) return maxOpen()<2 ? "" : opt("adopt","🐹 Adopter la taupe",`${MOLE_FOOD} nourriture · elle seule déterre les cristaux des tenues et des hauts niveaux`,S.food<MOLE_FOOD);
@@ -3063,6 +3063,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.71","25/12/2026",["La taupe fête sa trouvaille sur place, puis change de coin"]],
  ["4.70","25/12/2026",["La taupe dort pour de vrai (avec sa bulle) et flâne debout au repos"]],
  ["4.69","25/12/2026",["La taupe au repos a son nouveau dessin"]],
  ["4.68","25/12/2026",["Les boutons du téléphone ne recouvrent plus les onglets du bas"]],
