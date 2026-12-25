@@ -407,8 +407,8 @@ const RES = {};
 LAYERS.forEach((l,L)=>l.res.forEach(r=>{
   if(!RES[r]) RES[r] = { cat: r==="Bois"?"bois": ROCK.includes(r)?"roche": r==="Charbon"?"charbon":"minerai", val: 1+Math.floor(L/5) };
 }));
-const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or", lingot:'<img class="emo" src="assets/ico_lingot.png" alt=""> Lingots', rouage:"⚙ Rouages", machine:"🤖 Machines" };
-const GOODS=["lingot","rouage","machine"];
+const CATS = { bois:"Bois", roche:"Roche", alliage:"Alliages", energie:"Énergie", pieces:"🪙 Pièces d'or", lingot:'<img class="emo" src="assets/ico_lingot.png" alt=""> Lingots', rouage:"⚙ Rouages", machine:"🤖 Machines", cristal:"💎 Cristaux de taupe" };
+const GOODS=["lingot","rouage","machine","cristal"];
 
 const FOOD_RATE=.25; // nourriture par seconde et par niveau de Serre
 const REF_EVERY=15; // secondes entre deux fournées de la Raffinerie
@@ -474,10 +474,10 @@ const BUILD = {
 const TIERS=[
   ["Tenue de terre",    1, {Terre:40,Cailloux:30,Bois:30}, 300],
   ["Tenue de fer",      1, {Fer:30,Argile:40,Calcaire:80,alliage:20,pieces:15}, 600],
-  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:100,Fossiles:60,Eau:60,Argent:20,alliage:60,pieces:25}, 900],
-  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:120,Or:20,alliage:150,pieces:40}, 1500],
-  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:120,Vapeur:80,"Améthyste":30,"Éther":30,alliage:300,pieces:55}, 2100],
-  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:180,Vapeur:100,Obsidienne:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,pieces:75}, 2700]
+  ["Tenue de cuivre",   2, {Cuivre:30,Charbon:30,Granit:100,Fossiles:60,Eau:60,Argent:20,alliage:60,cristal:3, pieces:25}, 900],
+  ["Tenue de titane",   3, {Titane:40,Quartz:30,Basalte:120,Or:20,alliage:150,cristal:6, pieces:40}, 1500],
+  ["Tenue de platine",  4, {Platine:40,Cobalt:30,Obsidienne:120,Vapeur:80,"Améthyste":30,"Éther":30,alliage:300,cristal:10, pieces:55}, 2100],
+  ["Tenue d'adamantium",4, {Adamantium:40,"Matière Noire":30,Cendre:180,Vapeur:100,Obsidienne:60,"Noyau Magmatique":30,Feu:30,"Fragments du Vide":20,"Essence du Néant":10,alliage:600,cristal:15, pieces:75}, 2700]
 ];
 // protections : chacune n'existe qu'après le bâtiment qui fait mieux qu'elle
 const PROT={
@@ -706,7 +706,7 @@ function newState(layers=BASE_LAYERS){
   const g=Array.from({length:N},(_,i)=>i<2*COLS?1:0);
   const secrets=placeSecrets(g,{});
   return {
-    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
+    deck:{}, flip:{}, research:{}, study:null, haz:{}, src:placeSources(g,{},secrets), mole:null, world:1, perks:{}, contract:null, nextContract:CONTRACT_WAIT, storm:{in:STORM_EVERY,on:0,ok:false}, plots:0, goods:{lingot:0,rouage:0,machine:0,cristal:0}, colons:0, arrive:0, heat:0, cold:false, craft:null, coins:0, trader:{wait:TRADER_WAIT,left:0,buys:[],shop:[]}, ach:{}, unread:{}, stats:{}, orders:null, uses:{}, rocks:rocksFrom(g,{}), fall:{}, deep:1, secrets, fossils:[], pages:0, plans:{}, log:newLog(),
     v:4, last:Date.now(), res:{Bois:30}, alliage:0, food:100, energie:40, pick:1, logi:0, won:false,
     g, prog:{}, b:{},
     workers: [newWorker(0)]
@@ -788,7 +788,7 @@ const saw = L=>L ? (L%2 ? .8 : 1.35) : 1;
 const digTime  = i=>{ const L=layerOf(i); return BASE_TIME*(L?LAYERS[L].diff*saw(L)*(1+L/20):.5)*(kindOf(i)==="boulder"?2:1)*wear(L)*(1+.6*hard())/pickSpeed()/(1+.15*perk("dig")); };
 
 const tradeOf = w=>S.workers.indexOf(w); // 0 Nova, 1 Brick, 2 Iris (même renommés)
-const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i);
+const digBoost = (w,i)=>(tradeOf(w)===1 && kindOf(i)==="boulder" ? 2 : 1)*gearSpeed(w,i)*moleBoost(w);
 const airUse = w=>(tradeOf(w)===2 ? .6 : 1)*(hasBonus(9)?.9:1)*(1-.06*rank("lung"));
 
 /** Niveau de pioche exigé par une couche : 5 à la couche 11, puis 2 de plus par couche. */
@@ -1116,11 +1116,13 @@ function levelCost(b){
   c.lingot=(c.lingot||0)+10*n;
   if(n>=2) c.rouage=(c.rouage||0)+4*(n-1);
   if(n>=4) c.machine=n-3;
+  c.cristal=2*n; // au-delà du 4e niveau, la taupe est indispensable
   return c;
 }
 function upCost(i){
   const b=S.b[i];
-  const ore=levelOre(b), c=scale(rise({[ore]:oreQty(b.l), ...levelCost(b)},b.l));
+  const ore=levelOre(b), {cristal,...plain}=levelCost(b), c=scale(rise({[ore]:oreQty(b.l), ...plain},b.l));
+  if(cristal) c.cristal=cristal;
   // les roches en trop partent aussi dans le chantier ; on n'en réclame jamais plus qu'il n'en reste, donc rien ne se bloque
   const bulk=BULK.filter(([,L])=>L<=sourceLayer(ore)).pop(); if(!bulk) return c;
   const r=bulk[0], q=Math.min(Math.round(BULK_QTY*b.l*mid()), spareRock(r), Math.floor(have("roche")-(c.roche||0)));
@@ -1680,7 +1682,7 @@ function wikiHTML(tab){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
       `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic(`assets/decor_${D===DECK.p?"plat":"escalier"}.png`),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
-    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) flaire les coffres et les fossiles tant qu'on la nourrit.</p>`;
+    h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Ventilateur la chasse.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement, les Blocs de pierre la détournent.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>♾ <b>Sans fond</b> : sous la 20ᵉ couche, la mine continue, de plus en plus dure. Une couche sur deux est en roche dure, et la pioche monte jusqu'au niveau 99.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
     h+=`<p><small>Pour construire : touchez une case. Sous terre, au-dessus du vide, un bâtiment demande une plateforme. ${MAX_BUILD} bâtiments au plus par couche. Pas de niveau maximum : au-delà du 4e, il faut des lingots, des rouages et des machines. Deux partenaires côte à côte : +25 %.</small></p>`;
   } else if(tab==="team"){
@@ -1783,27 +1785,41 @@ function hazHTML(i){
 }
 
 /* ============ LA TAUPE ============ */
-const MOLE_FOOD=30, MOLE_TIME=600, MOLE_SNIFF=45; // repas, durée d'un repas, secondes pour flairer
+const MOLE_FOOD=50, MOLE_TIME=600, MOLE_DIG=60, MOLE_BOOST=.2, MOLE_LASTS=60; // repas, durée d'un repas, secondes par cristal, bonus de creusage et sa durée
 const moleAwake = ()=>S.mole && S.mole.fed>0;
-/** Case où se trouve la taupe : sur sa trouvaille, sinon au camp. */
+/** Case où se trouve la taupe : dans la mine quand elle fouille, sinon au camp. */
 const moleCell = ()=>S.mole ? (moleAwake() && S.mole.at!==null ? S.mole.at : START+4) : null;
+/** Un mineur qui a croisé la taupe dans sa couche creuse plus vite pendant une minute, même si elle est repartie. */
+const moleBoost = w=>w && w.moled>0 ? 1+MOLE_BOOST : 1;
+function moleMeet(dt){
+  const L=moleAwake() && S.mole.at!==null ? layerOf(S.mole.at) : 0;
+  for(const w of S.workers) w.moled = L && layerOf(w.pos)===L ? MOLE_LASTS : Math.max(0,(w.moled||0)-dt);
+}
+/** Une case vidée où elle peut fouiller, de préférence dans la couche d'un mineur. */
+function moleSpot(){
+  const open=i=>S.g[i] && !S.b[i] && !S.deck[i] && !S.haz[i] && !S.src[i];
+  const layers=[...new Set(S.workers.filter(w=>w.state==="dig"||w.state==="walk").map(w=>layerOf(w.goal??w.pos)).filter(L=>L>0))];
+  const pick=list=>list.length?list[Math.floor(Math.random()*list.length)]:null;
+  const near=pick(layers.flatMap(cellsOf).filter(open));
+  return near ?? pick(Array.from({length:N-2*COLS},(_,k)=>k+2*COLS).filter(open));
+}
 function moleTick(dt){
+  moleMeet(dt);
   const m=S.mole;
   if(!m || m.fed<=0) return;
   m.fed-=dt;
-  if(m.at!==null && !S.secrets[m.at]) m.at=null;
   if(m.fed<=0){ toast("🐹 La taupe a faim : elle s'est endormie."); return; }
-  if(m.at!==null || (m.t+=dt)<MOLE_SNIFF) return;
-  m.t=0;
-  const found=Object.keys(S.secrets).map(Number).filter(i=>layerOf(i)<=maxOpen() && !S.g[i]).sort((a,b)=>a-b)[0];
-  if(found===undefined) return;
-  m.at=found;
-  toast(`🐹 La taupe a flairé ${S.secrets[found]==="chest"?"un coffre":"un fossile"} dans la couche ${layerOf(found)} !`,5000);
+  if(m.at!==null && (!S.g[m.at] || S.b[m.at] || S.haz[m.at])) m.at=null;
+  if(m.at===null){ m.at=moleSpot(); if(m.at===null) return; }
+  if((m.t+=dt)<MOLE_DIG) return;
+  m.t=0; S.goods.cristal++; sfx("ressource");
+  toast(`💎 La taupe a déterré un cristal (${S.goods.cristal}).`,3000);
+  m.at=moleSpot();
 }
 function moleHTML(){
-  if(!S.mole) return maxOpen()<2 ? "" : opt("adopt","🐹 Adopter la taupe",`${MOLE_FOOD} nourriture · elle flaire les coffres et les fossiles`,S.food<MOLE_FOOD);
-  const m=S.mole, state=m.fed<=0?"Elle dort : elle a faim." : m.at!==null?`Elle a trouvé quelque chose dans la couche ${layerOf(m.at)}.`:"Elle renifle…";
-  return opt("feed","🐹 Nourrir la taupe",`${state}${m.fed>0?` · rassasiée encore ${fmt(m.fed)}`:""} · coûte ${MOLE_FOOD} nourriture`,m.fed>MOLE_TIME/2||S.food<MOLE_FOOD);
+  if(!S.mole) return maxOpen()<2 ? "" : opt("adopt","🐹 Adopter la taupe",`${MOLE_FOOD} nourriture · elle seule déterre les cristaux des tenues et des hauts niveaux`,S.food<MOLE_FOOD);
+  const m=S.mole, state=m.fed<=0?"Elle dort : elle a faim." : m.at!==null?`Elle fouille la couche ${layerOf(m.at)} : les mineurs qu'elle y croise creusent ${100*MOLE_BOOST} % plus vite pendant 1 min.`:"Elle cherche une case vide où fouiller.";
+  return opt("feed","🐹 Nourrir la taupe",`${state}${m.fed>0?` · rassasiée encore ${fmt(m.fed)}`:""} · 1 cristal par minute · cristaux : ${S.goods.cristal} · coûte ${MOLE_FOOD} nourriture`,m.fed>MOLE_TIME/2||S.food<MOLE_FOOD);
 }
 const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
@@ -2168,7 +2184,7 @@ function restore(d){
     w.e=clamp(n(x.e,100)); w.o=clamp(n(x.o,100)); w.h=clamp(n(x.h,100)); w.eating=!!x.eating;
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)&&(!o.g[i]||(KIND[i]==="gem"&&(o.uses[i]||0)<VEIN_USES))))];
     w.man=cell(x.man); const pos=cell(x.pos); if(pos!==null && o.g[pos]) w.pos=pos;
-    w.hurt=clamp(n(x.hurt),0,FAINT_TIME); w.faint=!!x.faint; w.hits=Math.floor(n(x.hits));
+    w.moled=Math.min(MOLE_LASTS,n(x.moled)); w.hurt=clamp(n(x.hurt),0,FAINT_TIME); w.faint=!!x.faint; w.hits=Math.floor(n(x.hits));
     w.gear=Math.min(TIERS.length,Math.floor(n(x.gear))); w.prot={};
     Object.keys(PROT).forEach(p=>{ if(x.prot && x.prot[p]) w.prot[p]=true; });
     w.state = w.hurt>0?"hurt":x.state==="sleep"?"sleep":"idle";
@@ -2383,7 +2399,7 @@ function render(){
     sec.classList.remove("fog");
     const why=blocked(L);
     let head = why ? "🔒 "+why : !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : gasIn(L) ? "☁️ Gaz" : covered(L) ? "O2 ✓" : "⚠ Sans O2";
-    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+head; head=`<em class="th${t<COLD?" cold":t>HOT?" hot":""}">🌡${t}°</em> `+head; }
+    if(L){ const t=temp(L); head=(L%2?"":"⛰ Roche dure · ")+(moleAwake() && S.mole.at!==null && layerOf(S.mole.at)===L?"🐹 · ":"")+head; head=`<em class="th${t<COLD?" cold":t>HOT?" hot":""}">🌡${t}°</em> `+head; }
     if(L===open && L<NL && !why) head+=" · touchez le fond ↓";
     setHTML(sec.firstChild.lastChild, icons(head));
     cellsOf(L).forEach(i=>{
@@ -2915,6 +2931,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.51","25/12/2026",["La taupe déterre des cristaux, exigés pour les tenues à partir du cuivre et pour les bâtiments au-delà du niveau 4","Les mineurs qu'elle croise dans leur couche creusent 20 % plus vite pendant 1 minute","Son repas coûte 50 nourriture"]],
  ["4.50","25/12/2026",["La jauge de température de la fiche retrouve ses trois couleurs, avec les repères de froid et de chaud"]],
  ["4.49","25/12/2026",["Un mineur a froid sous 16 °C et chaud au-dessus de 26 °C","Chaque combinaison, fourrée ou ignifugée, élargit ce confort de 10 degrés"]],
  ["4.48","25/12/2026",["La jauge de température n'apparaît plus que sur la fiche du mineur"]],
@@ -3079,7 +3096,7 @@ function renderMiner(k){
   const left=w.zone.filter(toMine).length;
   set("mtt",`${showTemp($("#mtb"),w)} °C`);
   set("mgear",gearTxt(w));
-  set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
+  set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(w.moled>0?` · 🐹 +20 % (${Math.ceil(w.moled)} s)`:"")+(left?` · zone : ${left} case(s) à miner`:""));
   let time="";
   if(w.hurt>0){
     time = w.state==="hurt"&&!layerOf(w.pos) ? `⏱ Soigné dans ${fmt(w.hurt/healBoost())}` : "Assommé par un rocher, remonte au camp.";
