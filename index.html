@@ -2296,7 +2296,7 @@ const EMO={"💫":"ico_dizzy","🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_
   "🎽":"ico_wardrobe","🧵":"ico_couturiere","🥾":"prot_water","🧥":"prot_cold","😷":"prot_gas","🧯":"prot_heat","🦴":"res_fossiles",
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes","🛠":"ui_atelier",
   "⚡":"ui_energie","📦":"ui_stocks","🍽":"ui_food","🌙":"moon","☀":"sun","🐹":"mole_happy","🧱":"hz_block","🪨":"boulder_1","🪜":"decor_escalier",
-  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🗿":"seal_1","❄":"cooler_1",
+  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🏭":"smelter_1","🏠":"house_1","🫁":"ico_lungs","🗿":"seal_1","❄":"cooler_1",
   "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20",
   "⚙":"ico_rouage","🤖":"ico_machine","🧑":"ico_colon","🌨":"ico_tempete","🌟":"ico_eclat","🚧":"ico_parcelle","👤":"ico_affecter"};
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
@@ -3001,6 +3001,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.60","25/12/2026",["Trois émojis de plus remplacés par les images du jeu (fonderie, maison, poumons)"]],
  ["4.59","25/12/2026",["Le Pétrificateur change bien la lave en pierre, à creuser, y compris là où il l'avait déjà aspirée"]],
  ["4.58","25/12/2026",["L'obsidienne a sa propre image"]],
  ["4.57","25/12/2026",["Quand l'eau touche la lave, la case se fige en obsidienne : minable, mais 8 fois plus longue que la terre"]],
