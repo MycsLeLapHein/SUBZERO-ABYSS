@@ -488,7 +488,7 @@ const BUILD = {
           desc:l=>`Loge ${2*l} colons · à affecter aux bâtiments` },
   smelter:{ name:"Fonderie", icon:"🏭", color:"#ff9a52", min:0, unlock:4,
           cost:[{roche:100,alliage:40},{roche:180,alliage:120},{roche:300,alliage:250},{roche:450,alliage:500}],
-          desc:l=>`Colons : ${Math.min(l,3)} · chacun fond 4 minerais, 1 charbon, 8 roches et 5 énergie en 1 lingot toutes les 45 s` },
+          desc:l=>`Colons : ${Math.min(l,3)} · chacun fond 4 minerais, 1 charbon, 8 cailloux et 5 énergie en 1 lingot toutes les 45 s` },
   cutter:{ name:"Atelier d'usinage", icon:"⚙", color:"#c7d0e0", min:0, unlock:7,
           cost:[{roche:200,alliage:150,lingot:10},{alliage:300,lingot:25},{alliage:500,lingot:50},{alliage:800,lingot:90}],
           desc:l=>`Colons : ${Math.min(l,3)} · chacun tourne 3 lingots et 10 énergie en 1 rouage toutes les 90 s` },
@@ -989,7 +989,7 @@ function complete(i,w){
   const qty=k==="gem" ? Math.ceil(base*(w && tradeOf(w)===0?1.5:1)*(hasBonus(12)?1.25:1)*(1+.1*rank("geo"))) : k==="tree" && w && tradeOf(w)===3 ? Math.ceil(base*1.5) : base;
   addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
   // les filons laissent aussi des gravats : la roche ne manque jamais, même une fois tout creusé
-  if(k==="gem"){ const rubble=2+Math.ceil(L/2); addRes("Cailloux",rubble); S.log.loot.Cailloux=(S.log.loot.Cailloux||0)+rubble;
+  if(k==="gem"){ const rubble=2+Math.ceil(L/2); addRes("Cailloux",2*rubble); S.log.loot.Cailloux=(S.log.loot.Cailloux||0)+2*rubble;
     // et un peu de la roche de leur couche (la couche 2 rend aussi de la terre), pour que le Vestiaire n'en manque jamais
     for(const r of [...LAYERS[L].res.filter(r=>RES[r].cat==="roche"&&r!=="Cailloux"),...(L===2?["Terre"]:[])]){ const q=2*Math.ceil(rubble/2); addRes(r,q); S.log.loot[r]=(S.log.loot[r]||0)+q; }
   }
@@ -1209,7 +1209,7 @@ const eff = type=>output()*buildings(type).filter(x=>x.L || !stormRaw()).reduce(
 const ARRIVAL=240, HEAT_EVERY=600, COLON_FOOD=.025; // secondes entre arrivées, entre deux corvées de chauffage ; rations/s
 // [durée par colon en secondes, ce que ça consomme]
 const CHAIN={
-  smelter:{out:"lingot",  time:45,  need:{minerai:4,Charbon:1,roche:8,energie:5}},
+  smelter:{out:"lingot",  time:45,  need:{minerai:4,Charbon:1,Cailloux:8,energie:5}},
   cutter:{out:"rouage",   time:90,  need:{lingot:3,energie:10}},
   assembler:{out:"machine",time:240, need:{rouage:4,lingot:2,alliage:20,energie:20}}
 };
@@ -1223,7 +1223,8 @@ const spareRocks = n=>Object.keys(S.res).filter(r=>RES[r].cat==="roche").map(r=>
 function chainFree(c,q,need,n){
   const sum=l=>l.reduce((a,x)=>a+x[1],0);
   if(c==="minerai") return sum(spareOres(n).map(([r,v])=>[r,Math.max(0,v-(need[r]||0))]));
-  if(c==="roche") return sum(spareRocks(n))-(n.roche||0);
+  // la roche demandée par la pioche ou un chantier peut être n'importe laquelle : les autres roches libres comptent
+  if(c==="Cailloux") return Math.min(have(c)-(n[c]||0), sum(spareRocks(n))-(n.roche||0));
   // la réserve d'énergie et l'entrepôt sont plafonnés : on ne garde jamais plus que ce qu'ils peuvent contenir en trop
   const cap=c==="energie" ? powerCap()-q : GOODS_CAP[c] ? GOODS_CAP[c]-q : Infinity;
   return have(c)-Math.max(0,Math.min(n[c]||0,cap));
@@ -1232,8 +1233,7 @@ function feedChain(need){
   const n=needs();
   if(Object.entries(need).some(([c,q])=>chainFree(c,q,need,n)<q)) return false;
   const draw=(list,q)=>{ for(const [r,v] of list){ const u=Math.min(v,q); S.res[r]-=u; q-=u; if(!q) break; } };
-  for(const [c,q] of Object.entries(need)) if(c!=="minerai" && c!=="roche") take(c,q);
-  if(need.roche) draw(spareRocks(n),need.roche);
+  for(const [c,q] of Object.entries(need)) if(c!=="minerai") take(c,q);
   if(need.minerai) draw(spareOres(n),need.minerai);
   return true;
 }
@@ -1245,7 +1245,7 @@ function chainLock(b){
   const c=CHAIN[b.t], n=needs(), kept="gardés pour la pioche, les tenues et les améliorations";
   const miss=Object.entries(c.need).filter(([k,q])=>chainFree(k,q,c.need,n)<q).map(([k,q])=>{
     if(k==="minerai") return `${q} minerais libres (vous en avez ${Math.floor(chainFree(k,q,c.need,n))} ; les autres sont ${kept})`;
-    const nom=k==="roche"?"roche":CATS[k]||k;
+    const nom=CATS[k]||k;
     return have(k)<q ? nom : `${nom} disponible (le stock est gardé pour la pioche, les tenues et les améliorations)`;
   });
   return miss.length?`Il manque : ${miss.join(", ")}`:null;
@@ -3114,6 +3114,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.83","25/12/2026",["La Fonderie ne fond plus qu'avec des cailloux, et les filons en rendent deux fois plus"]],
  ["4.82","25/12/2026",["La Fonderie et les autres ateliers ne touchent plus à ce qu'il vous faut pour la pioche, les tenues et les améliorations"]],
  ["4.81","25/12/2026",["Les filons rendent deux fois plus de roche (basalte, argile, terre…), cailloux exceptés"]],
  ["4.80","25/12/2026",["À l'essai : 3 filons épuisés repoussent toutes les 2 minutes, même s'il en reste d'autres","S'il manque une roche (basalte…), un des filons repousse dans sa couche"]],
