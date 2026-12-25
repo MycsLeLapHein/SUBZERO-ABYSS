@@ -1193,6 +1193,13 @@ const friends = i=>{ const b=S.b[i]; if(!b||!PARTNERS[b.t]) return [];
   const far=j=>Math.abs(rowOf(j)-rowOf(i))+Math.abs(j%COLS-i%COLS);
   return [...new Set(Object.keys(S.b).map(Number).filter(j=>j!==i && far(j)<=NEAR && layerOf(j)===layerOf(i) && PARTNERS[b.t].includes(S.b[j].t)).map(j=>S.b[j].t))]; };
 const boost = i=>1+.25*friends(i).length;
+/** Ligne de l'encyclopédie : avec qui ce bâtiment gagne son bon voisinage, et à qui il en donne. */
+function neighbourTxt(k){
+  const names=l=>l.map(t=>BUILD[t].name).join(" ou ");
+  if(PARTNERS[k]) return `🤝 +25 % par partenaire à ${NEAR} cases ou moins : ${names(PARTNERS[k])}`;
+  const helps=Object.keys(PARTNERS).filter(t=>PARTNERS[t].includes(k));
+  return `🤝 Pas de bonus pour ce bâtiment${helps.length?`, mais il donne +25 % à : ${names(helps)} (à ${NEAR} cases ou moins)`:""}`;
+}
 /* ---------- colons ---------- */
 const JOBS=["food","ref","power","smelter","cutter","assembler"];
 const jobSlots = b=>JOBS.includes(b.t) ? Math.min(b.l,3) : 0;
@@ -1771,7 +1778,7 @@ function wikiHTML(tab){
   let h=head(`<img class="ni" src="assets/ui_encyclo.png" alt=""> Encyclopédie`)+`<div class="wtabs">${tabs.map(([k,t])=>`<button data-act="wtab" data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div>`;
   if(tab==="build"){
     h+=Object.entries(BUILD).map(([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
-      `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
+      `${B.min?"Sous terre":"Surface ou sous terre"}${B.unlock?` · à partir de la couche ${B.unlock}`:""} · ${Object.entries(B.cost[0]).map(([c,q])=>`${q} ${CATS[c]||c}`).join(", ")}<br>${B.desc(1)}<br>${neighbourTxt(k)}<br>${B.fixe?"Un seul niveau":"Niveaux 2 à 4 : "+LEVEL_ORE[k].join(", ")}`)).join("");
     h+=Object.values(DECK).map(D=>entry(pic("assets/decor_plat.png"),D.name,`Case déjà creusée, sous terre · ${D.cost.bois} Bois<br>${D.desc}.`)).join("");
     h+=`<h3>DANGERS</h3><p>💧 <b>Sources</b> (couches 3, 6, 11) : l'eau coule sans fin et descend dans les couches creusées dessous (la lave aussi), les mineurs ne passent pas l'eau ni la lave. Une Pompe posée juste au-dessus d'une source la bouche, assèche en dessous et nourrit la cantine.</p><p>☁️ <b>Gaz</b> (couches 4, 7, 12, 15) : une seule poche empoisonne toute la couche, un Dégazeur l'aspire.</p><p>🌋 <b>Lave</b> (couches 10, 14, 17) : elle descend lentement. Un Pétrificateur posé juste au-dessus d'une source la bouche ; les Blocs de pierre ne font que la détourner. Là où l'eau touche la lave, elle se fige en obsidienne, très dure à creuser.</p><p>🐹 <b>La taupe</b> (dès la couche 2, à l'Atelier) est la seule à déterrer les cristaux, exigés pour les tenues et les bâtiments au-delà du niveau 4. Nourrie, elle fouille les cases vidées et fait creuser 20 % plus vite pendant 1 min les mineurs qu'elle croise dans leur couche.</p>`;
     h+=`<h3>LA COLONIE</h3><p>🧑 Les Maisons attirent des colons si le garde-manger est à moitié plein. Ils mangent, se chauffent et travaillent : +25 % chacun, et indispensables à la Fonderie, à l'Atelier d'usinage et à l'Assembleuse.</p><p>🏭 La chaîne : minerai → lingot → rouage → machine.</p><p>🚧 En surface, des parcelles se débloquent en touchant une case.</p><p><img class="emo" src="assets/ico_contrat.png" alt=""> <b>Convois</b> (dès la couche 4) : une livraison à faire avant leur départ. 🌨 <b>Tempêtes</b> (dès la couche 5) : annoncées 5 minutes avant, elles se préparent avec du combustible et des vivres.</p><p>♾ <b>Sans fond</b> : sous la 20ᵉ couche, la mine continue, de plus en plus dure. Une couche sur deux est en roche dure, et la pioche monte jusqu'au niveau 99.</p><h3>L'ÉQUIPEMENT</h3><p>🎽 Le Vestiaire (couche 3) coud six tenues, de la terre à l'adamantium, et quatre protections. Une protection aide, le bâtiment protège mieux.</p><h3>LE MARCHAND ERRANT</h3><p>🧳 Dès la couche 2, il débarque en surface de jour et reste 3 minutes : touchez-le. Il passe environ toutes les 20 minutes, achète des lots de ressources contre des pièces d'or 🪙 (nécessaires pour l'équipement) et vend provisions, lingots et plans.</p>`;
@@ -3099,6 +3106,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["4.92","25/12/2026",["Encyclopédie : le bon voisinage de chaque bâtiment est indiqué"]],
  ["4.91","25/12/2026",["15 bâtiments par couche sous terre au lieu de 12"]],
  ["4.90","25/12/2026",["Bon voisinage : le +25 % est en vert ou en rouge dans la fiche du bâtiment (plus de badge dans la mine)"]],
  ["4.89","25/12/2026",["Bon voisinage visible sur les bâtiments : +25 % en vert quand il joue, en rouge sinon"]],
