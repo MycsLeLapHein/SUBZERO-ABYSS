@@ -227,7 +227,7 @@ section:not(#surface) #campfond .row{background:none}
 /* quadrillage fin (haut et gauche de chaque case), sur le camp et la couche */
 .cell.dirt,#campfond .cell.camp{box-shadow:inset .5px .5px 0 #0006}
 #campfond .cell.camp.build:has(.deco.art){background:none;box-shadow:inset .5px .5px 0 #0006}
-.cell.camp .deco.art{inset:-40% -18% 2%}
+.cell.camp .deco.art{inset:-6% 0 2%} /* un bâtiment tient dans sa case */
 .versions ul{margin:2px 0 6px 18px;font-size:12px;opacity:.85}
 .versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
 .wtabs{display:flex;gap:6px;margin-top:8px}.wtabs button{flex:1;padding:7px 2px;font-size:12px}
@@ -2383,6 +2383,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.6","26/12/2026",["Au camp, les bâtiments tiennent dans leur case"]],
  ["10.5","26/12/2026",["Images des 13 nouveaux bâtiments"]],
  ["10.4","26/12/2026",["Le Puits, la Taverne, le Comptoir, le Marché et le Monument sont ouverts","Au Musée : une collection de 12 pièces, à gagner au Comptoir"]],
  ["10.3","26/12/2026",["Des niveaux pour tous les bâtiments multiples : Scierie, Taillerie, Entrepôt et Wagonnet en plus","9 talents : Géologue et Brancard arrivent ; ceux de la Climatisation et du Vestiaire sont remboursés"]],
