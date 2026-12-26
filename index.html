@@ -131,7 +131,7 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .cell.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent)}
 .cell.corner{box-shadow:inset 0 0 0 4px #fff}
 /* voile des cases creusées, gardé quand la case (un filon) est aussi dans une zone */
-.cell.dug{box-shadow:inset 0 0 0 99px #000b}
+.cell.dug{box-shadow:inset .5px .5px 0 #fff2,inset 0 0 0 99px #000b}
 .cell.dug.zone{box-shadow:inset 0 0 0 2px var(--z),inset 0 0 0 99px #000b}
 .cell.dug.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent),inset 0 0 0 99px #000b}
 .cell.dug.corner{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 99px #000b}
@@ -241,7 +241,9 @@ section:not(#surface) .row{background:#140d06}
 #campfond{background:#5a4128 url(assets/decor_camp.jpg) center/100% 100% no-repeat}
 section:not(#surface) #campfond .row{background:none}
 .cell.camp{background:none}
-#campfond .cell.camp.build:has(.deco.art){background:none;box-shadow:none}
+/* quadrillage fin (haut et gauche de chaque case), sur le camp et la couche */
+.cell.dirt,#campfond .cell.camp{box-shadow:inset .5px .5px 0 #0006}
+#campfond .cell.camp.build:has(.deco.art){background:none;box-shadow:inset .5px .5px 0 #0006}
 .cell.camp .deco.art{inset:-40% -18% 2%}
 .versions ul{margin:2px 0 6px 18px;font-size:12px;opacity:.85}
 .versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
@@ -2881,6 +2883,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["5.8","26/12/2026",["Quadrillage fin sur le camp et la couche"]],
  ["5.7","26/12/2026",["Plus de quadrillage sur la couche"]],
  ["5.6","26/12/2026",["Plus de quadrillage sur le camp","À l'entrée, les sapins sont au fond, près de la sortie de la grotte"]],
  ["5.5","26/12/2026",["L'entrée tient sur un seul écran, centrée sur l'ouverture de la grotte"]],
