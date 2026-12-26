@@ -239,8 +239,9 @@ body.img-plat .cell.deck::before{background-image:url(assets/decor_plat.png)}
 /* sous terre, les rangées se recouvrent d'un pixel : sinon le fond de la page dépasse en traits noirs sur certains écrans */
 section:not(#surface) .row+.row{margin-top:-1px}
 section:not(#surface) .row{background:#140d06}
-.cell.camp{background:#5a4128;box-shadow:inset 0 0 0 1px #0006}
-section:not(#surface) .cell.camp.build,.cell.camp.build:not(.deep):has(.deco.art){background:#5a4128;box-shadow:inset 0 0 0 1px #0006}
+section:not(#surface) .row:has(.camp){background:#5a4128}
+.cell.camp{background:#5a4128;box-shadow:inset 0 0 0 1px #0000001f}
+section:not(#surface) .cell.camp.build,.cell.camp.build:not(.deep):has(.deco.art){background:#5a4128;box-shadow:inset 0 0 0 1px #0000001f}
 .cell.camp .deco.art{inset:-40% -18% 2%}
 .versions ul{margin:2px 0 6px 18px;font-size:12px;opacity:.85}
 .versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
@@ -2354,13 +2355,13 @@ function render(){
         // liquides : toutes les cases sur la même horloge, pour que la nappe coule d'un bloc
         if(!/ hz-[wl]/.test(cls)) el.style.removeProperty("--d");
         else if(!el.style.getPropertyValue("--d")){ const s=performance.now()/1000; el.style.setProperty("--d",`-${(s%6).toFixed(3)}s`); el.style.setProperty("--px",`${i%COLS%2*100}%`); el.style.setProperty("--py",`${rowOf(i)%2*100}%`); }
-        const obs=!!S.obs[i], tex=obs?`assets/hz_${S.obs[i]===2?"petrified":"obsidian"}.jpg`:ASSETS.layer[L], st=el.style; // obsidienne et lave pétrifiée ont leur image, sur 2×2 cases
+        const obs=!!S.obs[i], camp=L===CAMP, tex=camp?"assets/decor_camp.jpg":obs?`assets/hz_${S.obs[i]===2?"petrified":"obsidian"}.jpg`:ASSETS.layer[L], st=el.style; // obsidienne et lave pétrifiée ont leur image, sur 2×2 cases ; le camp est une seule image sur ses 12×12 cases
         // une texture couvre 8×8 cases : le terrain reste continu d'une case à l'autre
         // une case creusée est assombrie par une ombre intérieure (CSS), pas par un second fond : celui-ci laissait des filets clairs entre les rangées
-        const soil = tex, pas = obs?2:8; // un bâtiment sous terre garde la galerie autour de lui
+        const soil = tex, pas = camp?COLS:obs?2:8, rang = camp?rowOf(i)-rowOf(cellsOf(CAMP)[0]):rowOf(i); // un bâtiment sous terre garde la galerie autour de lui
         st.backgroundImage = soil ? `url("${tex}")` : "";
         st.backgroundSize = soil ? `${pas*100}%` : "";
-        st.backgroundPosition = soil ? `${i%COLS%pas/(pas-1)*100}% ${rowOf(i)%pas/(pas-1)*100}%` : "";
+        st.backgroundPosition = soil ? `${i%COLS%pas/(pas-1)*100}% ${rang%pas/(pas-1)*100}%` : "";
       }
       if(B){
         el.style.setProperty("--c",B.color);
@@ -2879,6 +2880,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["5.4","26/12/2026",["Le camp a son décor de camp de mineurs sur toutes ses cases"]],
  ["5.3","26/12/2026",["L'entrée est maintenant vue de l'intérieur d'une grotte, avec le dehors par l'ouverture"]],
  ["5.2","26/12/2026",["Dernières traces de l'ancien camp habité effacées"]],
  ["5.1","26/12/2026",["Quand les 144 cases de la couche sont cassées, elle monte de niveau : C0, puis C1, C2…"]],
