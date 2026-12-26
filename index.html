@@ -1415,18 +1415,18 @@ const ACHIEVEMENTS = [
  ["wood","Rigolos","ach_wood","Les sapins te détestent","Couper 100 fois du bois",100,()=>st("tree")],
  ["owl","Rigolos","ach_owl","Heures supplémentaires","Creuser 20 cases en pleine nuit",20,()=>st("night")],
  ["holiday","Rigolos","ach_holiday","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday")],
- ["rock","Rigolos","🪨","Casque ? Quel casque ?","Prendre un rocher sur la tête",1,()=>st("rock")],
- ["hole","Rigolos","🕳️","Il n'était pas là hier, ce trou","Tomber dans un trou",1,()=>st("hole")],
- ["splash","Rigolos","🦆","Coin coin","Finir dans l'eau",1,()=>st("splash")],
- ["roast","Rigolos","🍗","Cuit à point","Se faire roussir par la lave",1,()=>st("burn")],
- ["fart","Rigolos","💨","C'est pas moi !","Percer une poche de gaz",1,()=>st("fart")],
- ["double","Rigolos","🤕","L'hôpital de fortune","Avoir 2 mineurs assommés en même temps",1,()=>S.workers.filter(w=>w.malus>0).length>=2?1:0],
- ["snore","Rigolos","🎺","Orchestre de ronflements","Toute l'équipe (2 ou plus) dort en même temps",1,()=>S.workers.length>=2&&S.workers.every(w=>w.sleep>0)?1:0],
- ["snooze","Rigolos","⏰","Debout là-dedans !","Toucher 10 fois un mineur qui dort",10,()=>st("snooze")],
- ["poke","Rigolos","🤭","Guili-guili","Toucher les mineurs 50 fois",50,()=>st("poke")],
- ["move","Rigolos","🛋️","Feng shui de chantier","Déplacer 10 fois un bâtiment",10,()=>st("move")],
- ["strike","Rigolos","🪧","Grève surprise","Mettre 5 fois un bâtiment en pause",5,()=>st("pause")],
- ["hoard","Rigolos","🐿️","L'écureuil des cavernes","Garder 1 000 cailloux en stock",1000,()=>S.res.Caillou]
+ ["rock","Rigolos","ach_rock","Casque ? Quel casque ?","Prendre un rocher sur la tête",1,()=>st("rock")],
+ ["hole","Rigolos","ach_hole","Il n'était pas là hier, ce trou","Tomber dans un trou",1,()=>st("hole")],
+ ["splash","Rigolos","ach_splash","Coin coin","Finir dans l'eau",1,()=>st("splash")],
+ ["roast","Rigolos","ach_roast","Cuit à point","Se faire roussir par la lave",1,()=>st("burn")],
+ ["fart","Rigolos","ach_fart","C'est pas moi !","Percer une poche de gaz",1,()=>st("fart")],
+ ["double","Rigolos","ach_double","L'hôpital de fortune","Avoir 2 mineurs assommés en même temps",1,()=>S.workers.filter(w=>w.malus>0).length>=2?1:0],
+ ["snore","Rigolos","ach_snore","Orchestre de ronflements","Toute l'équipe (2 ou plus) dort en même temps",1,()=>S.workers.length>=2&&S.workers.every(w=>w.sleep>0)?1:0],
+ ["snooze","Rigolos","ach_snooze","Debout là-dedans !","Toucher 10 fois un mineur qui dort",10,()=>st("snooze")],
+ ["poke","Rigolos","ach_poke","Guili-guili","Toucher les mineurs 50 fois",50,()=>st("poke")],
+ ["move","Rigolos","ach_move","Feng shui de chantier","Déplacer 10 fois un bâtiment",10,()=>st("move")],
+ ["strike","Rigolos","ach_strike","Grève surprise","Mettre 5 fois un bâtiment en pause",5,()=>st("pause")],
+ ["hoard","Rigolos","ach_hoard","L'écureuil des cavernes","Garder 1 000 cailloux en stock",1000,()=>S.res.Caillou]
 ].map(([id,cat,art,name,how,goal,value])=>({id,cat,icon:/^[a-z]/.test(art)?`<img class="emo" src="assets/${art}.png" alt="">`:art,name,how,goal,value}));
 const achCount = ()=>Object.keys(S.ach).length;
 
@@ -1801,6 +1801,7 @@ const EMO={"💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":
   "⚒":"forge_4","➕":"infirm_4","🛏":"dorm_4","🛗":"lift_4","🧪":"lab_4","♨":"boiler_4","🌀":"fan_4","🚰":"pump_4","🏭":"smelter_4","❄":"cooler_4",
   "🧱":"cutter_1","🪚":"sawmill_1","🛒":"cart_1","🔭":"geo_1","🩹":"stretcher_1","🍺":"tavern_1","⚖":"market_1","🗿":"monument_1","🐾":"niche_1",
   "🤕":"ico_dizzy","📜":"ico_contrat","🌡":"ico_thermo","🔥":"res_feu",
+  "👖":"ico_pants","🥾":"ico_boots","🧤":"ico_gloves","🪣":"ico_bucket","🐢":"ico_turtle","🌲":"ico_pine",
   "👷":"ach_team","⬇":"ach_deep3","⭐":"ach_max","🏗":"ach_build10","🕳":"ach_deep20",
   };
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
@@ -2268,7 +2269,7 @@ function museumHTML(){
   if(!built("museum")) return head("🏛 Musée")+`<p>Construisez le Musée au camp (${costTxt(BUILD.museum.cost)}). ${S.fossils.length+S.pieces.length?`${S.fossils.length} fossile(s) et ${S.pieces.length} pièce(s) attendent leur vitrine.`:""}</p>`;
   const show=(got,img,name,text,empty)=>`<div class="piece${got?"":" empty"}"><i>${got?img:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:empty}</small></div>`;
   const cases=FOSSILS.map((name,k)=>show(S.fossils.includes(k),`<img class="emo" src="assets/fossil_${k+1}.png" alt="">`,name,MUSEUM[k][1],"Caché dans la roche")).join("");
-  const coll=PIECES12.map(([icon,name],k)=>show(S.pieces.includes(k),icon,name,"Obtenue au Comptoir","Une commande du Comptoir")).join("");
+  const coll=PIECES12.map(([,name],k)=>show(S.pieces.includes(k),`<img class="emo" src="assets/piece_${k+1}.png" alt="">`,name,"Obtenue au Comptoir","Une commande du Comptoir")).join("");
   return head("🏛 Musée")+`<p><b>${S.fossils.length}</b> fossile(s) et <b>${S.pieces.length}</b> pièce(s) exposés. Ils ne donnent aucun bonus.</p><h3>FOSSILES</h3><div class="museum">${cases}</div><h3>COLLECTION</h3><div class="museum">${coll}</div>`;
 }
 
@@ -2418,6 +2419,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.11","26/12/2026",["Images des pièces de collection, des succès rigolos, des pantalons, bottes, gants et autres icônes"]],
  ["10.10","26/12/2026",["La Taillerie fait une brique en 20 secondes au lieu d'une minute, sans garder de cailloux de côté"]],
  ["10.9","26/12/2026",["Des images à la place de plusieurs émoticônes"]],
  ["10.8","26/12/2026",["Les anciens bâtiments passent à leur plus belle image, à la même taille que les nouveaux"]],
