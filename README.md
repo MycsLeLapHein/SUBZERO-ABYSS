@@ -4,7 +4,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 ## 10.0 : nouveau fichier « bâtiments » (docs/fichier-batiments-v2.pdf), en 5 étapes
 
-Étape 1 faite : briques (Taillerie, garde 30 cailloux, stop à 100), 28 bâtiments avec maximums, Scierie, Wagonnet, Géologue, Niche.
+Étape 1 faite : briques (Taillerie, 1 brique en 20 s sans réserve de cailloux, stop à 100), 28 bâtiments avec maximums, Scierie, Wagonnet, Géologue, Niche.
 
 ## 8.0 : fichiers « bâtiments », « couches » et générateur
 

@@ -573,7 +573,7 @@ function genLayer(n,seed){
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
   // multiples : max = nombre d'exemplaires
-  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"4 cailloux donnent 1 brique, en 1 min, sans charbon" },
+  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"4 cailloux donnent 1 brique, en 20 s, sans charbon" },
   sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Coupe seule 1 arbre toutes les 10 min" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"1 bois donne 1 charbon, en 1 min" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:3, cost:{Cuivre:6,Brique:5}, desc:"6 minerais identiques, 3 cailloux et 1 charbon donnent 3 lingots, en 3 min" },
@@ -669,7 +669,7 @@ const PIECE={
 };
 const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
 const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=36000, CHOP_TIME=60;
-const CHARBO_TIME=60, CART_BONUS=.1, CUT_TIME=60, SAW_TIME=600, CUT_STONE=4, STONE_KEPT=30, BRICK_CAP=100, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, STORE=1000;
+const CHARBO_TIME=60, CART_BONUS=.1, CUT_TIME=20, SAW_TIME=600, CUT_STONE=4, BRICK_CAP=100, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24;
 const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
@@ -961,8 +961,8 @@ function furnaces(dt){
       }
       continue;
     }
-    if(b.t==="cutter"){ // la Taillerie laisse 30 cailloux de côté et s'arrête à 100 briques
-      if(S.res.Caillou<STONE_KEPT+CUT_STONE || S.res.Brique>=BRICK_CAP || full("Brique")) continue;
+    if(b.t==="cutter"){ // la Taillerie s'arrête à 100 briques
+      if(S.res.Caillou<CUT_STONE || S.res.Brique>=BRICK_CAP || full("Brique")) continue;
       if((b.p=(b.p||0)+dt/CUT_TIME)>=1){ // les fractions de caillou économisées se cumulent
         b.p-=1; S.cutPart+=CUT_STONE*(1-levelBonus("cutter"));
         const q=Math.floor(S.cutPart+1e-9); S.cutPart-=q; S.res.Caillou-=q; S.res.Brique++;
@@ -1318,7 +1318,7 @@ function jobsHTML(i){
   if(b.t==="charbo") now=b.paused?"En pause.":full("Charbon")?"Réserve de charbon pleine.":S.res.Bois<1?"Attend du bois : envoyez un mineur couper.":"Fait du charbon.";
   else now=b.paused?"En pause.":b.job?`En cours : ${b.t==="smelter"?"3 × ":""}${b.job}, encore ${fmt((1-b.p)*BATCH_TIME/(1+levelBonus(b.t)))}.`
     :S.res.Charbon<1&&!(b.c>0)?"Arrêté : plus de charbon.":"Attend : rien à produire, ou il manque des ingrédients.";
-  if(b.t==="cutter") now=b.paused?"En pause.":S.res.Brique>=BRICK_CAP?`Assez de briques (${BRICK_CAP}).`:S.res.Caillou<STONE_KEPT+CUT_STONE?`Attend des cailloux : elle en laisse ${STONE_KEPT} de côté.`:"Taille des briques.";
+  if(b.t==="cutter") now=b.paused?"En pause.":S.res.Brique>=BRICK_CAP?`Assez de briques (${BRICK_CAP}).`:S.res.Caillou<CUT_STONE?`Attend des cailloux (${CUT_STONE} par brique).`:"Taille des briques.";
   if(b.t==="sawmill") now=b.paused?"En pause.":full("Bois")?"Stock de bois plein.":!standing()?"Attend qu'un arbre repousse.":`Prochain arbre coupé dans ${fmt((1-(b.p||0))*SAW_TIME)}.`;
   if(S.level===0 && (b.t==="smelter"||b.t==="ref")) now="Les fours s'allument à partir de la couche C1.";
   let h=`<p>${now}</p>`+opt("pause",b.paused?"▶ Remettre en route":"⏸ Mettre en pause","Aucune ressource perdue");
@@ -1335,7 +1335,7 @@ function whereFrom(n){
   if(n==="Bois") return `Un mineur envoyé à l'entrée coupe 1 arbre en 1 min : ${TREE_WOOD} bois. Un arbre repousse en 10 h.`;
   if(n==="Charbon") return "Fait par la <b>Charbonnière</b> : 1 bois donne 1 charbon.";
   if(n==="Caillou") return "Chaque tuile de roche donne 1 caillou.";
-  if(n==="Brique") return "Faite par la <b>Taillerie</b> : 4 cailloux donnent 1 brique, en 1 min. Elle laisse 30 cailloux de côté et s'arrête à 100 briques.";
+  if(n==="Brique") return "Faite par la <b>Taillerie</b> : 4 cailloux donnent 1 brique, en 20 s. Elle s'arrête à 100 briques.";
   if(METALS.includes(n)) return `Se mine dans les couches, à partir de C${sourceLayer(n)}.`;
   if(LINGOTS.includes(n)) return `Fait par la <b>Fonderie</b> : 6 ${oreOfLingot(n)}, 3 cailloux et 1 charbon donnent 3 lingots.`;
   return `Fait par la <b>Raffinerie</b> : ${recipeOf(n).map(lingot).join(" + ")} + 1 caillou.`;
@@ -2418,6 +2418,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.10","26/12/2026",["La Taillerie fait une brique en 20 secondes au lieu d'une minute, sans garder de cailloux de côté"]],
  ["10.9","26/12/2026",["Des images à la place de plusieurs émoticônes"]],
  ["10.8","26/12/2026",["Les anciens bâtiments passent à leur plus belle image, à la même taille que les nouveaux"]],
  ["10.7","26/12/2026",["Succès mis à jour : nouveaux succès pour les couches, les cinq lieux, les pièges, les stuffs et la collection","Des succès secrets bien délirants à découvrir"]],
