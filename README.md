@@ -19,6 +19,8 @@ Début de partie (8.1, remplace le fichier « bâtiments » pour C0 et C1) :
 
 Stuffs (9.0, fichier des stuffs et `stuffs.js`, repris tel quel) : 5 pièces par mineur au Vestiaire, 9 rangs puis renforts. Les fours produisent pour les talents d'abord, puis pour les meilleures pièces à fabriquer. Anciennes tenues et protections supprimées.
 
+Niveaux (9.1, fichier « bâtiments » corrigé) : les 5 multiples ont des niveaux communs à tous les exemplaires, un de plus toutes les 25 couches. Bonus = maximum × (niveau − 1) / (niveau + 9).
+
 Choix faits là où les fichiers ne disent rien :
 - Charbonnière : 1 min par charbon, réserve limitée à 500.
 - Les fours produisent seuls ce qui manque aux talents (choix manuel possible) et gardent de quoi construire.
