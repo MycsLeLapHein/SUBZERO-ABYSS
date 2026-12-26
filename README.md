@@ -2,57 +2,22 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 7.0 : fichier de base V2 + fichier des couches
+## 8.0 : fichiers « bâtiments », « couches » et générateur
 
-- Trois zones : l'entrée (24 cases), le camp (144, seul endroit où bâtir), la couche (144, seule à miner). Couches C0, C1, C2… sans fin.
-- Minerais et roche (1 caillou par tuile) : tableau C0 à C20, puis générateur avec graine. Pièges à partir de C6, nappes à partir de C11, fossiles très rares.
-- 10 minerais, 9 alliages. Bâtiments fixes (un seul) et multiples (1,5× à chaque exemplaire).
-- Jeu fermé : les mineurs creusent 8 h au maximum.
-- Sauvegarde sous `subzero-abyss-v2base`.
+- 16 bâtiments. Uniques : un de chaque. Multiples (Fonderie, Raffinerie, Charbonnière, Centrale, Cantine) : l'exemplaire n coûte (10 cuivre + 5 cailloux) × n.
+- Fonderie : 6 minerais + 3 cailloux + 1 charbon = 3 lingots. Raffinerie : 2 lingots voisins + 1 caillou = 1 alliage (1 charbon pour 3).
+- Bois : un mineur à l'entrée, 1 arbre en 5 min, 5 bois, repousse en 2 h, 12 arbres. Charbonnière : 1 bois = 1 charbon.
+- Centrale : alimente 6 machines ; chacune brûle 1 charbon par 2 h de minage.
+- Talents au Laboratoire (9 bâtiments uniques), niveau exigé dès C6 puis toutes les 5 couches.
+- Mineurs : couches 0, 3, 10, 50, 200 ; une Cantine nourrit 3 mineurs. Sommeil : 1 h, 30 min (Dortoir), 20 min (talent).
+- Couches produites par `generateur-couches.js`, repris tel quel. Hors-ligne : 8 h.
 
-Les notes ci-dessous décrivent l'ancien jeu.
-
-- Mine en petites cases : les mineurs creusent au hasard, case par case ; toucher le fond ouvre la couche suivante. Touchez un personnage pour sa fiche et son nom.
-- Sauvegarde automatique toutes les 10 s (localStorage), export/import Base64 dans le menu.
-- Hors-ligne : aucune production, l'équipe se repose (100 % en 30 min).
-- Images Nanobanana 3 : renseignez les chemins dans l'objet `ASSETS` en haut du script.
-- Installable depuis le navigateur (manifest.json + service-worker.js), jouable hors-ligne.
-- Options : installation, musique (une piste de jour, une de nuit, en fondu), bruitages, cycle jour/nuit (12 min / 8 min).
-- Un mineur affamé remonte manger à la surface, tant que la réserve n'est pas vide.
-- Un bâtiment posé sur un bloc le rend non minable tant qu'il est là.
-
-- Rochers : quand la case du dessous est creusée, ils tremblent puis tombent. Un mineur touché est assommé et remonte se soigner ; l'accident coûte des Alliages (plus cher en profondeur, au plus une fois toutes les 10 min et jamais plus d'un dixième de la réserve).
-- Dangers : après 1 minute sans nourriture ou sans oxygène, un mineur s'évanouit et passe 6 minutes à l'infirmerie (moins avec l'Infirmerie).
-- Un coffre et un fossile cachés par couche : bonus, plans de construction gratuite, pages du journal (voir Stocks).
-- Au retour (plus d'une minute), un résumé de ce qui s'est passé depuis le dernier.
-
-- Zone de minage : dans la fiche d'un mineur, toucher les cases une à une (ou ▭ Rectangle pour deux coins) ; il vide la zone puis reprend au hasard.
-- Chaque bâtiment a son personnage (le cuisinier sort de la carte et revient).
-
-- On commence avec un mineur ; le 2e arrive à la couche 3, le 3e à la couche 6.
-
-- Grille de 12 cases par rangée ; les couches pas encore atteintes sont visibles sous un brouillard.
-
-- Un filon donne 3 récoltes puis disparaît ; les mineurs finissent d'abord les filons entamés ; entre deux filons repoussés, ils creusent d'abord quelques cases (surtout avec une petite équipe), sauf pour le minerai qui manque à la pioche. S'il n'en reste aucun d'accessible (ou plus aucun d'un minerai attendu), quelques-uns reviennent au bout de 2 minutes.
-- Sous la 20ᵉ couche, la roche durcit de 8 % par couche ; au-delà du niveau 30, la pioche coûte 10 % d'alliages de plus à chaque niveau.
-
-- Métiers : Nova récolte plus de minerai sur les filons, Brick casse les rochers plus vite, Iris consomme moins d'O2.
-- Stocks : toucher une ressource montre ce que les bâtiments en font.
-- Trois commandes par jour (pastille 📋 en haut), avec récompenses.
-
-- Onglet Musée : les 12 fossiles exposés ; bonus à 3, 6, 9 et 12.
-- Onglet Succès : 44 succès avec récompenses, dont une série « Rigolos » au mode d'emploi caché. Onglet : planche à médaille (débloqué) ou à cadenas (verrouillé) ; en jeu, un parchemin qui se déroule.
-- Minerais : chaque niveau de pioche coûte des alliages, de la roche et un minerai précis, de plus en plus profond. Améliorer un bâtiment demande le minerai de sa couche.
-- Pioche exigée : niveau 5 à la couche 11, puis 2 de plus par couche (niveau 23 à la couche 20).
-- La Raffinerie et la Centrale laissent 30 de chaque minerai en stock.
-- Un 4e mineur (120 alliages, couche 6) et un 5e (350 alliages, couche 10) se recrutent à l'Atelier ; pour le bois, affectez-en un à un arbre.
-- Serre : +0,25 nourriture/s par niveau. Centrale : une ressource brûlée toutes les 80 s par niveau (+0,13 énergie/s).
-- Pioche : +20 % de vitesse par niveau. Raffinerie : une fournée toutes les 15 s. Logistique : stocks +10 %, repos +10 %, conso nourriture −3 %, O2 −6 % (jusqu'à −60 %) par niveau. Cette économie allège la demande au Générateur, pas la baisse sans air (100 % à 0 en 1 min 30).
-- Chaque récolte de filon donne aussi des cailloux, pour que la roche reste renouvelable.
-- Les couches profondes sont plus dures à creuser (jusqu'à 2 fois).
-- Bois : réserve limitée à 500 ; au-delà, les mineurs sans travail ne coupent plus.
-- Un repas coûte 0,75 ration par point de satiété ; chaque niveau de Serre ajoute 30 à la réserve. Chaque nouvelle Serre coûte plus cher (bois, puis alliages et roche à partir de la 5e).
-- Écran maintenu allumé (réglable dans Options), trois objectifs au début de la partie.
+Choix faits là où les fichiers ne disent rien :
+- Charbonnière : 1 min par charbon, réserve limitée à 500.
+- Les fours produisent seuls ce qui manque aux talents (choix manuel possible) et gardent de quoi construire.
+- Les 12 arbres sont à l'entrée (le fichier les compte aussi dans les tuiles du camp).
+- Un piège ralentit le mineur de moitié pendant la durée du malus.
+- La taupe n'a plus d'effet. Les succès n'ont plus de récompense.
 
 ## Idées pour plus tard
 
