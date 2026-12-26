@@ -263,9 +263,9 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .thermo{position:relative;height:10px;margin:6px 0 2px;border-radius:5px;background:linear-gradient(90deg,#4aa8ff var(--a),#5fd38a var(--a) var(--b),#ff4b3a var(--b))}
 .thermo i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
 /* roches : seule la teinte change ; pièges : visibles une fois déclenchés (les nappes, tout de suite) */
-.cell.rk .deco{inset:6%;border-radius:30%;background:radial-gradient(circle at 35% 30%,#fff3 0 18%,#0000 40%),var(--rk)}
-.cell.rk-terre{--rk:#6b472a99}.cell.rk-sable{--rk:#c9a866aa}.cell.rk-pierre{--rk:#7d808499}
-.cell.rk-marbre{--rk:#d8d5ceaa}.cell.rk-granit{--rk:#a5766caa}.cell.rk-basalte{--rk:#33353dcc}
+.cell.rk .deco{inset:0;box-shadow:inset .5px .5px 0 #0008;background:var(--rk) var(--rx,0) var(--ry,0)/200% 200%} /* une image de roche couvre 2×2 cases */
+.cell.rk:nth-child(even){--rx:100%} .row:nth-child(even)>.cell.rk{--ry:100%}
+.cell.rk-terre{--rk:url(assets/sol_terre.jpg)}.cell.rk-sable{--rk:url(assets/sol_sable.jpg)}.cell.rk-pierre{--rk:url(assets/sol_pierre.jpg)}.cell.rk-marbre{--rk:url(assets/sol_marbre.jpg)}.cell.rk-granit{--rk:url(assets/sol_granit.jpg)}.cell.rk-basalte{--rk:url(assets/sol_basalte.jpg)}
 .cell.dug.rk .deco{display:none}
 .cell.tp .deco{display:block;inset:0;border-radius:0;background:var(--tp) center/cover no-repeat}
 .cell.tp-r{--tp:url(assets/boulder_1.png)}.cell.tp-t{--tp:radial-gradient(ellipse at 50% 58%,#000 0 34%,#000a 46%,#0000 60%)}
@@ -2082,6 +2082,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["9.4","26/12/2026",["Vraies images pour le sol : terre, sable, pierre, marbre, granit, basalte"]],
  ["9.3","26/12/2026",["Nouvelles images des 10 minerais, de leurs lingots et des 9 alliages"]],
   ["9.2","26/12/2026",["Niveaux des bâtiments multiples : jusqu'au numéro de votre couche, bonus tous les 4 niveaux","Chaque niveau coûte 2 lingots d'un métal au choix et 2 cailloux ; bouton « Monter au maximum »"]],
   ["9.1","26/12/2026",["Niveaux pour la Fonderie, la Raffinerie, la Charbonnière, la Centrale et la Cantine : un niveau de plus toutes les 25 couches, valable pour tous les exemplaires"]],
