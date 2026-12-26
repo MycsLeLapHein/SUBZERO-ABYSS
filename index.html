@@ -597,7 +597,7 @@ const BUILD = {
   infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, talent:true, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:1,Brique:5}, desc:"Malus de rocher et de trou réduit de 20 % (40 % avec le talent)" },
   stretcher: { name:"Brancard", icon:"🩹", color:"#f0c4a0", util:6, talent:true, cost:{Cuivre:6,Brique:4}, desc:"Un autre mineur vient aider : rocher et trou, 1 min de malus en moins (2 avec le talent), dès 2 mineurs" },
   wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:6, cost:{Cuivre:4,"Étain":3,Fer:2,Brique:6}, desc:"Fabrique les 5 pièces d'équipement. Rocher : 1 min de malus en moins" },
-  niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:10, cost:{Cuivre:6,Brique:4}, desc:"La taupe nourrie donne +15 % au lieu de +10 %" },
+  niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:10, cost:{Cuivre:6,Brique:4}, desc:"Fait venir la taupe ; nourrie, elle donne +15 % au lieu de +10 %" },
   tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:0, cost:{Cuivre:10,Brique:8}, desc:"1 quête par jour : +10 % de minage pendant 30 min" },
   lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:6, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:2,Or:1,Brique:6}, desc:"Les talents des bâtiments uniques" },
   counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:0, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : des lingots contre une pièce de collection" },
@@ -1523,7 +1523,7 @@ function wikiHTML(tab){
 // logo de l'encyclopédie, quand l'image existe ; sinon l'emoji reste
 { const img=new Image(); img.className="ni"; img.alt=""; img.onload=()=>$("#wikiicon").replaceWith(img); img.src="assets/ui_encyclo.png"; }
 
-/* ============ LA TAUPE : reçue en C10 ; nourrie, elle accélère les mineurs proches ============ */
+/* ============ LA TAUPE : elle arrive en C10, ou avec sa Niche ; nourrie, elle accélère les mineurs proches ============ */
 const MOLE_LEVEL=10, MOLE_MOVE=30, MOLE_MEAL=8*3600, MOLE_FOOD=10, MOLE_RANGE=4, MOLE_BOOST=.1, NICHE_BOOST=.15, MOLE_AFK=.03;
 /* food : secondes de repas restantes ; seen : dernière fois qu'on les a décomptées (heure du téléphone) */
 const newMole = ()=>({t:0, at:null, food:0, seen:Date.now()});
@@ -1537,7 +1537,7 @@ function moleEat(){
   m.seen=now;
 }
 function moleArrives(){
-  if(S.mole || S.level<MOLE_LEVEL) return;
+  if(S.mole || (S.level<MOLE_LEVEL && !built("niche"))) return;
   S.mole=newMole();
   toast("🐹 La taupe rejoint le camp !<br><small>Nourrissez-la pour qu'elle aide vos mineurs.</small>",7000);
 }
@@ -1740,7 +1740,7 @@ function restore(d){
       if((b.t==="smelter"&&LINGOTS.includes(b.job))||(b.t==="ref"&&ALLOYS.includes(b.job))) x.job=b.job;
     }
   }
-  if(d.mole && o.level>=MOLE_LEVEL){ // la taupe d'avant (sans repas) n'est gardée qu'à partir de C10
+  if(d.mole && (o.level>=MOLE_LEVEL || Object.values(d.b||{}).some(b=>b&&b.t==="niche"))){ // la taupe d'avant n'est gardée qu'à partir de C10 ou avec la Niche
     const at=cell(d.mole.at);
     o.mole={t:Math.min(MOLE_MOVE,n(d.mole.t)), at:at!==null&&layerOf(at)===MINE?at:null, food:Math.min(MOLE_MEAL,n(d.mole.food)), seen:n(d.mole.seen,Date.now())};
   }
@@ -2223,6 +2223,7 @@ function cellHTML(i){
     if(b.t==="geo") h+=geoHTML();
     const extra={well:wellHTML, tavern:tavernHTML, counter:counterHTML, market:marketHTML, monument:monumentHTML}[b.t];
     if(extra) h+=extra();
+    if(b.t==="niche") h+=moleHTML();
     if(b.t==="wardrobe") h+=gearList();
     if(b.t==="lab") h+=labHTML();
     else if(B.talent) h+=talentOpt(b.t);
@@ -2256,7 +2257,9 @@ function cellHTML(i){
 }
 function upHTML(){
   const team=S.workers.map((w,k)=>opt("wood",`${w.job==="wood"?"🪓":"⛏"} ${esc(w.name)}`,w.job==="wood"?"Coupe du bois : touchez pour le renvoyer creuser":"Creuse : touchez pour l'envoyer au bois",false,`data-k="${k}"`)).join("");
-  return head(ui("atelier")+"Atelier")+moleHTML()+`<h3>L'ÉQUIPE</h3><p><small>${S.workers.length} mineur(s) · ${places()} place(s) à la Cantine · 🌲 ${standing()}/${TREE_COUNT}</small></p>`+team+levelsHTML()+(built("wardrobe")?gearList():"")+labHTML();
+  return head(ui("atelier")+"Atelier")+`<h3>LA TAUPE</h3>`+(S.mole
+      ? moleHTML()+`<p><small>Nourrie : +${Math.round(nearBoost()*100)} % de minage aux mineurs à ${MOLE_RANGE} cases ou moins, et +${Math.round(MOLE_AFK*100)} % pour tous jeu fermé. Elle se promène dans la couche.</small></p>`
+      : `<p>Pas encore là. Elle arrive à la couche C${MOLE_LEVEL}, ou dès que vous construisez la Niche de la taupe.</p>`)+`<h3>L'ÉQUIPE</h3><p><small>${S.workers.length} mineur(s) · ${places()} place(s) à la Cantine · 🌲 ${standing()}/${TREE_COUNT}</small></p>`+team+levelsHTML()+(built("wardrobe")?gearList():"")+labHTML();
 }
 function stockHTML(){
   const btn=n=>`<button class="res" data-act="res" data-n="${n}">${goodsImg(n)}<span>${n}</span><b>${Math.floor(have(n))}</b></button>`;
@@ -2428,6 +2431,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.16","26/12/2026",["La Niche fait venir la taupe, même avant la couche C10","La taupe a sa place dans l'Atelier, avec le bouton Nourrir et ses bonus"]],
  ["10.15","26/12/2026",["L'heure réelle passe tout en haut à droite, à côté du logo"]],
  ["10.14","26/12/2026",["La liste de construction ne propose plus les bâtiments uniques déjà construits"]],
  ["10.13","26/12/2026",["L'heure réelle de votre appareil s'affiche en petit dans le bandeau Entrée"]],
