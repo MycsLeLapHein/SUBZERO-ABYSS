@@ -255,7 +255,7 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.rk-terre{--rk:url(assets/sol_terre.jpg)}.cell.rk-sable{--rk:url(assets/sol_sable.jpg)}.cell.rk-pierre{--rk:url(assets/sol_pierre.jpg)}.cell.rk-marbre{--rk:url(assets/sol_marbre.jpg)}.cell.rk-granit{--rk:url(assets/sol_granit.jpg)}.cell.rk-basalte{--rk:url(assets/sol_basalte.jpg)}
 .cell.dug.rk .deco{display:none}
 .cell.tp .deco{display:block;inset:0;border-radius:0;background:var(--tp) center/cover no-repeat}
-.cell.tp-r{--tp:url(assets/boulder_1.png)}.cell.tp-t{--tp:radial-gradient(ellipse at 50% 58%,#000 0 34%,#000a 46%,#0000 60%)}
+.cell.tp-r{--tp:url(assets/boulder_1.png)}.cell.dug.tp-r .deco{animation:rochertombe .35s ease-in}@keyframes rochertombe{from{translate:0 -100%}}.cell.tp-t{--tp:radial-gradient(ellipse at 50% 58%,#000 0 34%,#000a 46%,#0000 60%)}
 .cell.tp-w{--tp:url(assets/hz_water.png)}.cell.tp-g{--tp:url(assets/hz_gas.png)}.cell.tp-l{--tp:url(assets/hz_lava.png)}
 
 @keyframes lava{to{filter:brightness(1.3)}}
@@ -1570,10 +1570,22 @@ function dragPan(pan){
   addEventListener("pointerup",()=>{ from=null; });
   pan.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true);
 }
+/** Où reposent les rochers déclenchés : sans tuile en dessous, ils tombent jusqu'à la prochaine (ou au fond de la couche). */
+function restingRocks(){
+  const start=[];
+  LAYER.groups.forEach((g,k)=>{ if(g.t==="r" && S.sprung[k]) g.cells.forEach(c=>{ const i=(2+DEPTH)*COLS+c; if(S.g[i]) start.push(i); }); });
+  const rest=new Set();
+  start.sort((a,b)=>b-a).forEach(i=>{ // du bas vers le haut : ils s'empilent
+    while(i+COLS<N && S.g[i+COLS] && !rest.has(i+COLS)) i+=COLS;
+    rest.add(i);
+  });
+  return rest;
+}
 /** Un piège déclenché se voit ; une nappe se voit dès le début. */
 function trapClass(i){
-  const k=trapAt(i), g=LAYER.groups[k];
-  return g && (g.nappe || S.sprung[k]) ? " tp tp-"+g.t : "";
+  const k=trapAt(i), g=LAYER.groups[k], shown=g && (g.nappe || S.sprung[k]);
+  if(S.g[i] && restingRocks().has(i)) return " tp tp-r";
+  return shown && !(S.g[i] && g.t==="r") ? " tp tp-"+g.t : "";
 }
 function cellClass(i){
   const B=S.b[i], k=kindOf(i);
@@ -2047,6 +2059,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["9.10","26/12/2026",["Un rocher sans tuile en dessous tombe au lieu de rester en l'air"]],
  ["9.9","26/12/2026",["Au camp, le décor de fond est plus discret pour mieux voir les bâtiments"]],
  ["9.8","26/12/2026",["La taupe rejoint le camp en C10 : un repas de 10 cailloux la rend active 8 heures","Nourrie, elle accélère de 10 % les mineurs à 4 cases ou moins ; jeu fermé, 3 % pour toute l'équipe jusqu'à la fin du repas"]],
  ["9.7","26/12/2026",["Tous les bâtiments se construisent dès C0 et aucun n'est obligatoire","À partir de C1, sans Générateur d'O2 ou Cantine qui fonctionnent, le minage est 20 % plus lent","Un arbre se coupe en 1 minute et donne 25 bois"]],
