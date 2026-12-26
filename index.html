@@ -1348,9 +1348,9 @@ const ACHIEVEMENTS = [
  ["pages","Trésors","📖","La fin de l'histoire","Lire les 10 pages du journal",10,()=>S.pages,{a:50}],
 
  ["gear1","L'équipement","🎽","Premier costume","Coudre une première tenue",1,()=>S.workers.reduce((a,w)=>a+(w.gear||0),0),{f:40}],
- ["gearall","L'équipement","👔","Toute l'équipe en tenue","Habiller 3 mineurs de la tenue de fer",3,()=>S.workers.filter(w=>(w.gear||0)>=2).length,{a:30}],
- ["gear4","L'équipement","🦾","Cousu de titane","Un mineur porte la tenue de titane",4,()=>Math.max(...S.workers.map(w=>w.gear||0)),{a:60}],
- ["gear6","L'équipement","🛡","Haute couture","Un mineur porte la tenue d'adamantium",6,()=>Math.max(...S.workers.map(w=>w.gear||0)),{a:150}],
+ ["gearall","L'équipement","👔","Toute l'équipe en tenue","Habiller 3 mineurs de la tenue de bronze",3,()=>S.workers.filter(w=>(w.gear||0)>=2).length,{a:30}],
+ ["gear4","L'équipement","🦾","Cousu d'acier","Un mineur porte la tenue d'acier béni",4,()=>Math.max(...S.workers.map(w=>w.gear||0)),{a:60}],
+ ["gear6","L'équipement","🛡","Haute couture","Un mineur porte la tenue stellaire",6,()=>Math.max(...S.workers.map(w=>w.gear||0)),{a:150}],
 
  ["sell1","Le marchand","🤝","Première affaire","Vendre un lot au marchand errant",1,()=>st("sell"),{f:25}],
  ["sell25","Le marchand","💼","Bon commerçant","Vendre 25 lots",25,()=>st("sell"),{a:40}],
@@ -2604,6 +2604,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["6.1","26/12/2026",["Trois succès reprennent le nom des nouvelles tenues"]],
  ["6.0","26/12/2026",["Version 2 du jeu : 10 minerais et 9 alliages, chaque couche suit son tableau de blocs","Bâtiments fixes (un seul) et multiples (chaque exemplaire coûte 1,5 fois le précédent)","Raffinerie : lingots. Fonderie : alliages. Climatisation et Pompe à fluide","Améliorations par paliers de 5 couches, recherches à rendement décroissant","Une nouvelle partie commence"]],
  ["5.8","26/12/2026",["Quadrillage fin sur le camp et la couche"]],
  ["5.7","26/12/2026",["Plus de quadrillage sur la couche"]],
