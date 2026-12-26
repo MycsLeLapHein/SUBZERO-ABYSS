@@ -423,72 +423,191 @@ const LAYERS = [
 const CATS = { bois:"Bois", roche:"Cailloux", energie:"Énergie", pieces:"🪙 Pièces d'or", lingot:'<img class="emo" src="assets/ico_lingot.png" alt=""> Lingots', rouage:"⚙ Rouages", machine:"🤖 Machines" };
 
 /* ---------- blocs par couche : le tableau du fichier de base, puis le calcul des couches infinies ---------- */
-// C0 à C20 : Cuivre, Étain, Fer, Argent, Or, Platine, Titane, Mithril, Adamantite, Orichalque ; le reste est de la roche
-const LAYER_TABLE=`36 0 0 0 0 0 0 0 0 0
-40 0 0 0 0 0 0 0 0 0
-35 9 0 0 0 0 0 0 0 0
-24 14 10 0 0 0 0 0 0 0
-21 13 10 8 0 0 0 0 0 0
-20 12 10 8 6 0 0 0 0 0
-19 12 10 8 6 5 0 0 0 0
-19 12 10 8 6 5 4 0 0 0
-19 12 10 8 7 5 4 3 0 0
-19 12 9 9 7 6 4 4 2 0
-18 11 9 8 7 6 5 4 3 1
-17 20 0 14 0 10 0 8 0 3
-17 0 20 0 16 0 13 0 6 0
-17 19 0 13 0 11 0 8 0 4
-17 0 20 0 15 0 12 0 8 0
-16 19 0 14 0 11 0 8 0 4
-16 0 19 0 16 0 12 0 9 0
-16 17 0 14 0 11 0 9 0 5
-15 0 19 0 16 0 13 0 9 0
-14 17 0 13 0 12 0 10 0 6
-14 0 18 0 16 0 14 0 10 0`.split("\n").map(l=>l.split(" ").map(Number));
-function rng(a){ return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t^=t+Math.imul(t^t>>>7,61|t); return ((t^t>>>14)>>>0)/4294967296; }; }
-/** Tuiles de chaque minerai dans la couche Cn. Après C20 : cuivre à 14, les autres alternent et varient un peu. */
-function blocks(n,seed=1234){
-  if(n<=20) return LAYER_TABLE[n];
-  const odd=n%2===1, ids=odd?[1,3,5,7,9]:[2,4,6,8];
-  const B=odd?[17,13,12,10,6]:[18,16,14,10], C=odd?[14,13,13,10,8]:[16,16,16,10];
-  const r=rng(seed+n*7919), k=Math.exp(-(n-20)/300);
-  const w=C.map((c,i)=>(c+(B[i]-c)*k)*(0.9+0.2*r())), tot=w.reduce((a,b)=>a+b);
-  const ex=w.map(x=>x*58/tot), q=ex.map(Math.floor), reste=58-q.reduce((a,b)=>a+b);
-  ex.map((x,i)=>[x-q[i],i]).sort((a,b)=>b[0]-a[0]).slice(0,reste).forEach(([,i])=>q[i]++);
-  const out=Array(10).fill(0); out[0]=14; ids.forEach((m,i)=>out[m]=q[i]);
-  return out;
+/* Le générateur de couches de Mycs, repris tel quel (generateur-couches.js) */
+const GEN = (()=>{
+const module=undefined;
+// Générateur de couches : 144 tuiles = minerais + roche (caillou) + pièges.
+// Même seed + même numéro de couche = même couche : rien à sauvegarder.
+const MINERAIS = ['cuivre','etain','fer','argent','or','platine','titane','mithril','adamantite','orichalque'];
+
+// Ratios en % du dossier, lignes C1 à C20 (C0 = 100 % cuivre)
+const RATIOS = [
+  [100],[80,20],[50,30,20],[40,25,20,15],[35,22,18,15,10],[32,20,16,14,10,8],
+  [30,18,15,13,10,8,6],[28,17,14,12,10,8,6,5],[26,16,13,12,10,9,6,5,3],
+  [25,15,13,11,10,8,7,5,4,2],[24,15,13,11,10,8,7,6,4,2],[24,15,13,10,10,8,8,6,4,3],
+  [24,14,13,10,10,8,8,6,5,3],[23,14,13,10,10,8,8,6,5,3],[22,14,12,10,10,8,8,6,5,3],
+  [22,13,12,10,10,8,8,7,6,3],[22,13,12,10,10,8,8,7,6,4],[21,13,12,10,10,9,8,8,6,4],
+  [20,13,11,10,10,9,9,8,6,5],[20,12,11,10,10,9,9,8,6,5]];
+const CIBLE = [20,11,10,10,10,9,9,8,7,6]; // répartition visée à l'infini
+
+// Type de roche : purement visuel, chaque tuile donne 1 caillou
+const ROCHES = [
+  { des: 0,  types: ['terre','sable','pierre'] },
+  { des: 6,  types: ['terre','sable','pierre','marbre'] },
+  { des: 11, types: ['sable','pierre','marbre','granit'] },
+  { des: 16, types: ['pierre','marbre','granit','basalte'] }];
+
+const PIEGES = [
+  { nom: 'rocher', des: 6,  taille: 1 }, { nom: 'trou', des: 6,  taille: 1 },
+  { nom: 'eau',    des: 8,  taille: 4 }, { nom: 'gaz',  des: 11, taille: 3 },
+  { nom: 'lave',   des: 13, taille: 4 }];
+const TAILLE_NAPPE = 24;       // couche inondée ou couche de lave
+const CHANCE_SPECIALE = 1 / 8; // à partir de C11
+
+// Fossiles : cachés sous une tuile de roche, qui donne alors 1 caillou + 1 fossile.
+// Très rares : exactement 1 par tranche de 1600 couches, soit 2 ou 3 jusqu'à C4000.
+const TRANCHE_FOSSILE = 1600;
+
+function rng(a) { return () => { a = a + 0x6D2B79F5 | 0;
+  let t = Math.imul(a ^ a >>> 15, 1 | a);
+  t ^= t + Math.imul(t ^ t >>> 7, 61 | t);
+  return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+const nbMinerais = n => Math.min(72, 36 + 4 * n); // un quart en C0, la moitié dès C9
+const maxPieges = n => n < 6 ? 0 : n < 11 ? 1 : n < 16 ? 2 : 3;
+
+// Répartit `total` tuiles selon des poids, sans perdre d'unité à l'arrondi
+function repartir(poids, total) {
+  const s = poids.reduce((a, b) => a + b);
+  const ex = poids.map(p => p * total / s), q = ex.map(Math.floor);
+  const reste = total - q.reduce((a, b) => a + b);
+  ex.map((x, i) => [x - q[i], i]).sort((a, b) => b[0] - a[0] || a[1] - b[1])
+    .slice(0, reste).forEach(([, i]) => q[i]++);
+  return q;
 }
-/** Roches possibles selon la profondeur : seule l'apparence change. */
-const rockTypes = n=>n<=5?["terre","sable","pierre"] : n<=10?["terre","sable","pierre","marbre"] : n<=15?["sable","pierre","marbre","granit"] : ["pierre","marbre","granit","basalte"];
-const TRAPS={ r:{name:"Rocher",size:1}, t:{name:"Trou",size:1}, w:{name:"Eau",size:4}, g:{name:"Gaz",size:3}, l:{name:"Lave",size:4} };
-/** Tout ce que contient la couche Cn : minerais et roche à leur place, pièges, nappe et fossile. La même graine redonne la même couche. */
-function genLayer(n,seed){
-  const r=rng(seed+(n+1)*104729), int=k=>Math.floor(r()*k), size=12*12;
-  const ores=blocks(n,seed).flatMap((q,k)=>Array(q).fill(METALS[k]));
-  const cells=[...ores,...Array(size-ores.length).fill("Caillou")];
-  for(let i=cells.length-1;i>0;i--){ const j=int(i+1); [cells[i],cells[j]]=[cells[j],cells[i]]; }
-  const types=rockTypes(n), rock=cells.map(c=>c==="Caillou"?types[int(types.length)]:null);
-  const free=new Set(cells.map((c,i)=>c==="Caillou"?i:-1).filter(i=>i>=0));
-  const takeSome=(dist,q)=>{ const got=[...free].sort((a,b)=>dist(a)-dist(b)||a-b).slice(0,q); got.forEach(i=>free.delete(i)); return got; };
-  const groups=[];
-  if(n>=11 && r()<1/8){ // couche spéciale : une nappe de 24 tuiles la traverse
-    const t=n>=16 && r()<.5 ? "l" : "w", row=1+int(10);
-    groups.push({t, nappe:true, cells:takeSome(i=>Math.abs(Math.floor(i/12)-row)*100+i%12, 24)});
+
+// À partir de C11, les minerais alternent. Le cuivre est dans toutes les couches.
+// Deux couches de suite contiennent donc toujours les 10 minerais.
+const IMPAIRES = [1, 3, 5, 7, 9]; // étain, argent, platine, mithril, orichalque
+const PAIRES = [2, 4, 6, 8];      // fer, or, titane, adamantite
+
+function minerais(n, r) {
+  let poids = n === 0 ? [100] : RATIOS[Math.min(n, 20) - 1];
+  if (n <= 10) {
+    const q = repartir(poids, nbMinerais(n));
+    return MINERAIS.map((_, i) => q[i] || 0);
   }
-  if(n>=6){
-    const count=n<=10 ? 1 : n<=15 ? 1+int(2) : 1+int(3);
-    const pool=n<=7?["r","t"] : n<=10?["r","t","w"] : n<=12?["r","t","w","g"] : ["r","t","w","g","l"];
-    for(let k=0;k<count;k++){
-      const t=pool[int(pool.length)], start=[...free][int(free.size)];
-      groups.push({t, cells:takeSome(i=>Math.abs(Math.floor(i/12)-Math.floor(start/12))+Math.abs(i%12-start%12), TRAPS[t].size)});
+  const total = nbMinerais(n), cuivre = Math.round(total * poids[0] / 100);
+  if (n > 20) {
+    const k = Math.exp(-(n - 20) / 15);
+    poids = CIBLE.map((c, i) => (c + (poids[i] - c) * k) * (0.9 + 0.2 * r()));
+  }
+  const groupe = n % 2 ? IMPAIRES : PAIRES;
+  const q = repartir(groupe.map(i => poids[i]), total - cuivre);
+  const res = Array(10).fill(0);
+  res[0] = cuivre;
+  groupe.forEach((m, i) => { res[m] = q[i]; });
+  return res;
+}
+
+// Mineurs : 1 au départ, puis un de plus en atteignant chaque couche de cette liste.
+// Après C250, un nouveau mineur toutes les 250 couches, sans limite.
+const DEBLOCAGES = [0, 3, 10, 25, 50, 100, 250]; // mineurs 1 à 7
+const PAS_MINEUR = 250;
+const nbMineurs = n => n >= 250 ? 7 + Math.floor((n - 250) / PAS_MINEUR) : DEBLOCAGES.filter(c => c <= n).length;
+
+// Même courbe, mais lissée entre deux déblocages (2,5 = à mi-chemin du 3e mineur)
+function mineursLisses(n) {
+  if (n >= 250) return 7 + (n - 250) / PAS_MINEUR;
+  const k = nbMineurs(n), bas = DEBLOCAGES[k - 1], haut = DEBLOCAGES[k];
+  return k + (n - bas) / (haut - bas);
+}
+
+// Travail pour vider une couche, en minutes pour un seul mineur. Il monte sans à-coups,
+// donc chaque mineur débloqué fait vraiment baisser le temps de la couche.
+// Réglé pour atteindre C4000 en 4 ans avec 8 h de minage par jour (1 visite par jour).
+// Jeu fermé, les mineurs creusent MINAGE_HORS_LIGNE minutes au maximum, puis attendent le joueur.
+const MINAGE_HORS_LIGNE = 8 * 60;
+const DUREE_MAX = 188.7;
+const travailCouche = n => (10 + (DUREE_MAX - 10) * (1 - Math.exp(-n / 300))) * (mineursLisses(n) - 0.5);
+const dureeCouche = (n, mineurs = nbMineurs(n)) => travailCouche(n) / mineurs;
+
+// La couche du fossile est tirée au hasard dans chaque tranche (jamais avant C100)
+function aFossile(n, seed) {
+  const t = Math.floor(n / TRANCHE_FOSSILE), debut = t === 0 ? 100 : 0;
+  const tirage = rng(seed * 31 + t * 104729 + 17)();
+  return n % TRANCHE_FOSSILE === debut + Math.floor(tirage * (TRANCHE_FOSSILE - debut));
+}
+
+// Groupe de `taille` tuiles voisines, toutes libres (grille 12 x 12)
+function zone(taille, grille, r) {
+  for (;;) {
+    const z = [Math.floor(r() * 144)];
+    if (grille[z[0]]) continue;
+    while (z.length < taille) {
+      const bord = new Set();
+      for (const p of z) {
+        const x = p % 12;
+        for (const v of [x > 0 ? p - 1 : -1, x < 11 ? p + 1 : -1, p - 12, p + 12])
+          if (v >= 0 && v < 144 && !grille[v] && !z.includes(v)) bord.add(v);
+      }
+      if (!bord.size) break;
+      const b = [...bord]; z.push(b[Math.floor(r() * b.length)]);
     }
+    if (z.length === taille) return z;
   }
-  return {cells, rock, groups, fossil:fossilLayer(n,seed)===n ? [...free][int(free.size)] : null};
 }
-/** La couche du fossile de la tranche de 1600 couches qui contient Cn (jamais avant C100). */
-function fossilLayer(n,seed){
-  const t=Math.floor(n/1600), lo=Math.max(100,t*1600), hi=t*1600+1599;
-  return lo+Math.floor(rng(seed+(t+1)*999983)()*(hi-lo+1));
+
+function couche(n, seed = 1234) {
+  const r = rng(seed + n * 7919), grille = Array(144).fill(null), pieges = [];
+  const q = minerais(n, r);
+
+  // 1. Les pièges, posés en premier pour garder les nappes d'un seul tenant
+  const max = maxPieges(n), nb = max ? 1 + Math.floor(r() * max) : 0;
+  let speciale = null;
+  if (n >= 11 && r() < CHANCE_SPECIALE) speciale = n >= 16 && r() < 0.5 ? 'lave' : 'eau';
+  const choix = PIEGES.filter(p => n >= p.des);
+  for (let i = 0; i < nb; i++) {
+    const nappe = i === 0 && speciale;
+    const p = nappe ? { nom: speciale, taille: TAILLE_NAPPE } : choix[Math.floor(r() * choix.length)];
+    const tuiles = zone(p.taille, grille, r);
+    tuiles.forEach(t => grille[t] = { type: 'piege', nom: p.nom });
+    pieges.push({ nom: p.nom, tuiles });
+  }
+
+  // 2. Les minerais et la roche, mélangés sur les tuiles restantes
+  const libres = grille.map((g, i) => g ? -1 : i).filter(i => i >= 0);
+  for (let i = libres.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1)); [libres[i], libres[j]] = [libres[j], libres[i]];
+  }
+  q.forEach((nbTuiles, i) => { for (let k = 0; k < nbTuiles; k++)
+    grille[libres.pop()] = { type: 'minerai', nom: MINERAIS[i] }; });
+  const roches = ROCHES.filter(z => n >= z.des).pop().types;
+  const poids = roches.map(() => 0.2 + r()), somme = poids.reduce((a, b) => a + b);
+  const cailloux = libres.length;
+  for (const t of libres) {
+    let x = r() * somme, i = 0;
+    while (i < poids.length - 1 && x >= poids[i]) x -= poids[i++];
+    grille[t] = { type: 'roche', nom: roches[i] };
+  }
+
+  // 3. Le fossile caché
+  let fossile = null;
+  if (aFossile(n, seed)) {
+    fossile = libres[Math.floor(r() * libres.length)];
+    grille[fossile].fossile = true;
+  }
+  return { n, speciale, pieges, minerais: q, cailloux, fossile, grille };
+}
+
+if (typeof module !== 'undefined') module.exports = { couche, aFossile, minerais, nbMinerais, dureeCouche, travailCouche, nbMineurs, MINAGE_HORS_LIGNE, MINERAIS };
+return { couche, aFossile, minerais };
+})();
+function rng(a){ return ()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t^=t+Math.imul(t^t>>>7,61|t); return ((t^t>>>14)>>>0)/4294967296; }; }
+/** Tuiles de chaque minerai dans la couche Cn, dans l'ordre de METALS. */
+const blocks = (n,seed=1234)=>GEN.minerais(n,rng(seed+n*7919));
+const TRAPS={ r:{name:"Rocher"}, t:{name:"Trou"}, w:{name:"Eau"}, g:{name:"Gaz"}, l:{name:"Lave"} };
+const TRAP_IDS={rocher:"r",trou:"t",eau:"w",gaz:"g",lave:"l"};
+const ROCK_NAMES=["terre","sable","pierre"];
+/** La couche Cn mise au format du jeu : contenu de chaque tuile, roche, pièges et fossile. */
+function genLayer(n,seed){
+  const c=GEN.couche(n,seed);
+  const cells=c.grille.map(g=>g.type==="minerai"?METALS[["cuivre","etain","fer","argent","or","platine","titane","mithril","adamantite","orichalque"].indexOf(g.nom)]:"Caillou");
+  // une tuile piégée a l'air d'une roche tant que le piège n'est pas déclenché
+  const look=(c.grille.find(g=>g.type==="roche")||{nom:ROCK_NAMES[2]}).nom;
+  const rock=c.grille.map(g=>g.type==="roche"?g.nom:g.type==="piege"?look:null);
+  const groups=c.pieges.map(p=>({t:TRAP_IDS[p.nom], nappe:p.tuiles.length===24, cells:p.tuiles}));
+  return {cells, rock, groups, fossil:c.fossile};
 }
 
 /* ---------- budget d'amélioration : un palier = 5 couches = 720 blocs ---------- */
@@ -936,8 +1055,8 @@ function complete(i,w){
   const name=resOf(i);
   // un bloc = un minerai ; les bonus sont des coups de chance
   const luck=p=>Math.random()<p?1:0;
-  const qty=k==="tree" ? (w && tradeOf(w)===3 ? 12 : 8) : name==="Caillou" ? 1 : 1+(w && tradeOf(w)===0?luck(.1):0)+luck(rb("geo"))+(hasBonus(4)?luck(.25):0);
-  addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty;
+  const qty=k==="tree" ? (w && tradeOf(w)===3 ? 12 : 8) : trapAt(i)>=0 ? 0 : name==="Caillou" ? 1 : 1+(w && tradeOf(w)===0?luck(.1):0)+luck(rb("geo"))+(hasBonus(4)?luck(.25):0);
+  if(qty){ addRes(name,qty); S.log.loot[name]=(S.log.loot[name]||0)+qty; }
   delete S.prog[i]; delete S.rocks[i]; delete S.obs[i]; delete S.fall[i];
   if(k==="tree") count("tree"); else if(k==="boulder") count("boulder"); else if(k==="gem" && name!=="Caillou") count("vein");
   if(k==="gem"){
@@ -1207,7 +1326,7 @@ const sourceLayer = r=>[0,2,3,4,5,6,7,8,9,10][METALS.indexOf(r)]||0;
 function supply(){
   const out={...S.res};
   out.Bois=Infinity; // les arbres repoussent toujours
-  for(const i of cellsOf(MINE)) if(!S.g[i]) out[gemName(i)]=(out[gemName(i)]||0)+1;
+  for(const i of cellsOf(MINE)) if(!S.g[i] && trapAt(i)<0) out[gemName(i)]=(out[gemName(i)]||0)+1;
   return out;
 }
 /** Trois commandes par jour (heure de l'appareil), sur des ressources qu'on peut encore obtenir.
@@ -2657,6 +2776,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["7.1","26/12/2026",["Les couches viennent maintenant de votre générateur"]],
  ["7.0","26/12/2026",["Nouvelles couches : C0, C1, C2… avec des minerais et de la roche qui donne du caillou","Pièges à partir de C6 (rocher, trou, eau, gaz, lave) et nappes à partir de C11","Fossiles très rares, plus de coffres","Jeu fermé, les mineurs creusent encore 8 h"]],
  ["6.1","26/12/2026",["Trois succès reprennent le nom des nouvelles tenues"]],
  ["6.0","26/12/2026",["Version 2 du jeu : 10 minerais et 9 alliages, chaque couche suit son tableau de blocs","Bâtiments fixes (un seul) et multiples (chaque exemplaire coûte 1,5 fois le précédent)","Raffinerie : lingots. Fonderie : alliages. Climatisation et Pompe à fluide","Améliorations par paliers de 5 couches, recherches à rendement décroissant","Une nouvelle partie commence"]],
