@@ -282,6 +282,8 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 /* mineur aidé par la taupe */
 .miner.boost::before{content:attr(data-boost);position:absolute;left:50%;bottom:100%;translate:-50% 2px;padding:0 3px;border-radius:6px;background:#2f7d32;color:#fff;font:bold 9px/12px sans-serif;z-index:5;pointer-events:none}
 .miner.skin.left.boost::before{scale:-1 1}
+.miner.hurt::after{content:"💫";position:absolute;right:0;top:0;font-size:12px}
+.cell.dirt.tp-w .deco,.cell.dirt.tp-l .deco{opacity:.82}
 .geomap{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;margin:6px 0}
 .geomap i{aspect-ratio:1;background:#5b5566;display:flex;align-items:center;justify-content:center;font-size:11px}
 .geomap img{width:100%;height:100%;object-fit:contain}
@@ -582,15 +584,15 @@ const BUILD = {
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, talent:true, cost:{Cuivre:10,Brique:8}, desc:"Les pioches. Talent : +10 % de vitesse de minage (dès C6)" },
   o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:0, power:true, talent:true, cost:{Cuivre:8,Brique:8}, desc:"Oxygène sous terre. Talent : +10 % de vitesse de minage (dès C6)" },
   geo: { name:"Géologue", icon:"🔭", color:"#8fe0c0", util:2, power:true, cost:{Cuivre:5,"Étain":3,Brique:6}, desc:"Montre la couche suivante et la tuile du fossile, jamais les pièges" },
-  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:6, power:true, talent:true, cost:{Cuivre:4,"Étain":3,Fer:2,Argent:1,Brique:6}, desc:"Protège des trous (avec le talent)" },
-  pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:8, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Protège de l'eau et de la lave (avec le talent)" },
-  fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:11, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Protège du gaz (avec le talent)" },
-  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:6, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Caillou:20,Brique:5}, desc:"Froid et chaleur. Talent : +10 % de vitesse de minage" },
+  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:6, power:true, talent:true, cost:{Cuivre:4,"Étain":3,Fer:2,Argent:1,Brique:6}, desc:"Trou : 1 min de malus en moins (2 avec le talent)" },
+  pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:8, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Assèche 1 case d'eau ou de lave par minute (2 avec le talent)" },
+  fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:11, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Chasse le gaz en 5 min (2 avec le talent)" },
+  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:6, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Caillou:20,Brique:5}, desc:"Annule le froid et la chaleur de la couche. Talent : +10 % de vitesse de minage" },
   well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:2, soon:true, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Un mineur part 1 h et rapporte 8 minerais et 8 cailloux (5 charbons)" },
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, talent:true, cost:{Cuivre:8,Brique:8}, desc:"Sommeil de 30 min au lieu d'1 h ; 20 min avec le talent à jour" },
-  infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, talent:true, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:1,Brique:5}, desc:"Réduit les malus de 20 % (40 % avec le talent)" },
-  stretcher: { name:"Brancard", icon:"🩹", color:"#f0c4a0", util:6, soon:true, cost:{Cuivre:6,Brique:4}, desc:"Un autre mineur vient aider : 1 min de malus en moins" },
-  wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:6, talent:true, cost:{Cuivre:4,"Étain":3,Fer:2,Brique:6}, desc:"Fabrique les 5 pièces d'équipement. Talent : protège des rochers" },
+  infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, talent:true, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:1,Brique:5}, desc:"Malus de rocher et de trou réduit de 20 % (40 % avec le talent)" },
+  stretcher: { name:"Brancard", icon:"🩹", color:"#f0c4a0", util:6, cost:{Cuivre:6,Brique:4}, desc:"Un autre mineur vient aider : rocher et trou, 1 min de malus en moins (dès 2 mineurs)" },
+  wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:6, talent:true, cost:{Cuivre:4,"Étain":3,Fer:2,Brique:6}, desc:"Fabrique les 5 pièces d'équipement. Rocher : 1 min de malus en moins" },
   niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:10, cost:{Cuivre:6,Brique:4}, desc:"La taupe nourrie donne +15 % au lieu de +10 %" },
   tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:0, soon:true, cost:{Cuivre:10,Brique:8}, desc:"1 quête par jour : +10 % de minage pendant 30 min" },
   lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:6, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:2,Or:1,Brique:6}, desc:"Les talents des bâtiments uniques" },
@@ -665,6 +667,7 @@ const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
 const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=36000, CHOP_TIME=60;
 const CHARBO_TIME=60, CART_BONUS=.1, CUT_TIME=60, SAW_TIME=600, CUT_STONE=4, STONE_KEPT=30, BRICK_CAP=100, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24;
+const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const LOOK = ["nova","brick","iris","max","rosa"];
 const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,goal:null,step:0,state:"idle"});
@@ -723,7 +726,7 @@ const usesLeft = i=>VEIN_USES-(S.uses[i]||0);
 const isVein = i=>S.g[i] && !S.b[i] && KIND[i]==="gem" && usesLeft(i)>0;
 
 /** Reste à miner pour une zone : terre ou rocher pas creusé, ou filon pas épuisé. */
-const toMine = i=>!S.b[i] && (!S.g[i] || (KIND[i]==="gem" && isVein(i)));
+const toMine = i=>!S.b[i] && !S.water[i] && (!S.g[i] || (KIND[i]==="gem" && isVein(i)));
 
 /* ============ ÉTAT ============ */
 /** Le fossile de la couche, caché sous une tuile de roche. */
@@ -738,6 +741,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
+    water:{}, wetProg:{}, flow:{}, gas:{}, pumpAcc:0, dryAim:null,
     uses:{}, sprung:{}, secrets:placeSecrets(), fossils:[], log:newLog(), stats:{}, ach:{}, unread:{},
     workers:[newWorker(0)]
   };
@@ -776,10 +780,10 @@ const speed = (g=0)=>lacksCare() ? Math.min(talentSpeed(g),SLOW_NO_CARE*talentSp
 /* ---------- ce que les stuffs d'un mineur changent ---------- */
 const lvl = (w,p)=>w?.stuff?.[p]||0;
 const stuffOf = (w,p)=>STUFF.bonus(p,lvl(w,p));
-const awake = w=>AWAKE+(stuffOf(w,"torse")+(built("food")?levelBonus("food"):0))*60;
+const awake = w=>AWAKE-(feltTemp()==="hot"?HOT_TIRED:0)+(stuffOf(w,"torse")+(built("food")?levelBonus("food"):0))*60;
 const chopTime = w=>CHOP_TIME*(1-stuffOf(w,"pieds"));
 /** Les gants s'ajoutent aux talents. */
-const mineSpeed = w=>speed(stuffOf(w,"mains"))*(1+moleBoost(w));
+const mineSpeed = w=>speed(stuffOf(w,"mains"))*(1+moleBoost(w))*(1-gasOn(w));
 const levelName = L=>L>9?`rang 9 +${L-9}`:`rang ${L}`;
 const pieceCost = L=>{ const c=STUFF.coutPiece(L); return {[ALLOYS[c.alliage]]:c.alliages, [lingot("Cuivre")]:c.cuivre, Caillou:c.cailloux}; };
 /** Les niveaux qu'on peut fabriquer maintenant : un rang directement, puis les renforts un par un. */
@@ -801,7 +805,6 @@ const AWAKE_SHARE=AWAKE/(AWAKE+1200);
 const tileTime = n=>GEN.travailCouche(n)*60*AWAKE_SHARE/(DEPTH*COLS);
 /** Temps d'une case pour un mineur, en secondes. */
 const digTime = w=>tileTime(S.level)/(w?mineSpeed(w):speed());
-const slow = w=>w.malus>0 ? .5 : 1;
 
 /* ---------- mineurs ---------- */
 const places = ()=>Math.max(1,3*count_("food")); // le premier mineur creuse même sans Cantine
@@ -987,7 +990,8 @@ function furnaces(dt){
 /** Les machines alimentées brûlent 1 charbon toutes les 2 h de minage chacune. */
 function burnCoal(dt){
   if(S.level===0) return;
-  S.burn+=poweredList().length*dt*(1-levelBonus("power"))/FUEL_EACH;
+  const on=poweredList(), extra=feltTemp()==="cold"?on.filter(t=>t==="food").length:0;
+  S.burn+=(on.length+extra)*dt*(1-levelBonus("power"))/FUEL_EACH;
   while(S.burn>=1 && S.res.Charbon>0){ S.burn-=1; S.res.Charbon--; }
   if(S.res.Charbon<=0) S.burn=0;
 }
@@ -1003,6 +1007,7 @@ function paths(from){
   for(let d=0; d<buckets.length; d++) for(const i of buckets[d]||[]){
     if(dist[i]!==d) continue;
     for(const j of NB[i]){
+      if(S.water[j]) continue;
       const nd=d+(S.g[j]||S.b[j]?1:12);
       if(nd<dist[j]){ dist[j]=nd; prev[j]=i; (buckets[nd]||(buckets[nd]=[])).push(j); }
     }
@@ -1011,7 +1016,7 @@ function paths(from){
 }
 const route = (prev,to)=>{ const a=[]; for(let i=to;i>=0;i=prev[i]) a.unshift(i); return a; };
 const touchesTunnel = i=>NB[i].some(j=>S.g[j]);
-const workable = i=>!S.b[i] && !S.g[i];
+const workable = i=>!S.b[i] && !S.g[i] && !S.water[i];
 
 /* Attribution automatique : chaque mineur tire au sort une case parmi les plus proches, avec un penchant vers le bas et les minerais. */
 function autoTarget(w){
@@ -1063,28 +1068,138 @@ function discover(i){
   const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k);
   return `🦴 Fossile : <b>${FOSSILS[k]}</b><br><small>Il sera exposé au Musée.</small>`;
 }
-/* ---------- pièges : cachés dans la roche, 5 minutes de malus ---------- */
-const TRAP_GUARD={r:"wardrobe",t:"lift",w:"pump",g:"fan",l:"pump"};
-/** Malus d'un piège : le bâtiment qui protège le réduit selon son talent, puis l'Infirmerie réduit le reste. */
+/* ---------- pièges : cachés dans la roche, les mineurs les subissent toujours ---------- */
+/** Rocher et trou : secondes où le mineur reste assommé. L'Infirmerie d'abord, puis les minutes des autres. 30 s au moins. */
 function trapMalus(t){
-  let m=MALUS*(1-bonus(TRAP_GUARD[t]));
-  if(built("infirm")) m*=1-(.2+.2*bonus("infirm"));
-  return Math.round(m);
+  if(t!=="r" && t!=="t") return MALUS;
+  let m=MALUS*(1-(built("infirm")?.2+.2*bonus("infirm"):0));
+  if(t==="r" && built("wardrobe")) m-=60;
+  if(t==="t" && powered("lift")) m-=60+60*bonus("lift");
+  if(built("stretcher") && S.workers.length>=2) m-=60+60*bonus("stretcher");
+  return Math.round(Math.max(TRAP_MIN,m));
+}
+/** Le mineur ne fait plus rien pendant ce temps. */
+function stun(w,time){
+  w.malus=Math.max(w.malus||0,time); w.goal=null; w.dry=null; w.state="stun"; S.log.hurt++;
 }
 function springTrap(i,w){
   const k=trapAt(i);
   if(k<0 || S.sprung[k]) return "";
   S.sprung[k]=1;
-  const {t,nappe}=LAYER.groups[k], name=nappe?(t==="w"?"Nappe d'eau":"Nappe de lave"):TRAPS[t].name;
+  const {t,nappe,cells}=LAYER.groups[k], name=nappe?(t==="w"?"Nappe d'eau":"Nappe de lave"):TRAPS[t].name;
   sfx(t==="r"?"rocher_tombe":"rocher_tremble");
-  const time=trapMalus(t);
-  if(time<=0) return `✅ ${name} : ${BUILD[TRAP_GUARD[t]].name} vous en protège.`;
+  if(t==="g"){
+    S.gas[k]={t:0};
+    return `☁️ Poche de gaz !<br><small>Elle ralentit de ${gasSlow(k)*100} % les mineurs qui y passent${powered("fan")?", le temps que la Ventilation la chasse":" jusqu'à la fin de la couche"}.</small>`;
+  }
+  if(t==="w"||t==="l"){ // tout le groupe s'inonde, puis ça coule
+    cells.forEach(c=>{
+      const j=(2+DEPTH)*COLS+c; S.water[j]=t;
+      if(!S.g[j]){ S.g[j]=1; S.uses[j]=1; S.log.dug++; delete S.prog[j]; discover(j); }
+      S.workers.forEach(o=>{ if(o.goal===j) o.goal=null; if(o.man===j) o.man=null; });
+    });
+    S.flow[k]={added:0,t:0};
+  }
   if(!w) return "";
-  w.malus=time; S.log.hurt++; count(t==="l"?"burn":"hurt");
-  const icon={r:"💥",t:"🕳",w:"💧",g:"☁️",l:"🌋"}[t];
-  const what={r:`Un rocher tombe sur ${esc(w.name)}`,t:`${esc(w.name)} tombe dans un trou`,w:`${esc(w.name)} est trempé`,g:`${esc(w.name)} est intoxiqué`,l:`${esc(w.name)} est brûlé`}[t];
-  return `${icon} ${name} ! ${what}.<br><small>Deux fois plus lent pendant ${fmt(time)}.</small>`;
+  const time=trapMalus(t);
+  stun(w,time); count(t==="l"?"burn":"hurt");
+  if(t==="w"||t==="l") evacuate(w);
+  const icon={r:"💥",t:"🕳",w:"💧",l:"🌋"}[t];
+  const what={r:`Un rocher tombe sur ${esc(w.name)}`,t:`${esc(w.name)} tombe dans un trou`,w:`${esc(w.name)} manque de se noyer`,l:`${esc(w.name)} est brûlé`}[t];
+  return `${icon} ${name} ! ${what}.<br><small>Assommé pendant ${fmt(time)}.</small>`;
 }
+/* ---------- eau et lave : elles coulent d'une case toutes les 2 min, jusqu'au double ---------- */
+/** Sort un mineur du liquide : la case sèche la plus proche. */
+function evacuate(w){
+  const seen=new Set([w.pos]), list=[w.pos];
+  for(const i of list){
+    if(S.g[i] && !S.water[i]){ w.pos=i; return; }
+    NB[i].forEach(j=>{ if(!seen.has(j)){ seen.add(j); list.push(j); } });
+  }
+  w.pos=START;
+}
+function spread(k){
+  const t=LAYER.groups[k].t;
+  const wet=cellsOf(MINE).filter(i=>S.water[i]===t);
+  if(!wet.length) return false;
+  const free=j=>layerOf(j)===MINE && !S.water[j];
+  // d'abord vers le bas, puis sur les côtés, puis vers le haut
+  const pick=[COLS,1,-1,-COLS].map(d=>wet.flatMap(i=>NB[i].includes(i+d)&&free(i+d)?[i+d]:[])).find(l=>l.length);
+  if(!pick) return false;
+  const j=pick[Math.floor(Math.random()*pick.length)];
+  S.water[j]=t;
+  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0){ stun(w,MALUS); evacuate(w); count(t==="l"?"burn":"hurt"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${fmt(MALUS)}.`); } });
+  return true;
+}
+function dryTile(i){ delete S.water[i]; delete S.wetProg[i]; if(S.dryAim===i) S.dryAim=null; }
+/** Sans Station (ou en plus d'elle), un mineur assèche à la main une case du bord en 1 min. Renvoie vrai s'il s'en occupe. */
+function handDry(w,dt){
+  const {dist,prev}=paths(w.pos), taken=new Set(S.workers.filter(o=>o!==w).map(o=>o.dry));
+  const spot=c=>NB[c].filter(n=>!S.water[n] && dist[n]<Infinity).reduce((a,n)=>a===null||dist[n]<dist[a]?n:a,null);
+  let c=S.dryAim!==null && S.water[S.dryAim] && !taken.has(S.dryAim) && spot(S.dryAim)!==null ? S.dryAim
+      : w.dry!=null && S.water[w.dry] && spot(w.dry)!==null ? w.dry : null;
+  if(c===null){
+    const list=Object.keys(S.water).map(Number).filter(i=>!taken.has(i) && spot(i)!==null);
+    if(!list.length) return false;
+    c=list.reduce((a,i)=>dist[spot(i)]<dist[spot(a)]?i:a);
+  }
+  w.dry=c; w.goal=null; w.up+=dt;
+  const to=spot(c);
+  if(w.pos!==to){
+    const path=route(prev,to);
+    w.state="walk"; w.step+=dt*WALK;
+    const k=Math.min(Math.floor(w.step),path.length-1);
+    if(k>0){ w.pos=path[k]; w.step-=k; }
+    return true;
+  }
+  w.state="dry"; w.step=0;
+  S.wetProg[c]=(S.wetProg[c]||0)+dt/DRY_TIME;
+  if(S.wetProg[c]>=1){ dryTile(c); w.dry=null; }
+  return true;
+}
+/* ---------- gaz : il se répand sur 8 cases vides ---------- */
+/** Ralentissement d'une poche : de 25 à 50 %, fixé par la couche. */
+const gasSlow = k=>(25+(Math.abs(Math.imul(S.seed+S.level*7919+ +k*104729,2654435761))>>>8)%26)/100;
+/** Les cases creusées que touche une poche : 8 au plus, de proche en proche depuis ses tuiles. */
+function gasCells(k){
+  const list=LAYER.groups[k].cells.map(c=>(2+DEPTH)*COLS+c).filter(i=>S.g[i] && !S.water[i]), seen=new Set(list);
+  for(const i of list){
+    if(list.length>=GAS_SIZE) break;
+    NB[i].forEach(j=>{ if(!seen.has(j) && layerOf(j)===MINE && S.g[j] && !S.water[j]){ seen.add(j); list.push(j); } });
+  }
+  return list.slice(0,GAS_SIZE);
+}
+/** Le pire ralentissement subi par un mineur : il est dans le gaz ou juste à côté. */
+function gasOn(w){
+  let worst=0;
+  for(const k in S.gas) if(gasCells(k).some(i=>Math.abs(rowOf(i)-rowOf(w.pos))<=1 && Math.abs(i%COLS-w.pos%COLS)<=1)) worst=Math.max(worst,gasSlow(k));
+  return worst;
+}
+/** L'écoulement, la Station de pompage et la Ventilation. */
+function hazardTick(dt){
+  for(const k in S.flow){
+    const f=S.flow[k];
+    if(f.added>=LAYER.groups[k].cells.length) continue;
+    if((f.t+=dt)>=FLOW_TIME){ f.t-=FLOW_TIME; if(spread(k)) f.added++; }
+  }
+  const wet=Object.keys(S.water);
+  if(wet.length && powered("pump")){
+    S.pumpAcc+=dt*(1+bonus("pump"))/DRY_TIME;
+    while(S.pumpAcc>=1){
+      const list=Object.keys(S.water);
+      if(!list.length) break;
+      S.pumpAcc-=1; dryTile(+list[list.length-1]);
+    }
+  } else S.pumpAcc=0;
+  if(powered("fan")) for(const k in S.gas) if((S.gas[k].t+=dt)>=MALUS-180*bonus("fan")) delete S.gas[k];
+}
+
+/* ---------- température de la couche, dès C6 ---------- */
+const TEMPS={cold:"❄ Froide",mild:"🌡 Tempérée",hot:"🔥 Chaude"};
+const layerTemp = (n=S.level)=>n<6 ? "mild" : ["cold","mild","hot"][(Math.abs(Math.imul(S.seed+n*31337,2246822519))>>>7)%3];
+/** La température subie : la Climatisation alimentée l'annule. */
+const feltTemp = ()=>powered("clim") ? "mild" : layerTemp();
+
 function complete(i,w){
   const name=gemName(i), lucky=Math.random()<stuffOf(w,name==="Caillou"?"jambes":"tete");
   const qty=trapAt(i)>=0 ? 0 : lucky ? 2 : 1;
@@ -1111,6 +1226,7 @@ function nextLevel(){
   S.level++; setLevel(S.level,S.seed);
   for(const i of cellsOf(MINE)){ S.g[i]=0; delete S.prog[i]; delete S.uses[i]; }
   S.secrets=placeSecrets(); S.sprung={};
+  S.water={}; S.wetProg={}; S.flow={}; S.gas={}; S.dryAim=null;
   S.workers.forEach(w=>{
     if(layerOf(w.pos)===MINE) w.pos=firstCell(MINE)-COLS+w.pos%COLS; // remonte au bas du camp
     w.goal=null; w.man=null; w.aim=null; w.zone=[];
@@ -1281,7 +1397,7 @@ function wikiHTML(tab){
     h+=`<h3>CHARBON</h3><p>La Fonderie brûle 1 charbon par fournée, la Raffinerie 1 pour 3 alliages. Générateur, Climatisation, Station de pompage, Ventilation, Monte-charge, Géologue et chaque Cantine brûlent 1 charbon toutes les 2 h de minage, par la Centrale (6 machines par Centrale). Sans charbon, les fours s'arrêtent et les machines ne protègent plus. Le Géologue brûle aussi du charbon.</p>`;
     h+=`<h3>TALENTS</h3><p>Au Laboratoire, un talent par bâtiment unique. Niveau exigé : 1 à partir de C6, puis un de plus toutes les 5 couches. Chaque niveau de retard retire 25 % du bonus ; avant C6 tout est plein. Un talent en retard n'est jamais perdu.</p>`;
     h+=`<h3>DÉBUT DE PARTIE</h3><p>Tout se construit dès C0 : seul le prix compte. Aucun bâtiment n'est obligatoire. À partir de C1, sans Générateur d'O2 ou sans Cantine qui fonctionnent (Centrale et charbon), le minage est 20 % plus lent. Un arbre se coupe en 1 min et donne 25 bois. Les fours s'allument à partir de C1.</p><h3>NIVEAUX DES MULTIPLES</h3><p>Fonderie, Raffinerie et Charbonnière : jusqu'à +100 %. Centrale : jusqu'à 50 % de charbon en moins. Cantine : jusqu'à 1 h de travail en plus. Le niveau maximum est le numéro de votre couche ; le bonus monte tous les 4 niveaux. Chaque niveau : 2 lingots d'un métal au choix et 2 cailloux. Jamais obligatoire.</p><h3>STUFFS</h3><p>Au Vestiaire, 5 pièces par mineur : casque (minerai double), combinaison (travail avant de dormir), pantalon (cailloux doubles), bottes (bois), gants (minage). Un rang par alliage, aux couches C8, C16, C25, C50, C80, C120, C200, C400 et C800, puis un renfort toutes les 100 couches dès C900. Les stuffs ne protègent pas des pièges.</p><h3>MINEURS</h3><p>1 au départ, puis aux couches C3, C10, C50 et C200. Une Cantine nourrit 3 mineurs. Après 4 h de travail, un mineur dort 1 h ; 30 min avec le Dortoir ; 20 min avec son talent à jour.</p>`;
-    h+=`<h3>PIÈGES</h3><p>À partir de C6, des pièges se cachent dans la roche : 💥 rocher, 🕳 trou, puis 💧 eau (C8), ☁️ gaz (C11) et 🌋 lave (C13). Le mineur touché est deux fois plus lent jusqu'à 5 min.</p>`;
+    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6 et ne se voient qu'une fois découverts. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; l'Infirmerie, le Vestiaire (rocher), le Monte-charge (trou) et le Brancard raccourcissent, sans descendre sous 30 s. 💧 Eau (C8) et 🌋 lave (C13) inondent leurs cases puis coulent d'une case toutes les 2 min jusqu'au double : personne ne traverse, et un mineur touché est assommé 5 min. La Station de pompage assèche, ou un mineur le fait à la main. ☁️ Gaz (C11) : il se répand sur 8 cases et ralentit de 25 à 50 % les mineurs dedans ou à côté, jusqu'à la fin de la couche ou jusqu'à la Ventilation.</p><h3>TEMPÉRATURE</h3><p>Dès C6, chaque couche est froide, tempérée ou chaude. Chaude : les mineurs dorment après 3 h de travail au lieu de 4. Froide : chaque Cantine brûle 2 fois plus de charbon. La Climatisation alimentée annule les deux.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
       const key=LOOK[k], [tag,story]=STORIES[key];
@@ -1386,38 +1502,44 @@ function tick(dt){
   growTrees(dt);
   furnaces(dt);
   moleTick(dt);
+  hazardTick(dt);
   let mining=false, chopping=0;
   S.workers.forEach(w=>{
-    w.malus=Math.max(0,(w.malus||0)-dt);
     if(w.sleep>0){ w.state="sleep"; w.sleep-=dt; if(w.sleep<=0){ w.sleep=0; w.up=0; w.state="idle"; } return; }
+    if(w.malus>0){ w.malus=Math.max(0,w.malus-dt); w.state="stun"; return; }
     if(w.up>=awake(w)){ count("nap"); w.sleep=sleepTime(); w.state="sleep"; w.pos=START; w.goal=null; return; }
     // au bois : il remonte à l'entrée et ne creuse pas tant qu'il reste un arbre debout
     if(w.job==="wood" && standing()>chopping){
       chopping++;
       const to=TREES[S.workers.indexOf(w)%TREES.length];
+      if(paths(w.pos).dist[to]===Infinity && handDry(w,dt)) return; // coupé de la surface par l'eau
       w.goal=null; w.up+=dt;
       if(w.pos!==to){
         const path=route(paths(w.pos).prev,to);
-        w.state="walk"; w.step+=dt*WALK*slow(w);
+        w.state="walk"; w.step+=dt*WALK;
         const k=Math.min(Math.floor(w.step),path.length-1);
         if(k>0){ w.pos=path[k]; w.step-=k; }
         return;
       }
-      w.state="chop"; w.step=0; w.chop+=dt*slow(w);
+      w.state="chop"; w.step=0; w.chop+=dt;
       if(w.chop>=chopTime(w)){
         w.chop=0; S.cut.push(TREE_GROW); logLoot("Bois",addRes("Bois",TREE_WOOD));
         count("tree"); sfx("ressource");
       }
       return;
     }
+    // une case touchée par le joueur passe avant ; sinon on assèche quand il n'y a plus rien d'autre à atteindre
+    const asked=S.dryAim!==null && S.water[S.dryAim] && !S.workers.some(o=>o!==w && o.dry===S.dryAim);
+    if(asked && handDry(w,dt)) return;
     const path=retarget(w);
-    if(!path){ w.state="idle"; return; }
+    if(!path){ if(!handDry(w,dt)) w.state="idle"; return; }
+    w.dry=null;
     w.up+=dt;
     let work=dt;
     if(path.length>2){ // la marche prend sur le temps de ce tour, le reste sert à creuser
-      const far=path.length-2, need=(far-w.step)/(WALK*slow(w));
+      const far=path.length-2, need=(far-w.step)/WALK;
       if(need>=dt){
-        w.state="walk"; w.step+=dt*WALK*slow(w);
+        w.state="walk"; w.step+=dt*WALK;
         const k=Math.min(Math.floor(w.step), far);
         if(k>0){ w.pos=path[k]; w.step-=k; }
         return;
@@ -1425,7 +1547,7 @@ function tick(dt){
       w.pos=path[far]; work=dt-Math.max(0,need);
     }
     w.state="dig"; w.step=0; mining=true;
-    dig(w,w.goal,work*slow(w));
+    dig(w,w.goal,work);
   });
   if(mining) burnCoal(dt); // les machines ne brûlent du charbon que pendant le minage
 }
@@ -1498,6 +1620,12 @@ function restore(d){
     o.mole={t:Math.min(MOLE_MOVE,n(d.mole.t)), at:at!==null&&layerOf(at)===MINE?at:null, food:Math.min(MOLE_MEAL,n(d.mole.food)), seen:n(d.mole.seen,Date.now())};
   }
   o.sprung={};
+  if(d.water) for(const i in d.water) if(cell(+i)!==null && layerOf(+i)===MINE && (d.water[i]==="w"||d.water[i]==="l")) o.water[i]=d.water[i];
+  LAYER.groups.forEach((g,k)=>{
+    if(d.flow && d.flow[k]) o.flow[k]={added:int(d.flow[k].added,g.cells.length), t:Math.min(FLOW_TIME,n(d.flow[k].t))};
+    if(d.gas && d.gas[k]) o.gas[k]={t:Math.min(MALUS,n(d.gas[k].t))};
+  });
+  o.dryAim=cell(d.dryAim);
   if(d.sprung) Object.keys(d.sprung).forEach(k=>{ if(LAYER.groups[k]) o.sprung[k]=1; });
   o.fossils=[...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
   ACHIEVEMENTS.forEach(a=>{ if(d.ach && d.ach[a.id]) o.ach[a.id]=1; if(d.unread && d.unread[a.id] && o.ach[a.id]) o.unread[a.id]=1; });
@@ -1630,25 +1758,29 @@ function restingRocks(){
   });
   return rest;
 }
-/** Un piège déclenché se voit ; une nappe se voit dès le début. */
-function trapClass(i){
-  const k=trapAt(i), g=LAYER.groups[k], shown=g && (g.nappe || S.sprung[k]);
+/** Rien ne se voit avant d'avoir été découvert. gas : les cases que touche le gaz. */
+function trapClass(i,gas){
+  if(S.water[i]) return " tp tp-"+S.water[i];
+  if(gas.has(i)) return " tp tp-g";
   if(S.g[i] && restingRocks().has(i)) return " tp tp-r";
-  return shown && !(S.g[i] && g.t==="r") ? " tp tp-"+g.t : "";
+  const k=trapAt(i);
+  return k>=0 && S.g[i] && S.sprung[k] && LAYER.groups[k].t==="t" ? " tp tp-t" : "";
 }
-function cellClass(i){
+const gasNow = ()=>new Set(Object.keys(S.gas).flatMap(gasCells));
+function cellClass(i,gas=gasNow()){
   const B=S.b[i], k=kindOf(i);
   if(layerOf(i)===CAMP) return "cell camp"+(B?" build":"");
   if(S.deck[i]) return "cell dug "+(S.deck[i]==="p"?"deck":"blk");
   if(!layerOf(i)) return "cell ground"+(k==="tree"?" tree":"");
-  if(S.g[i]) return "cell dug"+(k==="gem" && isVein(i)?" gem vein u"+(S.uses[i]||0):"")+(layerOf(i)===MINE?trapClass(i):"");
-  if(layerOf(i)===MINE && gemName(i)==="Caillou") return "cell dirt rk rk-"+LAYER.rock[cellNo(i)]+trapClass(i);
-  return "cell dirt"+(k==="dirt"?"":" "+k)+(S.fall[i]!==undefined?" wobble":"");
+  if(S.g[i]) return "cell dug"+(k==="gem" && isVein(i)?" gem vein u"+(S.uses[i]||0):"")+(layerOf(i)===MINE?trapClass(i,gas):"");
+  if(layerOf(i)===MINE && gemName(i)==="Caillou") return "cell dirt rk rk-"+LAYER.rock[cellNo(i)]+trapClass(i,gas);
+  return "cell dirt"+(k==="dirt"?"":" "+k)+(S.fall[i]!==undefined?" wobble":"")+(layerOf(i)===MINE?trapClass(i,gas):"");
 }
 
 function stateTxt(w){
   if(w.state==="sleep") return "💤 Dort";
-  if(w.malus>0) return `🤕 Ralenti (${fmt(w.malus)})`;
+  if(w.malus>0) return `🤕 Assommé (${fmt(w.malus)})`;
+  if(w.state==="dry") return "🪣 Assèche";
   if(w.state==="chop") return "🪓 Coupe du bois";
   if(w.state==="walk") return "En marche";
   if(w.state==="dig") return "Creuse"+(w.man!==null?" 📌":"");
@@ -1683,16 +1815,17 @@ function render(){
   if(picking) picking.cells.forEach(i=>zones.set(i," zone sel z"+picking.k));
   else S.workers.forEach((w,k)=>w.zone.forEach(i=>{ if(toMine(i) && !zones.has(i)) zones.set(i," zone z"+k); }));
   syncSections();
+  const gas=gasNow();
   layerEls.forEach((sec,L)=>{
     if(L===MINE && sec._level!==S.level){ // nouvelle couche : son nom et ses filons
       sec._level=S.level; sec.firstChild.firstChild.textContent=LAYERS[L].name;
       cellsOf(L).forEach(i=>{ const el=cellEls[i]; if(KIND[i]==="gem") el.style.setProperty("--res",`url("${resImg(gemName(i))}")`); else el.style.removeProperty("--res"); el.className=""; });
     }
-    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (S.mole?(moleAwake()?`🐹 ${fmt(S.mole.food)} · `:"🐹 💤 · "):"")+`${mineDug()}/${MINE_CELLS}`;
+    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(moleAwake()?`🐹 ${fmt(S.mole.food)} · `:"🐹 💤 · "):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
-      const cls=cellClass(i)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
+      const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
         const camp=L===CAMP, tex=camp?"":ASSETS.layer[L], st=el.style;
@@ -1727,7 +1860,7 @@ function render(){
     const m=minerEls[k];
     const box=cellEls[w.state==="sleep"?START-1+k:w.pos].children[1];
     if(m.parentNode!==box) box.appendChild(m);
-    const pose=w.state==="chop"?"dig":w.state, st = pose==="idle"?"":pose;
+    const pose=w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
     const skin = ASSETS.skin[k], img = (skin && (skin[pose]||skin.walk)) || ASSETS.miner[pose];
     const col=w.pos%COLS; if(m._col!==undefined && col!==m._col) m._left=col<m._col; m._col=col;
     const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
@@ -1928,7 +2061,10 @@ function cellHTML(i){
   }
   if(!L) return head(KIND[i]==="tree"?"Forêt":"Entrée")+h+treeHTML();
   const work=!S.g[i];
-  h=head(L===CAMP?"Camp":work?`Bloc : ${gemName(i)} · C${S.level}`:`Galerie · C${S.level}`)+h;
+  const wet=S.water[i];
+  h=head(wet?(wet==="w"?"Eau":"Lave")+` · C${S.level}`:L===CAMP?"Camp":work?`Bloc : ${gemName(i)} · C${S.level}`:`Galerie · C${S.level}`)+h;
+  if(wet) return h+`<p>Personne ne peut traverser. ${powered("pump")?"La Station de pompage assèche.":"Un mineur peut assécher à la main une case du bord, en 1 min."}</p>`+
+    opt("dry",S.dryAim===i?"✅ Un mineur va s'en occuper":"🪣 Assécher cette case","Gratuit : un mineur vient dès qu'il peut l'atteindre",S.dryAim===i);
   if(work){
     h+=`<p>Creusage : ${fmt(digTime())} pour 1 mineur · ${Math.round((S.prog[i]||0)*100)} %</p>`+
       `<p>Affecter des mineurs (ils creusent un tunnel jusqu'ici) :</p><div class="three">`+
@@ -2121,6 +2257,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.2","26/12/2026",["Pièges : rocher et trou assomment ; eau et lave coulent et bloquent le passage ; le gaz se répand et ralentit","Dès C6, des couches froides, tempérées ou chaudes ; la Climatisation annule leurs effets","Le Brancard est actif"]],
  ["10.1","26/12/2026",["Stockage : 1 000 de chaque ressource, et 1 000 de plus par Entrepôt"]],
  ["10.0","26/12/2026",["Nouvelle ressource, la brique : la Taillerie change 4 cailloux en 1 brique","Nouveaux prix en briques et nombre maximum pour les bâtiments multiples ; vos bâtiments restent","Nouveaux bâtiments : Scierie, Wagonnet, Géologue et Niche de la taupe","Entrepôt, Puits, Brancard, Taverne, Comptoir, Marché et Monument se construisent ; leurs effets arrivent bientôt"]],
  ["9.10","26/12/2026",["Un rocher sans tuile en dessous tombe au lieu de rester en l'air"]],
@@ -2335,7 +2472,7 @@ const menuHTML = ()=>head("Options")+installHTML()+versionHTML()+
 
 /** Secondes restantes sur la case visée (tous les mineurs présents comptés). */
 function remaining(i){
-  const n=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+slow(w)*mineSpeed(w),0);
+  const n=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+mineSpeed(w),0);
   return n ? (1-(S.prog[i]||0))*tileTime(S.level)/n : null;
 }
 function renderMiner(k){
@@ -2358,7 +2495,9 @@ function renderMiner(k){
   set("mdo",stateTxt(w)+(boosted(w)?` · +${Math.round(nearBoost()*100)} % grâce à la taupe`:"")+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
   let time="";
   if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(w.sleep)}`;
-  else if(w.state==="chop") time=`⏱ Arbre coupé dans ${fmt((chopTime(w)-w.chop)/slow(w))}`;
+  else if(w.state==="stun") time=`⏱ Debout dans ${fmt(w.malus)}`;
+  else if(w.state==="dry") time="Il assèche une case (1 min).";
+  else if(w.state==="chop") time=`⏱ Arbre coupé dans ${fmt(chopTime(w)-w.chop)}`;
   else if(w.state==="dig") time=`⏱ Temps restant sur la case : ${fmt(remaining(w.goal))}`;
   else time=`Sommeil dans ${fmt(Math.max(0,awake(w)-w.up))} de travail.`;
   set("mtime",time);
@@ -2403,6 +2542,7 @@ function act(btn){
   if(a==="res") return openPanel({type:"res",n:btn.dataset.n,from:btn.dataset.from});
   if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="molefeed"){ moleEat(); if(moleFeed()){ sfx("ressource"); toast("🐹 La taupe a mangé : 8 h d'entrain."); save(); } return render(); }
+  if(a==="dry"){ S.dryAim=panel.i; save(); return render(); }
   if(a==="check") return checkUpdate();
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
