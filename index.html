@@ -870,6 +870,7 @@ const canDeck = ()=>false;
 // la Climatisation et la Charbonnière reprennent les images d'anciens bâtiments
 ASSETS.building.clim=ASSETS.building.cooler;
 ASSETS.building.charbo=ASSETS.building.boiler;
+["cutter","sawmill","warehouse","cart","geo","well","stretcher","niche","tavern","counter","market","museum","monument"].forEach(k=>ASSETS.building[k]=[`assets/${k}_1.png`]); // une seule image, quel que soit le niveau
 /** Image d'un bâtiment : celle de son niveau, ou la plus haute disponible en dessous. */
 const artOf = (t,l)=>{ for(;l>0;l--){ const a=ASSETS.building[t]?.[l-1]; if(a) return a; } return null; };
 const artLevel = t=>1+Math.min(3,LEVELLED[t]?Math.floor(bLevel(t)/4):talent(t));
@@ -2382,6 +2383,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.5","26/12/2026",["Images des 13 nouveaux bâtiments"]],
  ["10.4","26/12/2026",["Le Puits, la Taverne, le Comptoir, le Marché et le Monument sont ouverts","Au Musée : une collection de 12 pièces, à gagner au Comptoir"]],
  ["10.3","26/12/2026",["Des niveaux pour tous les bâtiments multiples : Scierie, Taillerie, Entrepôt et Wagonnet en plus","9 talents : Géologue et Brancard arrivent ; ceux de la Climatisation et du Vestiaire sont remboursés"]],
  ["10.2","26/12/2026",["Pièges : rocher et trou assomment ; eau et lave coulent et bloquent le passage ; le gaz se répand et ralentit","Dès C6, des couches froides, tempérées ou chaudes ; la Climatisation annule leurs effets","Le Brancard est actif"]],
