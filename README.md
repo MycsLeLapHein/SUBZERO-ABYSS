@@ -17,6 +17,8 @@ Début de partie (8.1, remplace le fichier « bâtiments » pour C0 et C1) :
 - C1 : Charbonnière, Centrale, Générateur d'O2, Cantine d'abord ; le minage de C1 les attend. Puis Fonderie, Forge, Dortoir.
 - Sans charbon (dès C1) : minage à 85 % et fours arrêtés.
 
+Stuffs (9.0, fichier des stuffs et `stuffs.js`, repris tel quel) : 5 pièces par mineur au Vestiaire, 9 rangs puis renforts. Les fours produisent pour les talents d'abord, puis pour les meilleures pièces à fabriquer. Anciennes tenues et protections supprimées.
+
 Choix faits là où les fichiers ne disent rien :
 - Charbonnière : 1 min par charbon, réserve limitée à 500.
 - Les fours produisent seuls ce qui manque aux talents (choix manuel possible) et gardent de quoi construire.
