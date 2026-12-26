@@ -282,6 +282,9 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 /* mineur aidé par la taupe */
 .miner.boost::before{content:attr(data-boost);position:absolute;left:50%;bottom:100%;translate:-50% 2px;padding:0 3px;border-radius:6px;background:#2f7d32;color:#fff;font:bold 9px/12px sans-serif;z-index:5;pointer-events:none}
 .miner.skin.left.boost::before{scale:-1 1}
+.miner[hidden]{display:none}
+.floors{display:flex;flex-direction:column-reverse;align-items:center;margin:8px 0}
+.floors i{display:block;height:9px;margin-top:2px;border-radius:2px;background:linear-gradient(90deg,#8d8da3,#e2e2ef,#8d8da3)}
 .miner.hurt::after{content:"💫";position:absolute;right:0;top:0;font-size:12px}
 .cell.dirt.tp-w .deco,.cell.dirt.tp-l .deco{opacity:.82}
 .geomap{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;margin:6px 0}
@@ -567,7 +570,7 @@ function genLayer(n,seed){
 }
 
 /* ---------- les 16 bâtiments (fichier « bâtiments ») ----------
-   util : couche à partir de laquelle il sert (on peut payer dès C0) ; soon : effet pas encore en jeu ;
+   util : couche à partir de laquelle il sert (on peut payer dès C0) ;
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
   // multiples : max = nombre d'exemplaires
@@ -588,18 +591,18 @@ const BUILD = {
   pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:8, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Assèche 1 case d'eau ou de lave par minute (2 avec le talent)" },
   fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:11, power:true, talent:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Chasse le gaz en 5 min (2 avec le talent)" },
   clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:6, power:true, cost:{Cuivre:3,"Étain":2,Fer:1,Caillou:20,Brique:5}, desc:"Annule le froid et la chaleur de la couche" },
-  well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:2, soon:true, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Un mineur part 1 h et rapporte 8 minerais et 8 cailloux (5 charbons)" },
+  well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:2, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Un mineur part 1 h et rapporte 8 minerais et 8 cailloux (5 charbons)" },
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, talent:true, cost:{Cuivre:8,Brique:8}, desc:"Sommeil de 30 min au lieu d'1 h ; 20 min avec le talent à jour" },
   infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, talent:true, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:1,Brique:5}, desc:"Malus de rocher et de trou réduit de 20 % (40 % avec le talent)" },
   stretcher: { name:"Brancard", icon:"🩹", color:"#f0c4a0", util:6, talent:true, cost:{Cuivre:6,Brique:4}, desc:"Un autre mineur vient aider : rocher et trou, 1 min de malus en moins (2 avec le talent), dès 2 mineurs" },
   wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:6, cost:{Cuivre:4,"Étain":3,Fer:2,Brique:6}, desc:"Fabrique les 5 pièces d'équipement. Rocher : 1 min de malus en moins" },
   niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:10, cost:{Cuivre:6,Brique:4}, desc:"La taupe nourrie donne +15 % au lieu de +10 %" },
-  tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:0, soon:true, cost:{Cuivre:10,Brique:8}, desc:"1 quête par jour : +10 % de minage pendant 30 min" },
+  tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:0, cost:{Cuivre:10,Brique:8}, desc:"1 quête par jour : +10 % de minage pendant 30 min" },
   lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:6, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:2,Or:1,Brique:6}, desc:"Les talents des bâtiments uniques" },
-  counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:0, soon:true, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : des lingots contre une pièce de collection" },
-  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:2, soon:true, cost:{Cuivre:10,Brique:8}, desc:"Échange 3 minerais contre 1 autre déjà découvert" },
+  counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:0, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : des lingots contre une pièce de collection" },
+  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:2, cost:{Cuivre:10,Brique:8}, desc:"Échange 3 minerais contre 1 autre déjà découvert" },
   museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:0, cost:{Cuivre:20,Brique:12}, desc:"Expose les fossiles" },
-  monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:0, soon:true, cost:{Cuivre:30,Brique:30}, desc:"Étages sans fin, décoratifs, pour dépenser le surplus" }
+  monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:0, cost:{Cuivre:30,Brique:30}, desc:"Étages sans fin, décoratifs, pour dépenser le surplus" }
 };
 const TALENTS=["o2","forge","geo","lift","pump","fan","infirm","stretcher","dorm"]; // l'ordre fixe le métal demandé
 // les talents d'avant 10.3, dans leur ancien ordre : sert à rembourser ceux qui ont disparu
@@ -672,7 +675,7 @@ const AWAKE=4*3600, MALUS=300, WALK=24;
 const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const LOOK = ["nova","brick","iris","max","rosa"];
-const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,goal:null,step:0,state:"idle"});
+const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,goal:null,step:0,state:"idle"});
 const SAVE_KEY = "subzero-abyss-v8";
 const OLD_KEY = "subzero-abyss-v2base"; // parties d'avant ces règles : laissées intactes
 
@@ -739,7 +742,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    talents:{}, blevel:{}, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null,
+    talents:{}, blevel:{}, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, daily:null, pieces:[], floors:0, mm:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -785,7 +788,7 @@ const stuffOf = (w,p)=>STUFF.bonus(p,lvl(w,p));
 const awake = w=>AWAKE-(feltTemp()==="hot"?HOT_TIRED:0)+(stuffOf(w,"torse")+(built("food")?levelBonus("food"):0))*60;
 const chopTime = w=>CHOP_TIME*(1-stuffOf(w,"pieds"));
 /** Les gants s'ajoutent aux talents. */
-const mineSpeed = w=>speed(stuffOf(w,"mains"))*(1+moleBoost(w))*(1-gasOn(w));
+const mineSpeed = w=>speed(stuffOf(w,"mains"))*(1+moleBoost(w))*(1-gasOn(w))*(S.boost>0?1.1:1);
 const levelName = L=>L>9?`rang 9 +${L-9}`:`rang ${L}`;
 const pieceCost = L=>{ const c=STUFF.coutPiece(L); return {[ALLOYS[c.alliage]]:c.alliages, [lingot("Cuivre")]:c.cuivre, Caillou:c.cailloux}; };
 /** Les niveaux qu'on peut fabriquer maintenant : un rang directement, puis les renforts un par un. */
@@ -897,7 +900,7 @@ const logLoot = (name,q)=>{ if(q) S.log.loot[name]=(S.log.loot[name]||0)+q; };
 function reserve(){
   // de quoi payer n'importe lequel des bâtiments utiles pas encore posés (le plus cher par ressource, pas la somme)
   const n={};
-  for(const k in BUILD) if(!built(k) && !BUILD[k].soon && S.level>=BUILD[k].util)
+  for(const k in BUILD) if(!built(k) && S.level>=BUILD[k].util)
     for(const [r,q] of Object.entries(buildCost(k))) n[r]=Math.max(n[r]||0,q);
   return n;
 }
@@ -1135,7 +1138,7 @@ function spread(k){
   if(!pick) return false;
   const j=pick[Math.floor(Math.random()*pick.length)];
   S.water[j]=t;
-  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0){ stun(w,MALUS); evacuate(w); count(t==="l"?"burn":"hurt"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${fmt(MALUS)}.`); } });
+  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ stun(w,MALUS); evacuate(w); count(t==="l"?"burn":"hurt"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${fmt(MALUS)}.`); } });
   return true;
 }
 function dryTile(i){ delete S.water[i]; delete S.wetProg[i]; if(S.dryAim===i) S.dryAim=null; }
@@ -1201,6 +1204,68 @@ function hazardTick(dt){
   if(powered("fan")) for(const k in S.gas) if((S.gas[k].t+=dt)>=MALUS-180*bonus("fan")) delete S.gas[k];
 }
 
+/* ---------- Puits d'expédition, Taverne, Comptoir, Marché, Monument ---------- */
+const WELL_TIME=3600, WELL_COAL=5, WELL_LOOT=8, QUEST_TILES=50, TAVERN_BOOST=1800, ORDER_QTY=10, SWAP=3;
+const PIECES12=[["🪔","La lampe du premier mineur"],["⛏","La pioche d'honneur"],["🧭","La boussole gelée"],["🗺","La carte au trésor"],["🏮","La lanterne de cristal"],["⛑","Le casque doré"],
+  ["⌚","La montre du contremaître"],["🗝","La clé de la première mine"],["🎖","La médaille de la taupe"],["🍺","La chope de la Taverne"],["🔔","La cloche du camp"],["⏳","Le sablier des profondeurs"]];
+/** Les minerais déjà découverts : jusqu'au plus rare vu dans la couche ou en stock. */
+function discovered(){
+  let top=0;
+  METALS.forEach((m,k)=>{ if((S.res[m]||0)>0 || S.goods[lingot(m)]>0 || LAYER.cells.includes(m)) top=Math.max(top,k); });
+  return METALS.slice(0,top+1);
+}
+const today = (d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+/** Un nouveau jour ouvre une quête et une commande. Reculer l'horloge n'en rouvre pas. */
+function daily(){
+  const day=today();
+  if(S.daily && day<=S.daily.day) return S.daily;
+  const list=discovered(), h=[...day].reduce((a,c)=>Math.imul(a,31)+c.charCodeAt(0)|0,S.seed);
+  return S.daily={day, q:0, qd:false, od:false, m:list[Math.abs(h)%list.length]};
+}
+/** Une tuile minée compte pour la quête de la Taverne. */
+function questDig(){
+  if(!built("tavern")) return;
+  const d=daily();
+  if(d.qd || ++d.q<QUEST_TILES) return;
+  d.qd=true; S.boost=TAVERN_BOOST;
+  toast(`🍺 Quête du jour réussie !<br><small>Minage +10 % pendant ${fmt(TAVERN_BOOST)}.</small>`,6000);
+}
+const canLeave = w=>w.sleep<=0 && !(w.malus>0) && !(w.away>0);
+function expedition(k){
+  const w=S.workers[k];
+  if(!built("well") || !w || !canLeave(w) || S.res.Charbon<WELL_COAL) return false;
+  S.res.Charbon-=WELL_COAL; w.away=WELL_TIME; w.state="away"; w.pos=START; w.goal=null; w.man=null; w.dry=null; w.chop=0;
+  return true;
+}
+function comeBack(w){
+  const list=discovered(), loot={};
+  for(let i=0;i<WELL_LOOT;i++){ const m=list[Math.floor(Math.random()*list.length)]; loot[m]=(loot[m]||0)+1; }
+  loot.Caillou=WELL_LOOT;
+  const got=[];
+  for(const [r,q] of Object.entries(loot)){ const n=addRes(r,q); logLoot(r,n); if(n) got.push(`${n} ${unit(r,n)}`); }
+  w.away=0; w.state="idle"; sfx("coffre",.2);
+  toast(`🧭 ${esc(w.name)} revient d'expédition<br><small>${got.join(" · ")||"Stocks pleins : rien n'a été gardé."}</small>`,6000);
+}
+/** Le Comptoir : 10 lingots contre une pièce de collection, une fois par jour. */
+function deliver(){
+  const d=daily(), need={[lingot(d.m)]:ORDER_QTY}, left=PIECES12.map((_,k)=>k).filter(k=>!S.pieces.includes(k));
+  if(!built("counter") || d.od || !left.length || !pay(need)) return false;
+  d.od=true;
+  const k=left[Math.floor(Math.random()*left.length)]; S.pieces.push(k); sfx("fossile",.3);
+  toast(`📜 Commande livrée !<br><small>Nouvelle pièce : ${PIECES12[k][1]}.</small>`,6000);
+  return true;
+}
+/** Le Marché : 3 minerais contre 1 autre déjà découvert. */
+function swap(give,get,times){
+  if(!built("market") || give===get || !discovered().includes(get) || !METALS.includes(give)) return 0;
+  const n=Math.max(0,Math.min(times, Math.floor((S.res[give]||0)/SWAP), storage()-(S.res[get]||0)));
+  S.res[give]-=n*SWAP; addRes(get,n);
+  return n;
+}
+/** Étage n du Monument : 100 + 20 n minerais (800 au plus) et 10 + 2 n briques (100 au plus). */
+const floorCost = (m,n=S.floors+1)=>({[m]:Math.min(800,100+20*n), Brique:Math.min(100,10+2*n)});
+const floorMetal = ()=>METALS.includes(S.mm) ? S.mm : METALS.reduce((a,m)=>(S.res[m]||0)>(S.res[a]||0)?m:a,METALS[0]);
+
 /* ---------- température de la couche, dès C6 ---------- */
 const TEMPS={cold:"❄ Froide",mild:"🌡 Tempérée",hot:"🔥 Chaude"};
 const layerTemp = (n=S.level)=>n<6 ? "mild" : ["cold","mild","hot"][(Math.abs(Math.imul(S.seed+n*31337,2246822519))>>>7)%3];
@@ -1219,7 +1284,7 @@ function complete(i,w){
   S.uses[i]=1;
   if(S.g[i]) return;
   sfx("bloc_casse"); if(qty) sfx("ressource",.3);
-  S.g[i]=1; S.log.dug++;
+  S.g[i]=1; S.log.dug++; questDig();
   if(skyState().night) count("night");
   S.workers.forEach(o=>{ if(o.goal===i) o.goal=null; if(o.man===i) o.man=null; });
   const msg=[], found=discover(i); if(found) msg.push(found);
@@ -1398,13 +1463,13 @@ function wikiHTML(tab){
   let h=head(`<img class="ni" src="assets/ui_encyclo.png" alt=""> Encyclopédie`)+`<div class="wtabs">${tabs.map(([k,t])=>`<button data-act="wtab" data-t="${k}" class="${tab===k?"on":""}">${t}</button>`).join("")}</div>`;
   if(tab==="build"){
     const card=([k,B])=>entry(artOf(k,1)?pic(artOf(k,1)):`<i>${B.icon}</i>`,B.name,
-      `Utile dès C${B.util}${B.multi?` · ${B.max} au maximum`:""} · ${Object.entries(B.cost).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}<br>${B.desc}${B.soon?" (bientôt actif)":""}`);
+      `Utile dès C${B.util}${B.multi?` · ${B.max} au maximum`:""} · ${Object.entries(B.cost).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}<br>${B.desc}`);
     h+=`<h3>UNIQUES</h3>`+Object.entries(BUILD).filter(([,B])=>!B.multi).map(card).join("");
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
     h+=`<h3>CHARBON</h3><p>La Fonderie brûle 1 charbon par fournée, la Raffinerie 1 pour 3 alliages. Générateur, Climatisation, Station de pompage, Ventilation, Monte-charge, Géologue et chaque Cantine brûlent 1 charbon toutes les 2 h de minage, par la Centrale (6 machines par Centrale). Sans charbon, les fours s'arrêtent et les machines ne protègent plus. Le Géologue brûle aussi du charbon.</p>`;
     h+=`<h3>TALENTS</h3><p>Au Laboratoire, 9 talents : Générateur d'O2, Forge et Géologue (+10 % de minage chacun), Monte-charge, Station de pompage, Ventilation, Infirmerie, Brancard et Dortoir. Un talent n'agit que si son bâtiment est construit. Niveau exigé : 1 à partir de C6, puis un de plus toutes les 5 couches. Chaque niveau de retard retire 25 % du bonus ; avant C6 tout est plein. Un talent en retard n'est jamais perdu.</p>`;
     h+=`<h3>DÉBUT DE PARTIE</h3><p>Tout se construit dès C0 : seul le prix compte. Aucun bâtiment n'est obligatoire. À partir de C1, sans Générateur d'O2 ou sans Cantine qui fonctionnent (Centrale et charbon), le minage est 20 % plus lent. Un arbre se coupe en 1 min et donne 25 bois. Les fours s'allument à partir de C1.</p><h3>NIVEAUX DES MULTIPLES</h3><p>Fonderie, Raffinerie et Scierie : vitesse jusqu'à +100 %. Charbonnière : charbon jusqu'à +100 %. Taillerie : jusqu'à 50 % de cailloux en moins. Centrale : jusqu'à 50 % de charbon en moins. Cantine : jusqu'à 1 h de travail en plus. Entrepôt et Wagonnet : bonus jusqu'à doublé. Le niveau maximum est le numéro de votre couche ; le bonus monte tous les 4 niveaux. Chaque niveau : 2 lingots d'un métal au choix et 2 cailloux. Jamais obligatoire.</p><h3>STUFFS</h3><p>Au Vestiaire, 5 pièces par mineur : casque (minerai double), combinaison (travail avant de dormir), pantalon (cailloux doubles), bottes (bois), gants (minage). Un rang par alliage, aux couches C8, C16, C25, C50, C80, C120, C200, C400 et C800, puis un renfort toutes les 100 couches dès C900. Les stuffs ne protègent pas des pièges.</p><h3>MINEURS</h3><p>1 au départ, puis aux couches C3, C10, C50 et C200. Une Cantine nourrit 3 mineurs. Après 4 h de travail, un mineur dort 1 h ; 30 min avec le Dortoir ; 20 min avec son talent à jour.</p>`;
-    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6 et ne se voient qu'une fois découverts. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; l'Infirmerie, le Vestiaire (rocher), le Monte-charge (trou) et le Brancard raccourcissent, sans descendre sous 30 s. 💧 Eau (C8) et 🌋 lave (C13) inondent leurs cases puis coulent d'une case toutes les 2 min jusqu'au double : personne ne traverse, et un mineur touché est assommé 5 min. La Station de pompage assèche, ou un mineur le fait à la main. ☁️ Gaz (C11) : il se répand sur 8 cases et ralentit de 25 à 50 % les mineurs dedans ou à côté, jusqu'à la fin de la couche ou jusqu'à la Ventilation.</p><h3>TEMPÉRATURE</h3><p>Dès C6, chaque couche est froide, tempérée ou chaude. Chaude : les mineurs dorment après 3 h de travail au lieu de 4. Froide : chaque Cantine brûle 2 fois plus de charbon. La Climatisation alimentée annule les deux.</p>`;
+    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6 et ne se voient qu'une fois découverts. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; l'Infirmerie, le Vestiaire (rocher), le Monte-charge (trou) et le Brancard raccourcissent, sans descendre sous 30 s. 💧 Eau (C8) et 🌋 lave (C13) inondent leurs cases puis coulent d'une case toutes les 2 min jusqu'au double : personne ne traverse, et un mineur touché est assommé 5 min. La Station de pompage assèche, ou un mineur le fait à la main. ☁️ Gaz (C11) : il se répand sur 8 cases et ralentit de 25 à 50 % les mineurs dedans ou à côté, jusqu'à la fin de la couche ou jusqu'à la Ventilation.</p><h3>CINQ LIEUX À VISITER</h3><p>🧭 Puits : un mineur part 1 h pour 5 charbons et rapporte 8 minerais et 8 cailloux. 🍺 Taverne : miner 50 tuiles dans la journée donne +10 % de minage pendant 30 min. 📜 Comptoir : une fois par jour, 10 lingots contre une des 12 pièces de collection, exposées au Musée. ⚖ Marché : 3 minerais contre 1 autre déjà découvert. 🗿 Monument : étages sans fin, décoratifs, payés en minerais et en briques.</p><h3>TEMPÉRATURE</h3><p>Dès C6, chaque couche est froide, tempérée ou chaude. Chaude : les mineurs dorment après 3 h de travail au lieu de 4. Froide : chaque Cantine brûle 2 fois plus de charbon. La Climatisation alimentée annule les deux.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
       const key=LOOK[k], [tag,story]=STORIES[key];
@@ -1510,8 +1575,11 @@ function tick(dt){
   furnaces(dt);
   moleTick(dt);
   hazardTick(dt);
+  daily();
+  S.boost=Math.max(0,S.boost-dt);
   let mining=false, chopping=0;
   S.workers.forEach(w=>{
+    if(w.away>0){ w.state="away"; if((w.away-=dt)<=0) comeBack(w); return; }
     if(w.sleep>0){ w.state="sleep"; w.sleep-=dt; if(w.sleep<=0){ w.sleep=0; w.up=0; w.state="idle"; } return; }
     if(w.malus>0){ w.malus=Math.max(0,w.malus-dt); w.state="stun"; return; }
     if(w.up>=awake(w)){ count("nap"); w.sleep=sleepTime(); w.state="sleep"; w.pos=START; w.goal=null; return; }
@@ -1615,6 +1683,11 @@ function restore(d){
   if(back) setTimeout(()=>toast(`🧪 La Climatisation et le Vestiaire n'ont plus de talent : ${back} niveau(x) remboursé(s).`,8000),1500);
   o.cut=(Array.isArray(d.cut)?d.cut:[]).slice(0,TREE_COUNT).map(t=>Math.min(TREE_GROW,n(t))).filter(t=>t>0);
   o.burn=Math.min(1,n(d.burn)); o.coalPart=Math.min(1,n(d.coalPart)); o.cartPart=Math.min(1,n(d.cartPart)); o.cutPart=Math.min(1,n(d.cutPart));
+  o.boost=Math.min(TAVERN_BOOST,n(d.boost)); o.floors=int(d.floors,99999);
+  if(METALS.includes(d.mm)) o.mm=d.mm;
+  o.pieces=[...new Set((Array.isArray(d.pieces)?d.pieces:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<PIECES12.length))];
+  const day=d.daily;
+  if(day && typeof day.day==="string") o.daily={day:day.day, q:int(day.q,QUEST_TILES), qd:!!day.qd, od:!!day.od, m:METALS.includes(day.m)?day.m:"Cuivre"};
   Object.keys(LEVELLED).forEach(t=>{ const v=int(d.blevel&&d.blevel[t],99999); if(v>1) o.blevel[t]=v; });
   if(METALS.includes(d.lm)) o.lm=d.lm;
   o.g=o.g.map((v,i)=>i<firstCell(MINE)||d.g[i]?1:0);
@@ -1651,7 +1724,7 @@ function restore(d){
   o.workers.forEach((w,k)=>{
     const x=(d.workers||[])[k]||{};
     if(typeof x.name==="string" && x.name.trim()) w.name=x.name.trim().slice(0,12);
-    w.up=Math.min(AWAKE+7200,n(x.up)); w.sleep=Math.min(3600,n(x.sleep)); w.malus=Math.min(MALUS,n(x.malus)); w.chop=Math.min(CHOP_TIME,n(x.chop));
+    w.up=Math.min(AWAKE+7200,n(x.up)); w.sleep=Math.min(3600,n(x.sleep)); w.malus=Math.min(MALUS,n(x.malus)); w.away=Math.min(WELL_TIME,n(x.away)); w.chop=Math.min(CHOP_TIME,n(x.chop));
     w.job=x.job==="wood"?"wood":"dig";
     STUFF.PIECES.forEach(p=>{ const v=int(x.stuff&&x.stuff[p],9999); if(v) w.stuff[p]=v; });
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)===MINE&&!o.g[i]))];
@@ -1794,6 +1867,7 @@ function cellClass(i,gas=gasNow()){
 }
 
 function stateTxt(w){
+  if(w.away>0) return `🧭 En expédition (${fmt(w.away)})`;
   if(w.state==="sleep") return "💤 Dort";
   if(w.malus>0) return `🤕 Assommé (${fmt(w.malus)})`;
   if(w.state==="dry") return "🪣 Assèche";
@@ -1876,6 +1950,7 @@ function render(){
     const m=minerEls[k];
     const box=cellEls[w.state==="sleep"?START-1+k:w.pos].children[1];
     if(m.parentNode!==box) box.appendChild(m);
+    m.hidden=w.away>0;
     const pose=w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
     const skin = ASSETS.skin[k], img = (skin && (skin[pose]||skin.walk)) || ASSETS.miner[pose];
     const col=w.pos%COLS; if(m._col!==undefined && col!==m._col) m._left=col<m._col; m._col=col;
@@ -1994,6 +2069,40 @@ function openPanel(p){
   $("#veil").classList.add("show"); $("#sheet").classList.toggle("low",!!p.low); renderSheet();
 }
 function closePanel(){ panel=null; $("#veil").classList.remove("show"); }
+function wellHTML(){
+  return `<p>Un mineur part 1 h (${WELL_COAL} charbons) et rapporte ${WELL_LOOT} minerais et ${WELL_LOOT} cailloux. Charbon : ${S.res.Charbon}.</p>`+
+    S.workers.map((w,k)=>opt("well",`🧭 Envoyer ${esc(w.name)}`,w.away>0?`Revient dans ${fmt(w.away)}`:!canLeave(w)?"Il dort ou il est assommé":S.res.Charbon<WELL_COAL?"Pas assez de charbon":"Prêt à partir",!canLeave(w)||S.res.Charbon<WELL_COAL,`data-k="${k}"`)).join("");
+}
+function tavernHTML(){
+  const d=daily();
+  return `<p><b>Quête du jour</b> : miner ${QUEST_TILES} tuiles. Récompense : +10 % de minage pendant ${fmt(TAVERN_BOOST)}.</p><p>${d.qd?"✅ Réussie. La prochaine arrive demain.":`⛏ ${d.q} / ${QUEST_TILES}`}${S.boost>0?`<br>🍺 Bonus actif : encore ${fmt(S.boost)}.`:""}</p>`;
+}
+function counterHTML(){
+  const d=daily(), l=lingot(d.m), done=S.pieces.length>=PIECES12.length;
+  return `<p>Collection : <b>${S.pieces.length} / ${PIECES12.length}</b> pièces.</p>`+(done?"<p>🏆 La collection est complète.</p>":
+    d.od?"<p>✅ Commande du jour livrée. La prochaine arrive demain.</p>":
+    opt("order",`📜 Livrer ${ORDER_QTY} ${unit(l,ORDER_QTY)}`,`En stock : ${S.goods[l]}. Récompense : 1 pièce de collection`,S.goods[l]<ORDER_QTY))+
+    `<button class="opt" data-nav="museum">🏛 Voir la collection</button>`;
+}
+function marketHTML(){
+  const list=discovered();
+  if(list.length<2) return "<p>Il faut avoir découvert au moins 2 minerais.</p>";
+  const give=list.includes(panel.give)?panel.give:list.reduce((a,m)=>(S.res[m]||0)>(S.res[a]||0)?m:a,list[0]);
+  const get=list.includes(panel.get)&&panel.get!==give?panel.get:list.find(m=>m!==give);
+  panel.give=give; panel.get=get;
+  const pick=(act,cur,skip)=>`<div class="three">`+list.filter(m=>m!==skip).map(m=>`<button data-act="${act}" data-m="${m}" class="${m===cur?"on":""}">${m} (${Math.floor(S.res[m]||0)})</button>`).join("")+`</div>`;
+  const max=Math.max(0,Math.min(Math.floor((S.res[give]||0)/SWAP),storage()-(S.res[get]||0)));
+  return `<p>Je donne ${SWAP} :</p>`+pick("mgive",give)+`<p>Je reçois 1 :</p>`+pick("mget",get,give)+
+    opt("swap",`⚖ ${SWAP} ${give} → 1 ${get}`,max?"Une fois":"Pas assez, ou stock plein",!max,`data-n="1"`)+
+    (max>1?opt("swap",`⏫ Échanger au maximum : ${max*SWAP} → ${max}`,`${give} contre ${get}`,false,`data-n="${max}"`):"");
+}
+function monumentHTML(){
+  const m=floorMetal(), c=floorCost(m), n=S.floors+1;
+  const tower=Array.from({length:Math.min(S.floors,30)},(_,k)=>`<i style="width:${Math.max(34,160-k*4)}px"></i>`).join("");
+  return `<p>Étages construits : <b>${S.floors}</b>. Ils sont décoratifs.</p>${S.floors?`<div class="floors">${tower}</div>`:""}<p>Payer en :</p><div class="three">`+
+    discovered().map(x=>`<button data-act="mm" data-m="${x}" class="${x===m?"on":""}">${x} (${Math.floor(S.res[x]||0)})</button>`).join("")+`</div>`+
+    opt("floor",`🗿 Construire l'étage ${n}`,costTxt(c),!affordable(c));
+}
 const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
@@ -2067,7 +2176,8 @@ function cellHTML(i){
     if(b.t==="dorm") h+=`<p>Sommeil actuel : ${Math.round(sleepTime()/60)} min toutes les 4 h.</p>`;
     h+=jobsHTML(i);
     if(b.t==="geo") h+=geoHTML();
-    if(B.soon) h+=`<p class="warn">Son effet arrive dans une prochaine mise à jour.</p>`;
+    const extra={well:wellHTML, tavern:tavernHTML, counter:counterHTML, market:marketHTML, monument:monumentHTML}[b.t];
+    if(extra) h+=extra();
     if(b.t==="wardrobe") h+=gearList();
     if(b.t==="lab") h+=labHTML();
     else if(B.talent) h+=talentOpt(b.t);
@@ -2093,7 +2203,7 @@ function cellHTML(i){
     const list=Object.entries(BUILD).sort((a,b)=>rank(a)-rank(b));
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
-      h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}${B.soon?" · bientôt actif":B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c), `data-b="${key}"`);
+      h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
   return h;
@@ -2119,12 +2229,11 @@ function backHTML({away,mined,from,to,log}){
     `<button class="opt" data-act="close">Reprendre la mine</button>`;
 }
 function museumHTML(){
-  if(!built("museum")) return head("🏛 Musée")+`<p>Construisez le Musée au camp (20 cuivre, 50 cailloux). Aucun fossile n'apparaît avant la couche C100. ${S.fossils.length?`${S.fossils.length} fossile(s) attendent leur vitrine.`:""}</p>`;
-  const cases=FOSSILS.map((name,k)=>{
-    const got=S.fossils.includes(k), [icon,text]=MUSEUM[k];
-    return `<div class="piece${got?"":" empty"}"><i>${got?`<img class="emo" src="assets/fossil_${k+1}.png" alt="">`:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:"Caché dans la roche"}</small></div>`;
-  }).join("");
-  return head("🏛 Musée")+`<p><b>${S.fossils.length}</b> fossile(s) exposé(s). Ils sont très rares et ne donnent aucun bonus.</p><div class="museum">${cases}</div>`;
+  if(!built("museum")) return head("🏛 Musée")+`<p>Construisez le Musée au camp (${costTxt(BUILD.museum.cost)}). ${S.fossils.length+S.pieces.length?`${S.fossils.length} fossile(s) et ${S.pieces.length} pièce(s) attendent leur vitrine.`:""}</p>`;
+  const show=(got,img,name,text,empty)=>`<div class="piece${got?"":" empty"}"><i>${got?img:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:empty}</small></div>`;
+  const cases=FOSSILS.map((name,k)=>show(S.fossils.includes(k),`<img class="emo" src="assets/fossil_${k+1}.png" alt="">`,name,MUSEUM[k][1],"Caché dans la roche")).join("");
+  const coll=PIECES12.map(([icon,name],k)=>show(S.pieces.includes(k),icon,name,"Obtenue au Comptoir","Une commande du Comptoir")).join("");
+  return head("🏛 Musée")+`<p><b>${S.fossils.length}</b> fossile(s) et <b>${S.pieces.length}</b> pièce(s) exposés. Ils ne donnent aucun bonus.</p><h3>FOSSILES</h3><div class="museum">${cases}</div><h3>COLLECTION</h3><div class="museum">${coll}</div>`;
 }
 
 /* ============ OPTIONS ============ */
@@ -2273,6 +2382,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.4","26/12/2026",["Le Puits, la Taverne, le Comptoir, le Marché et le Monument sont ouverts","Au Musée : une collection de 12 pièces, à gagner au Comptoir"]],
  ["10.3","26/12/2026",["Des niveaux pour tous les bâtiments multiples : Scierie, Taillerie, Entrepôt et Wagonnet en plus","9 talents : Géologue et Brancard arrivent ; ceux de la Climatisation et du Vestiaire sont remboursés"]],
  ["10.2","26/12/2026",["Pièges : rocher et trou assomment ; eau et lave coulent et bloquent le passage ; le gaz se répand et ralentit","Dès C6, des couches froides, tempérées ou chaudes ; la Climatisation annule leurs effets","Le Brancard est actif"]],
  ["10.1","26/12/2026",["Stockage : 1 000 de chaque ressource, et 1 000 de plus par Entrepôt"]],
@@ -2551,6 +2661,13 @@ function act(btn){
   if(a==="craft"){ craft(+btn.dataset.k,btn.dataset.p,+btn.dataset.l); save(); return render(); }
   if(a==="blevel"){ upgrade(btn.dataset.r,!!btn.dataset.all); save(); return render(); }
   if(a==="lm"){ S.lm=btn.dataset.m; save(); return render(); }
+  if(a==="well"){ if(expedition(+btn.dataset.k)) save(); return render(); }
+  if(a==="order"){ if(deliver()) save(); return render(); }
+  if(a==="mgive"){ panel.give=btn.dataset.m; return render(); }
+  if(a==="mget"){ panel.get=btn.dataset.m; return render(); }
+  if(a==="swap"){ if(swap(panel.give,panel.get,+btn.dataset.n)){ sfx("ressource"); save(); } return render(); }
+  if(a==="mm"){ S.mm=btn.dataset.m; save(); return render(); }
+  if(a==="floor"){ if(built("monument") && pay(floorCost(floorMetal()))){ S.floors++; sfx("batiment"); save(); } return render(); }
   if(a==="goto") return gotoBuilding(+btn.dataset.i);
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
