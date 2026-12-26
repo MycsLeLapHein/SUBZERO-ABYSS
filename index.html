@@ -59,12 +59,13 @@ section{position:relative}
 #surface .trader{width:38px;height:36px} /* déjà agrandi 1,35 fois par .miners, qui le contient */
 #surface .cell.build .deco.art{inset:-52% -8% 2%}
 #panin>.row{flex:1} #panin>.row:nth-child(2){order:2}
-#scene{position:absolute;left:0;right:0;bottom:0;top:0;background:url(assets/sky_night_large.jpg) left bottom/100% auto repeat-x}
+#scene{position:absolute;left:0;right:0;bottom:0;top:0;z-index:0;background:url(assets/sky_night_large.jpg) left bottom/100% auto repeat-x}
 #skyday{position:absolute;inset:0;background:url(assets/sky_day_large.jpg) left bottom/100% auto repeat-x}
-#ground{position:absolute;left:0;right:0;bottom:0;height:72px;background:url(assets/surface_ground.png) left top/auto 101px repeat-x}
+/* l'entrée : on est dans la grotte, le paysage (jour, nuit) se voit par l'ouverture ; une grotte par écran */
+#cave{position:absolute;inset:0;z-index:2;background:url(assets/decor_grotte.webp) left bottom/25% 100% repeat-x}
 #surface .ground .miners,#surface .ground .deco{translate:0 -7px}
 #surface{position:relative}
-#astre{z-index:3;position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;z-index:3;transform:translate(-50%,-50%)}
+#astre{position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;transform:translate(-50%,-50%)}
 #stars{position:absolute;left:0;right:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff 99%,#0000),radial-gradient(1px 1px at 31% 65%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 47% 22%,#fff 99%,#0000),radial-gradient(1px 1px at 63% 55%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 78% 35%,#fff 99%,#0000),radial-gradient(1px 1px at 91% 70%,#fff 99%,#0000),radial-gradient(1px 1px at 5% 75%,#fff 99%,#0000)}
 #goal{background:#2a2450;border:1px solid #a66bff;border-radius:10px;padding:5px 9px;margin-bottom:6px;font-size:12px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
@@ -2244,7 +2245,7 @@ function addSection(L){
       b.innerHTML='<div class="deco"></div><div class="miners"></div><div class="pg"><i></i></div>';
       sec.lastChild.appendChild(b); cellEls[i]=b;
     });
-    if(!L){ sec.id="surface"; sec.firstChild.insertAdjacentHTML("afterend",'<div id="pan"><div id="panin"><div id="scene"><div id="skyday"></div><div id="ground"></div></div></div></div>'); sec.querySelector("#panin").append(...sec.querySelectorAll(".row")); sec.insertAdjacentHTML("beforeend",'<div id="astre"></div>'); dragPan(sec.querySelector("#pan")); }
+    if(!L){ sec.id="surface"; sec.firstChild.insertAdjacentHTML("afterend",'<div id="pan"><div id="panin"><div id="scene"><div id="skyday"></div><div id="astre"></div><div id="cave"></div></div></div></div>'); sec.querySelector("#panin").append(...sec.querySelectorAll(".row")); sec.querySelector("#pan").addEventListener("scroll",skyTick,{passive:true}); dragPan(sec.querySelector("#pan")); }
     sec.dataset.rock = 1;
     mine.appendChild(sec); layerEls[L]=sec;
   }
@@ -2735,14 +2736,20 @@ function skyState(){
   return {light, night, x: night?(t-DAY)/NIGHT : t/DAY};
 }
 const mix=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`;
+/** Le soleil ou la lune traverse l'ouverture visible, derrière la roche. */
+function skyTick(){
+  const a=$("#astre"), pan=$("#pan"), sc=$("#scene"), {x}=skyState();
+  a.style.left=(pan.scrollLeft+pan.clientWidth*(.3+.4*x))+"px";
+  a.style.top=sc.offsetHeight*(.46-.24*Math.sin(Math.PI*x))+"px";
+}
 function renderSky(){
   const {light,night,x}=skyState(), sec=layerEls[0];
   $("#skyday").style.opacity=light; // le ciel de nuit est dessous
-  $("#ground").style.filter=`brightness(${.55+.45*light})`;
+  $("#cave").style.filter=`brightness(${.7+.3*light})`;
   const rows=sec.querySelectorAll(".row"), sky=rows[0], h=sky.offsetHeight, top=sky.offsetTop;
   const a=$("#astre");
   a.classList.toggle("moon",night);
-  a.style.left=(6+88*x)+"%"; const sc=$("#scene"); a.style.top=($("#pan").offsetTop+sc.offsetHeight*(.5-.3*Math.sin(Math.PI*x)))+"px";
+  skyTick();
 }
 
 /* ============ MUSIQUE (une piste de jour, une piste de nuit) ============ */
@@ -2872,6 +2879,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["5.3","26/12/2026",["L'entrée est maintenant vue de l'intérieur d'une grotte, avec le dehors par l'ouverture"]],
  ["5.2","26/12/2026",["Dernières traces de l'ancien camp habité effacées"]],
  ["5.1","26/12/2026",["Quand les 144 cases de la couche sont cassées, elle monte de niveau : C0, puis C1, C2…"]],
  ["5.0","26/12/2026",["Nouveau jeu en trois zones : l'entrée, le camp (144 cases) et la couche 0 (144 cases), la seule à miner","Les bâtiments se posent uniquement au camp","Les nuages sont retirés et les ateliers tournent tout seuls","Une nouvelle partie commence ; l'ancienne reste gardée sur l'appareil"]],
