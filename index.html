@@ -576,7 +576,7 @@ const BUILD = {
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:2, multi:true, max:2, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"2 lingots différents, 1 caillou et du charbon donnent 1 alliage, en 3 min" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Brûle le charbon et fait tourner 6 machines" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, multi:true, power:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Nourrit 3 mineurs" },
-  warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, soon:true, cost:{Cuivre:10,Brique:10}, desc:"+1 000 de stockage par ressource" },
+  warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"+1 000 de stockage par ressource" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"+10 % de cailloux par couche" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, talent:true, cost:{Cuivre:10,Brique:8}, desc:"Les pioches. Talent : +10 % de vitesse de minage (dès C6)" },
@@ -663,7 +663,7 @@ const PIECE={
 };
 const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
 const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=36000, CHOP_TIME=60;
-const CHARBO_TIME=60, CART_BONUS=.1, CUT_TIME=60, SAW_TIME=600, CUT_STONE=4, STONE_KEPT=30, BRICK_CAP=100, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, COAL_CAP=500, GOODS_CAP=100;
+const CHARBO_TIME=60, CART_BONUS=.1, CUT_TIME=60, SAW_TIME=600, CUT_STONE=4, STONE_KEPT=30, BRICK_CAP=100, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const LOOK = ["nova","brick","iris","max","rosa"];
@@ -875,7 +875,15 @@ function pay(cost){
 /** « 2 lingots de cuivre », « 12 cailloux » */
 const unit = (c,q)=>c==="Charbon"?"charbon":c==="Caillou"?(q>1?"cailloux":"caillou"):c==="Brique"?(q>1?"briques":"brique"):LINGOTS.includes(c)?(q>1?c.replace("Lingot","lingots"):c.toLowerCase()):METALS.includes(c)?c.toLowerCase():c;
 const costTxt = cost=>Object.entries(cost).map(([c,q])=>`${q} ${unit(c,q)}${have(c)<q?` (vous : ${Math.floor(have(c))})`:""}`).join(" · ");
-function addRes(name,q){ S.res[name]=(S.res[name]||0)+q; }
+/* ---------- stockage : 1 000 de chaque ressource, et 1 000 de plus par Entrepôt ---------- */
+const storage = ()=>STORE*(1+count_("warehouse"));
+const full = c=>have(c)>=storage();
+/** Ramasse ce qui tient : le surplus est perdu, un stock déjà au-dessus n'est pas coupé. Renvoie la quantité prise. */
+function addRes(name,q){
+  const got=Math.max(0,Math.min(q,storage()-(S.res[name]||0)));
+  S.res[name]=(S.res[name]||0)+got; return got;
+}
+const logLoot = (name,q)=>{ if(q) S.log.loot[name]=(S.log.loot[name]||0)+q; };
 
 /* ---------- Fonderie, Raffinerie, Charbonnière ---------- */
 /** Ce qu'il faut garder pour les bâtiments débloqués et pas encore posés : les fours n'y touchent pas. */
@@ -924,11 +932,11 @@ function pickJob(b,d){
   const alloyGap=a=>(d[a]||0)-S.goods[a]-making(a);
   if(b.t==="ref"){
     const ok=a=>recipeOf(a).every(m=>S.goods[lingot(m)]>=1) && free("Caillou")>=1;
-    if(b.al) return S.goods[b.al]<GOODS_CAP && ok(b.al) ? b.al : null;
+    if(b.al) return !full(b.al) && ok(b.al) ? b.al : null;
     return mostMissing(ALLOYS.map(a=>[a,alloyGap(a)])).find(ok)||null;
   }
   const ok=l=>free(oreOfLingot(l))>=6 && free("Caillou")>=3;
-  if(b.al) return S.goods[b.al]<GOODS_CAP && ok(b.al) ? b.al : null;
+  if(b.al) return !full(b.al) && ok(b.al) ? b.al : null;
   const gap=l=>(d[l]||0)+ALLOYS.filter(a=>recipeOf(a).includes(oreOfLingot(l))).reduce((s,a)=>s+Math.max(0,alloyGap(a)),0)-S.goods[l]-making(l);
   return mostMissing(LINGOTS.map(l=>[l,gap(l)])).find(ok)||null;
 }
@@ -936,22 +944,22 @@ function furnaces(dt){
   for(const b of Object.values(S.b)){
     if(b.paused) continue;
     if(b.t==="charbo"){
-      if(S.res.Bois<1 || S.res.Charbon>=COAL_CAP){ continue; }
+      if(S.res.Bois<1 || full("Charbon")){ continue; }
       if((b.p=(b.p||0)+dt/CHARBO_TIME)>=1){
         b.p-=1; S.res.Bois--; S.coalPart+=1+levelBonus("charbo");
-        const q=Math.floor(S.coalPart+1e-9); S.coalPart-=q; S.res.Charbon+=q;
+        const q=Math.floor(S.coalPart+1e-9); S.coalPart-=q; addRes("Charbon",q);
       }
       continue;
     }
     if(b.t==="cutter"){ // la Taillerie laisse 30 cailloux de côté et s'arrête à 100 briques
-      if(S.res.Caillou<STONE_KEPT+CUT_STONE || S.res.Brique>=BRICK_CAP) continue;
+      if(S.res.Caillou<STONE_KEPT+CUT_STONE || S.res.Brique>=BRICK_CAP || full("Brique")) continue;
       if((b.p=(b.p||0)+dt/CUT_TIME)>=1){ b.p-=1; S.res.Caillou-=CUT_STONE; S.res.Brique++; }
       continue;
     }
     if(b.t==="sawmill"){
-      if(!standing()) continue;
+      if(!standing() || full("Bois")) continue;
       if((b.p=(b.p||0)+dt/SAW_TIME)>=1){
-        b.p-=1; S.cut.push(TREE_GROW); S.res.Bois+=TREE_WOOD; S.log.loot.Bois=(S.log.loot.Bois||0)+TREE_WOOD; count("tree");
+        b.p-=1; S.cut.push(TREE_GROW); logLoot("Bois",addRes("Bois",TREE_WOOD)); count("tree");
       }
       continue;
     }
@@ -961,7 +969,7 @@ function furnaces(dt){
       // la Fonderie brûle 1 charbon par fournée, la Raffinerie 1 pour 3 alliages
       if(!(b.c>0) && S.res.Charbon<1) continue;
       const out=pickJob(b);
-      if(!out) continue;
+      if(!out || full(out)) continue;
       if(b.t==="smelter"){ S.res[oreOfLingot(out)]-=6; S.res.Caillou-=3; S.res.Charbon--; }
       else{
         recipeOf(out).forEach(m=>S.goods[lingot(m)]--); S.res.Caillou--;
@@ -972,7 +980,7 @@ function furnaces(dt){
     }
     if((b.p+=dt*(1+levelBonus(b.t))/BATCH_TIME)>=1){
       const q=b.t==="smelter"?3:1;
-      S.goods[b.job]+=q; count("lingot",b.t==="smelter"?q:0); delete b.job; b.p=0; sfx("lingot",.1);
+      S.goods[b.job]+=Math.max(0,Math.min(q,storage()-S.goods[b.job])); count("lingot",b.t==="smelter"?q:0); delete b.job; b.p=0; sfx("lingot",.1);
     }
   }
 }
@@ -1085,7 +1093,7 @@ function complete(i,w){
   if(qty && name==="Caillou" && built("cart")){ // +10 % par Wagonnet, les fractions se cumulent
     S.cartPart+=qty*CART_BONUS*count_("cart"); const more=Math.floor(S.cartPart+1e-9); S.cartPart-=more; got+=more;
   }
-  if(qty){ addRes(name,got); S.log.loot[name]=(S.log.loot[name]||0)+got; if(name!=="Caillou") count("vein"); }
+  if(qty){ logLoot(name,addRes(name,got)); if(name!=="Caillou") count("vein"); }
   S.uses[i]=1;
   if(S.g[i]) return;
   sfx("bloc_casse"); if(qty) sfx("ressource",.3);
@@ -1119,11 +1127,11 @@ function jobsHTML(i){
   const b=S.b[i];
   if(!["smelter","ref","charbo","cutter","sawmill"].includes(b.t)) return "";
   let now;
-  if(b.t==="charbo") now=b.paused?"En pause.":S.res.Charbon>=COAL_CAP?"Réserve de charbon pleine.":S.res.Bois<1?"Attend du bois : envoyez un mineur couper.":"Fait du charbon.";
+  if(b.t==="charbo") now=b.paused?"En pause.":full("Charbon")?"Réserve de charbon pleine.":S.res.Bois<1?"Attend du bois : envoyez un mineur couper.":"Fait du charbon.";
   else now=b.paused?"En pause.":b.job?`En cours : ${b.t==="smelter"?"3 × ":""}${b.job}, encore ${fmt((1-b.p)*BATCH_TIME/(1+levelBonus(b.t)))}.`
     :S.res.Charbon<1&&!(b.c>0)?"Arrêté : plus de charbon.":"Attend : rien à produire, ou il manque des ingrédients.";
   if(b.t==="cutter") now=b.paused?"En pause.":S.res.Brique>=BRICK_CAP?`Assez de briques (${BRICK_CAP}).`:S.res.Caillou<STONE_KEPT+CUT_STONE?`Attend des cailloux : elle en laisse ${STONE_KEPT} de côté.`:"Taille des briques.";
-  if(b.t==="sawmill") now=b.paused?"En pause.":!standing()?"Attend qu'un arbre repousse.":`Prochain arbre coupé dans ${fmt((1-(b.p||0))*SAW_TIME)}.`;
+  if(b.t==="sawmill") now=b.paused?"En pause.":full("Bois")?"Stock de bois plein.":!standing()?"Attend qu'un arbre repousse.":`Prochain arbre coupé dans ${fmt((1-(b.p||0))*SAW_TIME)}.`;
   if(S.level===0 && (b.t==="smelter"||b.t==="ref")) now="Les fours s'allument à partir de la couche C1.";
   let h=`<p>${now}</p>`+opt("pause",b.paused?"▶ Remettre en route":"⏸ Mettre en pause","Aucune ressource perdue");
   if(b.t!=="smelter" && b.t!=="ref") return h;
@@ -1397,7 +1405,7 @@ function tick(dt){
       }
       w.state="chop"; w.step=0; w.chop+=dt*slow(w);
       if(w.chop>=chopTime(w)){
-        w.chop=0; S.cut.push(TREE_GROW); S.res.Bois+=TREE_WOOD; S.log.loot.Bois=(S.log.loot.Bois||0)+TREE_WOOD;
+        w.chop=0; S.cut.push(TREE_GROW); logLoot("Bois",addRes("Bois",TREE_WOOD));
         count("tree"); sfx("ressource");
       }
       return;
@@ -1946,7 +1954,7 @@ function stockHTML(){
   const btn=n=>`<button class="res" data-act="res" data-n="${n}">${goodsImg(n)}<span>${n}</span><b>${Math.floor(have(n))}</b></button>`;
   const list=["Bois","Charbon","Caillou","Brique",...METALS.filter((m,k)=>k===0||S.res[m]>0),...GOODS.filter(g=>S.goods[g]>0)];
   const n=poweredList().length;
-  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><div class="reslist">${list.map(btn).join("")}</div>`+
+  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><p><small>Place : ${storage()} de chaque ressource (+1 000 par Entrepôt). Quand c'est plein, le surplus n'est pas ramassé.</small></p><div class="reslist">${list.map(btn).join("")}</div>`+
     `<h3>CHARBON</h3><p>${n} machine(s) alimentée(s) : ${String(Math.round(n*5*(1-levelBonus("power")))/10).replace(".",",")} charbon par heure de minage, sans compter les fours.</p>`+
     `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length} fossile(s)</small></button>`;
 }
@@ -2113,6 +2121,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.1","26/12/2026",["Stockage : 1 000 de chaque ressource, et 1 000 de plus par Entrepôt"]],
  ["10.0","26/12/2026",["Nouvelle ressource, la brique : la Taillerie change 4 cailloux en 1 brique","Nouveaux prix en briques et nombre maximum pour les bâtiments multiples ; vos bâtiments restent","Nouveaux bâtiments : Scierie, Wagonnet, Géologue et Niche de la taupe","Entrepôt, Puits, Brancard, Taverne, Comptoir, Marché et Monument se construisent ; leurs effets arrivent bientôt"]],
  ["9.10","26/12/2026",["Un rocher sans tuile en dessous tombe au lieu de rester en l'air"]],
  ["9.9","26/12/2026",["Au camp, le décor de fond est plus discret pour mieux voir les bâtiments"]],
