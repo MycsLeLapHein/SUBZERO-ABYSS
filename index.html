@@ -349,7 +349,6 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
    Remplacer null par un chemin d'image, ex. "assets/mineur_creuse.png". */
 const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_strike.png`, sleep:`assets/${n}_sleep.png`,
                         eat:`assets/${n}_eat.png`, hurt:`assets/${n}_sleep.png` });
-const niveaux = n=>[1,2,3].map(l=>`assets/${n}_${l}.png`);
 /** Image d'une ressource : "Soufre pur" → assets/res_soufre_pur.png */
 const PICS={ "Bois":"assets/res_bois.png", "Caillou":"assets/res_cailloux.png" };
 ["cuivre","etain","fer","argent","or","platine","titane","mithril","adamantium","orichalque"].forEach((f,k)=>PICS[["Cuivre","Étain","Fer","Argent","Or","Platine","Titane","Mithril","Adamantite","Orichalque"][k]]=`assets/res_${f}.png`);
@@ -359,7 +358,7 @@ const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
   skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris"), mineurImg("max"), mineurImg("rosa") ],   // dans l'ordre de CREW
   layer: {2:"assets/layer_01.jpg"},  // tuiles sans raccord (couche 0)
-  building: { o2:niveaux("o2"), food:niveaux("food"), ref:niveaux("ref"), power:niveaux("power") },  // niveaux 1 à 3
+  building: {},   // rempli plus bas, avec les images des bâtiments
 };
 
 /* ============ DONNÉES (fichiers de référence : bâtiments, couches, générateur) ============ */
@@ -865,8 +864,8 @@ const lacksCare = ()=>S.level>=1 && careMissing().length>0;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
 const canDeck = ()=>false;
-["forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","smelter"].forEach(k=>{ ASSETS.building[k]=[]; [1,2,3,4].forEach(l=>{ const img=new Image(), src=`assets/${k}_${l}.png`; img.onload=()=>{ ASSETS.building[k][l-1]=src; }; img.src=src; }); });
-["o2","food","ref","power"].forEach(k=>{ const img=new Image(), src=`assets/${k}_4.png`; img.onload=()=>{ ASSETS.building[k][3]=src; }; img.src=src; });
+// les anciens bâtiments montrent toujours leur stade 4 : pleine taille, comme les neufs qui n'ont qu'une image
+["o2","food","ref","power","forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","smelter"].forEach(k=>ASSETS.building[k]=[`assets/${k}_4.png`]);
 // la Climatisation et la Charbonnière reprennent les images d'anciens bâtiments
 ASSETS.building.clim=ASSETS.building.cooler;
 ASSETS.building.charbo=ASSETS.building.boiler;
@@ -1393,7 +1392,7 @@ const ACHIEVEMENTS = [
  ["blevel","Industrie","warehouse_1","Gonflé à bloc","Monter un bâtiment multiple au niveau 8",8,()=>Math.max(1,...Object.values(S.blevel))],
  ["max","Industrie","ach_max","Il a lu le mode d'emploi","Monter un talent au niveau 3",3,talentTop],
  ["lvl6","Industrie","ach_lvl6","Cerveau en surchauffe","Monter un talent au niveau 6",6,talentTop],
- ["talents","Industrie","lab_1","Monsieur Je-sais-tout","Avoir les 9 talents",9,()=>TALENTS.filter(k=>talent(k)>0).length],
+ ["talents","Industrie","lab_4","Monsieur Je-sais-tout","Avoir les 9 talents",9,()=>TALENTS.filter(k=>talent(k)>0).length],
  ["trip","Les lieux","well_1","Carte postale du fond","Terminer une expédition du Puits",1,()=>st("trip")],
  ["trip25","Les lieux","well_1","Il ne rentre plus à la maison","Terminer 25 expéditions",25,()=>st("trip")],
  ["quest","Les lieux","tavern_1","Tournée générale !","Réussir une quête de la Taverne",1,()=>st("quest")],
@@ -1406,7 +1405,7 @@ const ACHIEVEMENTS = [
  ["coll1","Trésors","counter_1","Bibelot numéro un","Gagner une pièce de collection au Comptoir",1,()=>S.pieces.length],
  ["coll12","Trésors","museum_1","Le grenier de mamie","Réunir les 12 pièces du Comptoir",12,()=>S.pieces.length],
  ["trap","Les dangers","stretcher_1","Aïe aïe aïe","Un mineur subit un piège",1,()=>st("hurt")+st("burn")],
- ["dry","Les dangers","pump_1","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
+ ["dry","Les dangers","pump_4","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
  ["mole","Les dangers","ach_mole","Coup de foudre poilu","Recevoir la taupe",1,()=>S.mole?1:0],
  ["meal","Les dangers","niche_1","La taupe a pris du bide","Nourrir la taupe 10 fois",10,()=>st("meal")],
  ["nap","Rigolos","ach_nap","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap")],
@@ -1799,7 +1798,7 @@ const EMO={"💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":
   "🎽":"ico_wardrobe","🦴":"res_fossiles",
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes",
   "⚡":"ui_energie","📦":"ui_stocks","🌙":"moon","☀":"sun","🐹":"mole_happy",
-  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🏭":"smelter_1","❄":"cooler_1",
+  "⚒":"forge_4","➕":"infirm_4","🛏":"dorm_4","🛗":"lift_4","🧪":"lab_4","♨":"boiler_4","🌀":"fan_4","🚰":"pump_4","🏭":"smelter_4","❄":"cooler_4",
   "👷":"ach_team","⬇":"ach_deep3","⭐":"ach_max","🏗":"ach_build10","🕳":"ach_deep20",
   };
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
@@ -2417,6 +2416,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.8","26/12/2026",["Les anciens bâtiments passent à leur plus belle image, à la même taille que les nouveaux"]],
  ["10.7","26/12/2026",["Succès mis à jour : nouveaux succès pour les couches, les cinq lieux, les pièges, les stuffs et la collection","Des succès secrets bien délirants à découvrir"]],
  ["10.6","26/12/2026",["Au camp, les bâtiments tiennent dans leur case"]],
  ["10.5","26/12/2026",["Images des 13 nouveaux bâtiments"]],
