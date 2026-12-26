@@ -285,7 +285,7 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .miner[hidden]{display:none}
 .floors{display:flex;flex-direction:column-reverse;align-items:center;margin:8px 0}
 .floors i{display:block;height:9px;margin-top:2px;border-radius:2px;background:linear-gradient(90deg,#8d8da3,#e2e2ef,#8d8da3)}
-.miner.hurt::after{content:"💫";position:absolute;right:0;top:0;font-size:12px}
+.miner.hurt::after{content:"";position:absolute;right:0;top:0;width:45%;aspect-ratio:1;background:url(assets/ico_dizzy.png) center/contain no-repeat}
 .cell.dirt.tp-w .deco,.cell.dirt.tp-l .deco{opacity:.82}
 .geomap{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;margin:6px 0}
 .geomap i{aspect-ratio:1;background:#5b5566;display:flex;align-items:center;justify-content:center;font-size:11px}
@@ -1799,6 +1799,8 @@ const EMO={"💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes",
   "⚡":"ui_energie","📦":"ui_stocks","🌙":"moon","☀":"sun","🐹":"mole_happy",
   "⚒":"forge_4","➕":"infirm_4","🛏":"dorm_4","🛗":"lift_4","🧪":"lab_4","♨":"boiler_4","🌀":"fan_4","🚰":"pump_4","🏭":"smelter_4","❄":"cooler_4",
+  "🧱":"cutter_1","🪚":"sawmill_1","🛒":"cart_1","🔭":"geo_1","🩹":"stretcher_1","🍺":"tavern_1","⚖":"market_1","🗿":"monument_1","🐾":"niche_1",
+  "🤕":"ico_dizzy","📜":"ico_contrat","🌡":"ico_thermo","🔥":"res_feu",
   "👷":"ach_team","⬇":"ach_deep3","⭐":"ach_max","🏗":"ach_build10","🕳":"ach_deep20",
   };
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
@@ -2416,6 +2418,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.9","26/12/2026",["Des images à la place de plusieurs émoticônes"]],
  ["10.8","26/12/2026",["Les anciens bâtiments passent à leur plus belle image, à la même taille que les nouveaux"]],
  ["10.7","26/12/2026",["Succès mis à jour : nouveaux succès pour les couches, les cinq lieux, les pièges, les stuffs et la collection","Des succès secrets bien délirants à découvrir"]],
  ["10.6","26/12/2026",["Au camp, les bâtiments tiennent dans leur case"]],
