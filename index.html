@@ -2242,7 +2242,8 @@ function cellHTML(i){
   if(canBuild(i)){
     h+=`<p><b>Construire ici</b></p>`;
     const rank=([,B])=>B.util>S.level?1:0;
-    const list=Object.entries(BUILD).sort((a,b)=>rank(a)-rank(b));
+    // un bâtiment unique déjà construit n'est plus proposé
+    const list=Object.entries(BUILD).filter(([k,B])=>B.multi||!built(k)).sort((a,b)=>rank(a)-rank(b));
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
       h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c), `data-b="${key}"`);
@@ -2424,6 +2425,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.14","26/12/2026",["La liste de construction ne propose plus les bâtiments uniques déjà construits"]],
  ["10.13","26/12/2026",["L'heure réelle de votre appareil s'affiche en petit dans le bandeau Entrée"]],
  ["10.12","26/12/2026",["Jeu fermé, la mine et le camp avancent à 75 % de leur vitesse (toujours 8 h au maximum)"]],
  ["10.11","26/12/2026",["Images des pièces de collection, des succès rigolos, des pantalons, bottes, gants et autres icônes"]],
