@@ -2,6 +2,15 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
+## 5.0 : trois zones (en attente des nouvelles règles)
+
+- L'entrée (24 cases), le camp (144 cases, seul endroit où bâtir) et la couche 0 (144 cases, seule à miner).
+- Retirés : colons, maisons, leurs bonus, les nuages et les 20 couches. Les ateliers tournent seuls.
+- Provisoire : la couche 0 contient toutes les ressources ; les bâtiments sans effet (Chaudière, Dégazeur, Pompe, Pétrificateur, Refroidisseur) sont masqués.
+- Sauvegarde sous `subzero-abyss-zones` ; l'ancienne (`subzero-abyss-v2`) n'est pas touchée.
+
+Les notes ci-dessous décrivent l'ancien jeu.
+
 - Mine en petites cases : les mineurs creusent au hasard, case par case ; toucher le fond ouvre la couche suivante. Touchez un personnage pour sa fiche et son nom.
 - Sauvegarde automatique toutes les 10 s (localStorage), export/import Base64 dans le menu.
 - Hors-ligne : aucune production, l'équipe se repose (100 % en 30 min).
