@@ -708,7 +708,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    talents:{}, cut:[], burn:0, mole:null, vital:false,
+    talents:{}, cut:[], burn:0, mole:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -775,24 +775,20 @@ const buildCost = key=>{
   return BUILD[key].multi && n>1 ? {Cuivre:10*n, Caillou:5*n} : {...BUILD[key].cost};
 };
 const buildLock = key=>!BUILD[key].multi && built(key) ? "Déjà construit : un seul suffit" : S.level<BUILD[key].from ? `À partir de la couche C${BUILD[key].from}`
-  : !S.vital && !VITAL.includes(key) ? "D'abord les 4 bâtiments vitaux"
-  : !S.vital && built(key) ? "Un seul tant que les 4 ne sont pas là" : null;
+  : !vital() && !VITAL.includes(key) ? "D'abord les 4 bâtiments vitaux"
+  : !vital() && built(key) ? "Un seul tant que les 4 ne sont pas là" : null;
 
 /* ---------- début de partie : les 4 bâtiments vitaux ---------- */
 const VITAL=["charbo","power","o2","food"];
 const missingVital = ()=>VITAL.filter(k=>!built(k));
+/** Tant que les 4 ne sont pas là, aucun autre achat. */
+const vital = ()=>!missingVital().length;
 /** Le minage de C1 attend les 4. Il n'attend plus s'il a déjà commencé, ou si on ne peut plus les payer (partie d'avant). */
 function mineLocked(){
-  if(S.level!==1 || S.vital || mineDug()>0) return false;
+  if(S.level!==1 || vital() || mineDug()>0) return false;
   const total={};
   for(const k of missingVital()) for(const [r,q] of Object.entries(buildCost(k))) total[r]=(total[r]||0)+q;
   return missingVital().length>0 && affordable(total);
-}
-/** Une fois les 4 construits, c'est acquis pour toute la partie. */
-function checkVital(){
-  if(S.vital || missingVital().length) return;
-  S.vital=true;
-  toast("✅ Les 4 bâtiments vitaux sont là.<br><small>La Fonderie, la Forge et le Dortoir sont débloqués.</small>",6000);
 }
 const stands = ()=>true;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
@@ -1240,7 +1236,6 @@ function renderMole(){
 
 /* ============ SIMULATION ============ */
 function tick(dt){
-  checkVital();
   arrive();
   growTrees(dt);
   furnaces(dt);
@@ -1349,8 +1344,6 @@ function restore(d){
     }
   }
   if(d.mole) o.mole={t:n(d.mole.t), at:cell(d.mole.at)};
-  // une partie déjà en C2 ou plus, ou qui a les 4, garde tout débloqué
-  o.vital=d.vital===true || o.level>=2 || VITAL.every(t=>Object.values(o.b).some(b=>b.t===t));
   o.sprung={};
   if(d.sprung) Object.keys(d.sprung).forEach(k=>{ if(LAYER.groups[k]) o.sprung[k]=1; });
   o.fossils=[...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
@@ -1514,7 +1507,7 @@ function renderGoal(){
   const el=$("#goal"), list=k=>`<b>${BUILD[k].name}</b> (${costTxt(buildCost(k))})`;
   let t="";
   if(S.level===0) t=`🎯 Minez toute la couche C0 (${mineDug()}/${MINE_CELLS}). Ensuite, 4 bâtiments vitaux se débloquent.`;
-  else if(!S.vital){
+  else if(!vital()){
     const m=missingVital();
     t=`${mineLocked()?"⛔ Le minage de C1 attend.":"🎯"} Construisez au camp (${VITAL.length-m.length}/${VITAL.length} faits) :<br>${m.map(list).join("<br>")}`;
   }
@@ -1708,7 +1701,7 @@ function powerLine(t){
 }
 function talentOpt(k){
   const L=talent(k)+1, row=priceRow(L), c=talentCost(k,L), late=Math.max(0,required()-talent(k));
-  const top=required()+1, lock=talent(k)>=top&&S.level>=6?"À jour : rien à gagner de plus pour l'instant":!built("lab")?"Il faut le Laboratoire":!built(k)?`Construisez d'abord : ${BUILD[k].name}`:S.level<row[1]?`À partir de la couche C${row[1]}`:null;
+  const top=required()+1, lock=!vital()?"D'abord les 4 bâtiments vitaux":talent(k)>=top&&S.level>=6?"À jour : rien à gagner de plus pour l'instant":!built("lab")?"Il faut le Laboratoire":!built(k)?`Construisez d'abord : ${BUILD[k].name}`:S.level<row[1]?`À partir de la couche C${row[1]}`:null;
   const state=`Niveau ${talent(k)}${S.level<6?" · plein avant C6":late?` · en retard de ${late} : bonus ${Math.max(0,100-25*late)} %`:" · à jour"}`;
   return opt("talent",`${BUILD[k].name} → niv. ${L}`,`${state}<br>${lock||costTxt(c)}`,!!lock||!affordable(c),`data-r="${k}"`);
 }
@@ -1735,7 +1728,7 @@ function cellHTML(i){
     else if(B.talent) h+=talentOpt(b.t);
     if(b.t==="museum") h+=`<button class="opt" data-nav="museum">🏛 Voir les vitrines<small>${S.fossils.length} fossile(s)</small></button>`;
     h+=opt("move","🚚 Déplacer","Gratuit : touchez ensuite la nouvelle case");
-    const keep=!S.vital && VITAL.includes(b.t); // sinon on pourrait se bloquer
+    const keep=!vital() && VITAL.includes(b.t); // sinon on pourrait se bloquer
     return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir",keep?"Impossible tant que les 4 bâtiments vitaux ne sont pas construits":"La case redevient libre, sans remboursement",keep);
   }
   if(!L) return head(KIND[i]==="tree"?"Forêt":"Entrée")+h+treeHTML();
@@ -1750,7 +1743,7 @@ function cellHTML(i){
   }
   if(canBuild(i)){
     h+=`<p><b>Construire ici</b></p>`;
-    const rank=([k,B])=>B.from>S.level?2:!S.vital&&!VITAL.includes(k)?1:0;
+    const rank=([k,B])=>B.from>S.level?2:!vital()&&!VITAL.includes(k)?1:0;
     const list=Object.entries(BUILD).sort((a,b)=>rank(a)-rank(b));
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
@@ -1936,6 +1929,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["8.2","26/12/2026",["Tant que les 4 bâtiments vitaux ne sont pas tous construits, aucun autre achat n'est possible, sur toutes les parties"]],
   ["8.1","26/12/2026",["La couche 0 se mine sans aucun bâtiment","En C1, le minage attend la Charbonnière, la Centrale, le Générateur d'O2 et la Cantine ; la Fonderie, la Forge et le Dortoir viennent ensuite","Sans charbon, on mine moins vite, sans jamais être bloqué"]],
   ["8.0","26/12/2026",["Les 16 bâtiments des nouveaux fichiers : Fonderie (lingots), Raffinerie (alliages), Charbonnière, Centrale et les autres","Le charbon fait tourner le camp ; le bois se coupe à l'entrée","Talents au Laboratoire, à garder à niveau","5 mineurs au maximum, débloqués aux couches 0, 3, 10, 50 et 200 ; durées des couches du générateur","Les personnages des bâtiments sont retirés","Nouvelle partie (l'ancienne reste gardée sur l'appareil)"]],
  ["7.1","26/12/2026",["Les couches viennent maintenant de votre générateur"]],
@@ -2229,15 +2223,17 @@ function act(btn){
   else if(a==="all"){ S.workers.forEach((_,k)=>assign(k,i)); if(S.workers.length>=3) S.stats.pile=1; }
   else if(a==="build"){
     const key=btn.dataset.b;
+    const had=vital();
     if(canBuild(i) && !buildLock(key) && pay(buildCost(key))){
-      S.b[i]={t:key}; delete S.prog[i]; sfx("batiment"); checkVital(); arrive();
+      S.b[i]={t:key}; delete S.prog[i]; sfx("batiment"); arrive();
+      if(!had && vital()) toast("✅ Les 4 bâtiments vitaux sont là.<br><small>Les autres achats sont ouverts.</small>",6000);
     }
   }
   else if(a==="pause"){ if(b) b.paused=!b.paused; }
   else if(a==="alloy"){ if(b) b.al=btn.dataset.a||null; }
   else if(a==="talent"){
     const k=btn.dataset.r, L=talent(k)+1;
-    if(built("lab") && built(k) && L<=required()+1 && S.level>=priceRow(L)[1] && pay(talentCost(k,L))){ S.talents[k]=L; sfx("coffre",.2); }
+    if(vital() && built("lab") && built(k) && L<=required()+1 && S.level>=priceRow(L)[1] && pay(talentCost(k,L))){ S.talents[k]=L; sfx("coffre",.2); }
   }
   else if(a==="wood"){ const w=S.workers[+btn.dataset.k]; w.job=w.job==="wood"?"dig":"wood"; w.goal=null; w.man=null; w.chop=0; }
   else if(a==="demolish"){
