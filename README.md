@@ -2,13 +2,13 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 6.0 : version 2, selon le fichier de base
+## 7.0 : fichier de base V2 + fichier des couches
 
-- Trois zones : l'entrée (24 cases), le camp (144, seul endroit où bâtir), la couche (144, seule à miner). Une couche entièrement minée est remplacée par la suivante.
-- 10 minerais, 9 alliages. Les couches 1 à 20 suivent le tableau du fichier de base, les suivantes sont calculées (graine sauvegardée).
-- Bâtiments fixes (un seul, améliorable) et multiples (chaque exemplaire coûte 1,5 fois le précédent).
-- Niveau exigé par palier de 5 couches (Générateur, Climatisation, Pompe, Dégazeur) : −25 % d'efficacité par niveau de retard.
-- Sauvegarde sous `subzero-abyss-v2base` ; les anciennes ne sont pas touchées.
+- Trois zones : l'entrée (24 cases), le camp (144, seul endroit où bâtir), la couche (144, seule à miner). Couches C0, C1, C2… sans fin.
+- Minerais et roche (1 caillou par tuile) : tableau C0 à C20, puis générateur avec graine. Pièges à partir de C6, nappes à partir de C11, fossiles très rares.
+- 10 minerais, 9 alliages. Bâtiments fixes (un seul) et multiples (1,5× à chaque exemplaire).
+- Jeu fermé : les mineurs creusent 8 h au maximum.
+- Sauvegarde sous `subzero-abyss-v2base`.
 
 Les notes ci-dessous décrivent l'ancien jeu.
 
