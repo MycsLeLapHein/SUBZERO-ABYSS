@@ -6,16 +6,13 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - 16 bâtiments. Uniques : un de chaque. Multiples (Fonderie, Raffinerie, Charbonnière, Centrale, Cantine) : l'exemplaire n coûte (10 cuivre + 5 cailloux) × n.
 - Fonderie : 6 minerais + 3 cailloux + 1 charbon = 3 lingots. Raffinerie : 2 lingots voisins + 1 caillou = 1 alliage (1 charbon pour 3).
-- Bois : un mineur à l'entrée, 1 arbre en 5 min, 25 bois, repousse en 10 h, 12 arbres (9.4). Charbonnière : 1 bois = 1 charbon.
+- Bois : un mineur à l'entrée, 1 arbre en 1 min, 25 bois, repousse en 10 h, 12 arbres (9.7). Charbonnière : 1 bois = 1 charbon.
 - Centrale : alimente 6 machines ; chacune brûle 1 charbon par 2 h de minage.
 - Talents au Laboratoire (9 bâtiments uniques), niveau exigé dès C6 puis toutes les 5 couches.
 - Mineurs : couches 0, 3, 10, 50, 200 ; une Cantine nourrit 3 mineurs. Sommeil : 1 h, 30 min (Dortoir), 20 min (talent).
 - Couches produites par `generateur-couches.js`, repris tel quel. Hors-ligne : 8 h.
 
-Début de partie (8.1, remplace le fichier « bâtiments » pour C0 et C1) :
-- C0 : aucun bâtiment, 1 mineur à vitesse normale.
-- C1 : Charbonnière, Centrale, Générateur d'O2, Cantine d'abord ; le minage de C1 les attend. Puis Fonderie, Forge, Dortoir.
-- Sans charbon (dès C1) : minage à 85 % et fours arrêtés.
+Début de partie (9.7) : tous les bâtiments se construisent dès C0, seul le prix compte, aucun n'est obligatoire. À partir de C1, sans Générateur d'O2 ou Cantine alimentés, minage 20 % plus lent (non cumulé). Les fours s'allument à partir de C1.
 
 Stuffs (9.0, fichier des stuffs et `stuffs.js`, repris tel quel) : 5 pièces par mineur au Vestiaire, 9 rangs puis renforts. Les fours produisent pour les talents d'abord, puis pour les meilleures pièces à fabriquer. Anciennes tenues et protections supprimées.
 
