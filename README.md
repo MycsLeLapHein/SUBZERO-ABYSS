@@ -2,6 +2,10 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
+## 10.0 : nouveau fichier « bâtiments » (docs/fichier-batiments-v2.pdf), en 5 étapes
+
+Étape 1 faite : briques (Taillerie, garde 30 cailloux, stop à 100), 28 bâtiments avec maximums, Scierie, Wagonnet, Géologue, Niche.
+
 ## 8.0 : fichiers « bâtiments », « couches » et générateur
 
 - 16 bâtiments. Uniques : un de chaque. Multiples (Fonderie, Raffinerie, Charbonnière, Centrale, Cantine) : l'exemplaire n coûte (10 cuivre + 5 cailloux) × n.
