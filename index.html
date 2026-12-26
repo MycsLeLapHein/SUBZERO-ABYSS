@@ -363,7 +363,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
   <h2 id="introtitle">Bienvenue dans SUBZERO : ABYSS</h2>
   <p>🎯 <b>Trois zones :</b> l'<b>entrée</b> en surface, le <b>camp</b> juste en dessous, puis la <b>couche 0</b>. Quand ses 144 cases sont cassées, la couche 1 la remplace, et ainsi de suite.</p>
   <p>⛏ La couche est la seule zone à miner. Vos mineurs creusent seuls ; touchez une case pour les y envoyer, ou touchez un mineur pour choisir sa zone ou l'envoyer couper du bois.</p>
-  <p>🏗 Les bâtiments se posent dans le camp. Commencez par une Cantine, un Générateur d'O2 et une Fonderie ; à la couche 1, la Charbonnière et la Centrale.</p>
+  <p>🏗 Minez d'abord toute la couche 0. Ensuite, construisez au camp la Charbonnière, la Centrale, le Générateur d'O2 et la Cantine : le minage de la couche 1 les attend.</p>
   <p><small>Jeu fermé, les mineurs travaillent jusqu'à 8 h puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
   <button class="on" data-act="introclose">C'est parti !</button>
 </div></div>
@@ -606,9 +606,9 @@ function genLayer(n,seed){
    from : couche à partir de laquelle on peut payer ; multi : autant d'exemplaires qu'on veut ;
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
-  smelter:{ name:"Fonderie", icon:"🏭", color:"#ff9a52", from:0, multi:true, cost:{Cuivre:6,Caillou:20}, desc:"6 minerais identiques, 3 cailloux et 1 charbon donnent 3 lingots, en 3 min" },
-  o2:     { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", from:0, power:true, talent:true, cost:{Cuivre:8,Caillou:30}, desc:"Talent : +10 % de vitesse de minage (dès C6)" },
-  food:   { name:"Cantine", icon:"FOOD", color:"#6dff8a", from:0, multi:true, power:true, cost:{Cuivre:6,Caillou:20}, desc:"Nourrit 3 mineurs" },
+  smelter:{ name:"Fonderie", icon:"🏭", color:"#ff9a52", from:1, multi:true, cost:{Cuivre:6,Caillou:20}, desc:"6 minerais identiques, 3 cailloux et 1 charbon donnent 3 lingots, en 3 min" },
+  o2:     { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", from:1, power:true, talent:true, cost:{Cuivre:8,Caillou:30}, desc:"Talent : +10 % de vitesse de minage (dès C6)" },
+  food:   { name:"Cantine", icon:"FOOD", color:"#6dff8a", from:1, multi:true, power:true, cost:{Cuivre:6,Caillou:20}, desc:"Nourrit 3 mineurs" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", from:1, multi:true, cost:{Cuivre:6,Caillou:20}, desc:"1 bois donne 1 charbon, en 1 min" },
   power:  { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", from:1, multi:true, cost:{Cuivre:8,Caillou:30}, desc:"Brûle le charbon et fait tourner 6 machines" },
   forge:  { name:"Forge", icon:"⚒", color:"#ffb04d", from:1, talent:true, cost:{Cuivre:10,Caillou:30}, desc:"Les pioches. Talent : +10 % de vitesse de minage (dès C6)" },
@@ -708,7 +708,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    talents:{}, cut:[], burn:0, mole:null,
+    talents:{}, cut:[], burn:0, mole:null, vital:false,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -743,7 +743,9 @@ function bonus(k){
   return Math.max(0,1-.25*Math.max(0,required()-talent(k)));
 }
 /** Vitesse de minage : les temps des couches supposent les trois talents à jour. Avant C6, tout est plein. */
-const speed = ()=>S.level<6 ? 1 : (1+.1*bonus("o2")+.1*bonus("clim")+.1*bonus("forge"))/1.3;
+const talentSpeed = ()=>S.level<6 ? 1 : (1+.1*bonus("o2")+.1*bonus("clim")+.1*bonus("forge"))/1.3;
+/** À partir de C1, le manque de charbon ralentit le minage sans jamais l'arrêter. */
+const speed = ()=>S.level>=1 && S.res.Charbon<=0 ? Math.min(talentSpeed(),1.1/1.3) : talentSpeed();
 /** Secondes de sommeil après 4 h de travail. */
 const sleepTime = ()=>built("dorm") ? (30-10*bonus("dorm"))*60 : 3600;
 // les durées du fichier comptent 20 min de sommeil toutes les 4 h : le travail pur en est le complément
@@ -772,7 +774,26 @@ const buildCost = key=>{
   const n=count_(key)+1;
   return BUILD[key].multi && n>1 ? {Cuivre:10*n, Caillou:5*n} : {...BUILD[key].cost};
 };
-const buildLock = key=>!BUILD[key].multi && built(key) ? "Déjà construit : un seul suffit" : S.level<BUILD[key].from ? `À partir de la couche C${BUILD[key].from}` : null;
+const buildLock = key=>!BUILD[key].multi && built(key) ? "Déjà construit : un seul suffit" : S.level<BUILD[key].from ? `À partir de la couche C${BUILD[key].from}`
+  : !S.vital && !VITAL.includes(key) ? "D'abord les 4 bâtiments vitaux"
+  : !S.vital && built(key) ? "Un seul tant que les 4 ne sont pas là" : null;
+
+/* ---------- début de partie : les 4 bâtiments vitaux ---------- */
+const VITAL=["charbo","power","o2","food"];
+const missingVital = ()=>VITAL.filter(k=>!built(k));
+/** Le minage de C1 attend les 4. Il n'attend plus s'il a déjà commencé, ou si on ne peut plus les payer (partie d'avant). */
+function mineLocked(){
+  if(S.level!==1 || S.vital || mineDug()>0) return false;
+  const total={};
+  for(const k of missingVital()) for(const [r,q] of Object.entries(buildCost(k))) total[r]=(total[r]||0)+q;
+  return missingVital().length>0 && affordable(total);
+}
+/** Une fois les 4 construits, c'est acquis pour toute la partie. */
+function checkVital(){
+  if(S.vital || missingVital().length) return;
+  S.vital=true;
+  toast("✅ Les 4 bâtiments vitaux sont là.<br><small>La Fonderie, la Forge et le Dortoir sont débloqués.</small>",6000);
+}
 const stands = ()=>true;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
@@ -987,7 +1008,7 @@ function nextLevel(){
   if(S.mole) S.mole.at=null;
   picking=null;
   sfx("nouvelle_couche",.4);
-  const fresh=Object.values(BUILD).filter(B=>B.from===S.level).map(B=>B.name);
+  const fresh=(S.level===1?VITAL.map(k=>BUILD[k]):Object.values(BUILD).filter(B=>B.from===S.level)).map(B=>B.name);
   toast(`⬇ Couche C${done} terminée !<br><small>Place à la couche C${S.level}.${fresh.length?" Nouveau : "+fresh.join(", ")+".":""}</small>`,6000);
   save();
 }
@@ -1143,7 +1164,7 @@ function wikiHTML(tab){
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 5 cailloux) × son numéro.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
     h+=`<h3>CHARBON</h3><p>La Fonderie brûle 1 charbon par fournée, la Raffinerie 1 pour 3 alliages. Générateur, Climatisation, Pompe, Dégazeur, Monte-charge et chaque Cantine brûlent 1 charbon toutes les 2 h de minage, par la Centrale (6 machines par Centrale). Sans charbon, les fours s'arrêtent et les machines ne protègent plus.</p>`;
     h+=`<h3>TALENTS</h3><p>Au Laboratoire, un talent par bâtiment unique. Niveau exigé : 1 à partir de C6, puis un de plus toutes les 5 couches. Chaque niveau de retard retire 25 % du bonus ; avant C6 tout est plein. Un talent en retard n'est jamais perdu.</p>`;
-    h+=`<h3>MINEURS</h3><p>1 au départ, puis aux couches C3, C10, C50 et C200. Une Cantine nourrit 3 mineurs. Après 4 h de travail, un mineur dort 1 h ; 30 min avec le Dortoir ; 20 min avec son talent à jour.</p>`;
+    h+=`<h3>DÉBUT DE PARTIE</h3><p>C0 se mine sans aucun bâtiment. En C1, la Charbonnière, la Centrale, le Générateur d'O2 et la Cantine passent d'abord ; le reste se débloque ensuite. Sans charbon, on mine moins vite et les fours s'arrêtent.</p><h3>MINEURS</h3><p>1 au départ, puis aux couches C3, C10, C50 et C200. Une Cantine nourrit 3 mineurs. Après 4 h de travail, un mineur dort 1 h ; 30 min avec le Dortoir ; 20 min avec son talent à jour.</p>`;
     h+=`<h3>PIÈGES</h3><p>À partir de C6, des pièges se cachent dans la roche : 💥 rocher, 🕳 trou, puis 💧 eau (C8), ☁️ gaz (C11) et 🌋 lave (C13). Le mineur touché est deux fois plus lent jusqu'à 5 min.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
@@ -1219,6 +1240,7 @@ function renderMole(){
 
 /* ============ SIMULATION ============ */
 function tick(dt){
+  checkVital();
   arrive();
   growTrees(dt);
   furnaces(dt);
@@ -1247,6 +1269,7 @@ function tick(dt){
       }
       return;
     }
+    if(mineLocked()){ w.state="idle"; w.goal=null; return; }
     const path=retarget(w);
     if(!path){ w.state="idle"; return; }
     w.up+=dt;
@@ -1326,6 +1349,8 @@ function restore(d){
     }
   }
   if(d.mole) o.mole={t:n(d.mole.t), at:cell(d.mole.at)};
+  // une partie déjà en C2 ou plus, ou qui a les 4, garde tout débloqué
+  o.vital=d.vital===true || o.level>=2 || VITAL.every(t=>Object.values(o.b).some(b=>b.t===t));
   o.sprung={};
   if(d.sprung) Object.keys(d.sprung).forEach(k=>{ if(LAYER.groups[k]) o.sprung[k]=1; });
   o.fossils=[...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
@@ -1482,19 +1507,20 @@ function stateTxt(w){
   if(w.state==="chop") return "🪓 Coupe du bois";
   if(w.state==="walk") return "En marche";
   if(w.state==="dig") return "Creuse"+(w.man!==null?" 📌":"");
-  return "En attente";
+  return mineLocked()?"⛔ Bloqué":"En attente";
 }
-const GOALS=[ // les premiers bâtiments, dans l'ordre
-  ["food","Construisez une Cantine : touchez une case du camp."],
-  ["o2","Construisez un Générateur d'O2 au camp."],
-  ["smelter","Construisez une Fonderie : elle fait les lingots."],
-  ["charbo","Construisez une Charbonnière (C1) : elle fait le charbon."],
-  ["power","Construisez une Centrale (C1) : elle fait tourner le camp."]
-];
+/** La consigne du début de partie, en haut de l'écran. */
 function renderGoal(){
-  const k=GOALS.findIndex(([t])=>!built(t)), el=$("#goal");
-  el.hidden=k<0 || S.level<BUILD[GOALS[k][0]].from;
-  if(!el.hidden) setHTML(el,`🎯 <b>Objectif ${k+1}/${GOALS.length}</b> · ${GOALS[k][1]}`);
+  const el=$("#goal"), list=k=>`<b>${BUILD[k].name}</b> (${costTxt(buildCost(k))})`;
+  let t="";
+  if(S.level===0) t=`🎯 Minez toute la couche C0 (${mineDug()}/${MINE_CELLS}). Ensuite, 4 bâtiments vitaux se débloquent.`;
+  else if(!S.vital){
+    const m=missingVital();
+    t=`${mineLocked()?"⛔ Le minage de C1 attend.":"🎯"} Construisez au camp (${VITAL.length-m.length}/${VITAL.length} faits) :<br>${m.map(list).join("<br>")}`;
+  }
+  else if(S.level===1 && !built("smelter")) t="🎯 Construisez une Fonderie : elle fait les lingots.";
+  el.hidden=!t;
+  if(t) setHTML(el,t);
 }
 function render(){
   renderGoal();
@@ -1515,7 +1541,7 @@ function render(){
       sec._level=S.level; sec.firstChild.firstChild.textContent=LAYERS[L].name;
       cellsOf(L).forEach(i=>{ const el=cellEls[i]; if(KIND[i]==="gem") el.style.setProperty("--res",`url("${resImg(gemName(i))}")`); else el.style.removeProperty("--res"); el.className=""; });
     }
-    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (S.mole?"🐹 · ":"")+`${mineDug()}/${MINE_CELLS}`;
+    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (mineLocked()?"⛔ Construisez les bâtiments · ":S.mole?"🐹 · ":"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
@@ -1709,11 +1735,13 @@ function cellHTML(i){
     else if(B.talent) h+=talentOpt(b.t);
     if(b.t==="museum") h+=`<button class="opt" data-nav="museum">🏛 Voir les vitrines<small>${S.fossils.length} fossile(s)</small></button>`;
     h+=opt("move","🚚 Déplacer","Gratuit : touchez ensuite la nouvelle case");
-    return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir","La case redevient libre, sans remboursement");
+    const keep=!S.vital && VITAL.includes(b.t); // sinon on pourrait se bloquer
+    return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir",keep?"Impossible tant que les 4 bâtiments vitaux ne sont pas construits":"La case redevient libre, sans remboursement",keep);
   }
   if(!L) return head(KIND[i]==="tree"?"Forêt":"Entrée")+h+treeHTML();
   const work=!S.g[i];
   h=head(L===CAMP?"Camp":work?`Bloc : ${gemName(i)} · C${S.level}`:`Galerie · C${S.level}`)+h;
+  if(L===MINE && mineLocked()) h+=`<p class="warn">⛔ Le minage de C1 attend : ${missingVital().map(k=>BUILD[k].name).join(", ")}.</p>`;
   if(work){
     h+=`<p>Creusage : ${fmt(digTime())} pour 1 mineur · ${Math.round((S.prog[i]||0)*100)} %</p>`+
       `<p>Affecter des mineurs (ils creusent un tunnel jusqu'ici) :</p><div class="three">`+
@@ -1722,7 +1750,8 @@ function cellHTML(i){
   }
   if(canBuild(i)){
     h+=`<p><b>Construire ici</b></p>`;
-    const list=Object.entries(BUILD).sort((a,b)=>(a[1].from>S.level)-(b[1].from>S.level));
+    const rank=([k,B])=>B.from>S.level?2:!S.vital&&!VITAL.includes(k)?1:0;
+    const list=Object.entries(BUILD).sort((a,b)=>rank(a)-rank(b));
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
       h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}`, !!lock||!affordable(c), `data-b="${key}"`);
@@ -1907,6 +1936,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["8.1","26/12/2026",["La couche 0 se mine sans aucun bâtiment","En C1, le minage attend la Charbonnière, la Centrale, le Générateur d'O2 et la Cantine ; la Fonderie, la Forge et le Dortoir viennent ensuite","Sans charbon, on mine moins vite, sans jamais être bloqué"]],
   ["8.0","26/12/2026",["Les 16 bâtiments des nouveaux fichiers : Fonderie (lingots), Raffinerie (alliages), Charbonnière, Centrale et les autres","Le charbon fait tourner le camp ; le bois se coupe à l'entrée","Talents au Laboratoire, à garder à niveau","5 mineurs au maximum, débloqués aux couches 0, 3, 10, 50 et 200 ; durées des couches du générateur","Les personnages des bâtiments sont retirés","Nouvelle partie (l'ancienne reste gardée sur l'appareil)"]],
  ["7.1","26/12/2026",["Les couches viennent maintenant de votre générateur"]],
  ["7.0","26/12/2026",["Nouvelles couches : C0, C1, C2… avec des minerais et de la roche qui donne du caillou","Pièges à partir de C6 (rocher, trou, eau, gaz, lave) et nappes à partir de C11","Fossiles très rares, plus de coffres","Jeu fermé, les mineurs creusent encore 8 h"]],
@@ -2200,7 +2230,7 @@ function act(btn){
   else if(a==="build"){
     const key=btn.dataset.b;
     if(canBuild(i) && !buildLock(key) && pay(buildCost(key))){
-      S.b[i]={t:key}; delete S.prog[i]; sfx("batiment"); arrive();
+      S.b[i]={t:key}; delete S.prog[i]; sfx("batiment"); checkVital(); arrive();
     }
   }
   else if(a==="pause"){ if(b) b.paused=!b.paused; }

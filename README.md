@@ -12,6 +12,11 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 - Mineurs : couches 0, 3, 10, 50, 200 ; une Cantine nourrit 3 mineurs. Sommeil : 1 h, 30 min (Dortoir), 20 min (talent).
 - Couches produites par `generateur-couches.js`, repris tel quel. Hors-ligne : 8 h.
 
+Début de partie (8.1, remplace le fichier « bâtiments » pour C0 et C1) :
+- C0 : aucun bâtiment, 1 mineur à vitesse normale.
+- C1 : Charbonnière, Centrale, Générateur d'O2, Cantine d'abord ; le minage de C1 les attend. Puis Fonderie, Forge, Dortoir.
+- Sans charbon (dès C1) : minage à 85 % et fours arrêtés.
+
 Choix faits là où les fichiers ne disent rien :
 - Charbonnière : 1 min par charbon, réserve limitée à 500.
 - Les fours produisent seuls ce qui manque aux talents (choix manuel possible) et gardent de quoi construire.
