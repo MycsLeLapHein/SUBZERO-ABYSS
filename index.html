@@ -21,7 +21,7 @@ button.on{background:#4b2f8f;border-color:#a66bff}
 #app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
 /* calé sur la zone visible : la barre de boutons du téléphone ne passe plus sur les onglets, même après une mise à jour */
 body:not(.wide) #app{position:fixed;inset:0;height:auto}
-header{padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#12102a;border-bottom:1px solid #322e5c}
+header{position:relative;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#12102a;border-bottom:1px solid #322e5c}
 h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 #chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 0}
 .chip{flex:none;background:#1d1b38;border-radius:20px;padding:2px 9px;font-size:12px;white-space:nowrap}
@@ -40,7 +40,7 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
-.lh .clock{opacity:.6;white-space:nowrap}
+#clock{position:absolute;right:6px;top:calc(4px + env(safe-area-inset-top));font-size:11px;color:#fff;opacity:.6;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
 .row{display:grid;grid-template-columns:repeat(12,1fr)}
 section{position:relative}
 .cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--k);overflow:visible;min-width:0}
@@ -311,6 +311,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 <body>
 <div id="app">
   <header>
+    <time id="clock" title="Heure réelle, celle de votre appareil"></time>
     <h1><img src="assets/logo.png" alt="SUBZERO : ABYSS"></h1>
     <div id="chips"></div>
     <div id="goal" hidden></div>
@@ -1835,13 +1836,18 @@ const icons = t=>t.replace("⚠ Sans O2",ui("o2")+"Sans O2").replace(/(💤|🍲
 let cellEls = [], layerEls = [], minerEls = [];
 let picking = null; // choix d'une zone : {k, cells:Set, rect, corner}
 /** Autant de sections à l'écran que de couches dans la partie. */
+/** L'heure de la vraie vie, dans l'angle : à part du jour et de la nuit du jeu. */
+function syncClock(){
+  const t=new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}), el=$("#clock");
+  if(el.textContent!==t) el.textContent=t;
+}
 function syncSections(){
   while(layerEls.length<=NL) addSection(layerEls.length);
 }
 function addSection(L){
   const l=LAYERS[L], mine=$("#mine");
     const sec=document.createElement("section");
-    sec.innerHTML=`<div class="lh"><b>${l.name}</b>${L?"":`<time class="clock" title="Heure réelle, celle de votre appareil"></time>`}<span></span></div>`;
+    sec.innerHTML=`<div class="lh"><b>${l.name}</b><span></span></div>`;
     cellsOf(L).forEach(i=>{
       if(i%COLS===0){ const row=document.createElement("div"); row.className="row"; sec.appendChild(row); }
       const b=document.createElement("button"); b.className="cell"; b.dataset.i=i;
@@ -1942,6 +1948,7 @@ function render(){
   const zones=new Map();
   if(picking) picking.cells.forEach(i=>zones.set(i," zone sel z"+picking.k));
   else S.workers.forEach((w,k)=>w.zone.forEach(i=>{ if(toMine(i) && !zones.has(i)) zones.set(i," zone z"+k); }));
+  syncClock();
   syncSections();
   const gas=gasNow();
   layerEls.forEach((sec,L)=>{
@@ -1951,10 +1958,6 @@ function render(){
     }
     const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(moleAwake()?`🐹 ${fmt(S.mole.food)} · `:"🐹 💤 · "):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
-    if(!L){ // l'heure de la vraie vie, à part du jour et de la nuit du jeu
-      const t="⌚ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}), el=sec.firstChild.children[1];
-      if(el.textContent!==t) el.textContent=t;
-    }
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
       const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
@@ -2425,6 +2428,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.15","26/12/2026",["L'heure réelle passe tout en haut à droite, à côté du logo"]],
  ["10.14","26/12/2026",["La liste de construction ne propose plus les bâtiments uniques déjà construits"]],
  ["10.13","26/12/2026",["L'heure réelle de votre appareil s'affiche en petit dans le bandeau Entrée"]],
  ["10.12","26/12/2026",["Jeu fermé, la mine et le camp avancent à 75 % de leur vitesse (toujours 8 h au maximum)"]],
