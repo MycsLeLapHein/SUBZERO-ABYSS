@@ -6,7 +6,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 - 16 bâtiments. Uniques : un de chaque. Multiples (Fonderie, Raffinerie, Charbonnière, Centrale, Cantine) : l'exemplaire n coûte (10 cuivre + 5 cailloux) × n.
 - Fonderie : 6 minerais + 3 cailloux + 1 charbon = 3 lingots. Raffinerie : 2 lingots voisins + 1 caillou = 1 alliage (1 charbon pour 3).
-- Bois : un mineur à l'entrée, 1 arbre en 5 min, 25 bois, repousse en 10 h, 12 arbres (9.3). Charbonnière : 1 bois = 1 charbon.
+- Bois : un mineur à l'entrée, 1 arbre en 5 min, 25 bois, repousse en 10 h, 12 arbres (9.4). Charbonnière : 1 bois = 1 charbon.
 - Centrale : alimente 6 machines ; chacune brûle 1 charbon par 2 h de minage.
 - Talents au Laboratoire (9 bâtiments uniques), niveau exigé dès C6 puis toutes les 5 couches.
 - Mineurs : couches 0, 3, 10, 50, 200 ; une Cantine nourrit 3 mineurs. Sommeil : 1 h, 30 min (Dortoir), 20 min (talent).

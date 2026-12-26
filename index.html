@@ -377,14 +377,9 @@ const mineurImg = n=>({ walk:`assets/${n}_walk.png`, dig:`assets/${n}_strike.png
                         eat:`assets/${n}_eat.png`, hurt:`assets/${n}_sleep.png` });
 const niveaux = n=>[1,2,3].map(l=>`assets/${n}_${l}.png`);
 /** Image d'une ressource : "Soufre pur" → assets/res_soufre_pur.png */
-const svgImg = d=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" stroke="#1d120a" stroke-width="2" stroke-linejoin="round">${d}</svg>`);
-const nugget = c=>svgImg(`<path d="M7 26l5-13 11-6 11 8 1 13-10 7-12-2z" fill="${c}"/><path d="M12 13l9 7 2-13M21 20l13-5M21 20l-8 13" fill="none" stroke-width="1"/><path d="M14 14l8-5 3 3-9 6z" fill="#fff8" stroke="none"/>`);
-const ingot = c=>svgImg(`<path d="M3 30l6-16h22l6 16z" fill="${c}"/><path d="M9 14l3-5h16l3 5z" fill="${c}"/><path d="M12 17h16" stroke="#fff9" fill="none"/>`);
-/* en attendant les images : une pépite de couleur ; les lingots d'alliage de même */
-const PICS={ "Bois":"assets/res_bois.png", "Caillou":"assets/res_cailloux.png", "Cuivre":"assets/res_cuivre.png", "Étain":nugget("#c9d3d6"), "Fer":"assets/res_fer.png", "Argent":"assets/res_argent.png",
-  "Or":"assets/res_or.png", "Platine":"assets/res_platine.png", "Titane":"assets/res_titane.png", "Mithril":nugget("#7fe3ff"), "Adamantite":"assets/res_adamantium.png", "Orichalque":nugget("#ff8f2e"),
-  "Bronze":ingot("#c8803a"), "Fer blanc":ingot("#dfe8ea"), "Acier béni":ingot("#9fb4ff"), "Électrum":ingot("#f1e27a"), "Or impérial":ingot("#ffbf1f"),
-  "Stellarium":ingot("#b98cff"), "Aérolithe":ingot("#6fd6b0"), "Acier des dragons":ingot("#d9483b"), "Métal des dieux":ingot("#fff3c4") };
+const PICS={ "Bois":"assets/res_bois.png", "Caillou":"assets/res_cailloux.png" };
+["cuivre","etain","fer","argent","or","platine","titane","mithril","adamantium","orichalque"].forEach((f,k)=>PICS[["Cuivre","Étain","Fer","Argent","Or","Platine","Titane","Mithril","Adamantite","Orichalque"][k]]=`assets/res_${f}.png`);
+[["Bronze","bronze"],["Fer blanc","fer_blanc"],["Acier béni","acier_beni"],["Électrum","electrum"],["Or impérial","or_imperial"],["Stellarium","stellarium"],["Aérolithe","aerolithe"],["Acier des dragons","acier_dragons"],["Métal des dieux","metal_dieux"]].forEach(([n,f])=>PICS[n]=`assets/alliage_${f}.png`);
 const resImg = n=>PICS[n];
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
@@ -404,7 +399,7 @@ const oreOfLingot = l=>METALS[LINGOTS.indexOf(l)];
 const RES = Object.fromEntries([["Bois",{cat:"bois"}],["Charbon",{cat:"charbon"}],["Caillou",{cat:"roche"}],...METALS.map(m=>[m,{cat:"minerai"}])]);
 const GOODS=[...LINGOTS,...ALLOYS];
 PICS.Charbon="assets/res_charbon.png";
-["#d9803f","#c9d3d6","#8d97a5","#e8eef5","#ffd23f","#d5e6ea","#a9b4c8","#7fe3ff","#b85cff","#ff8f2e"].forEach((c,k)=>PICS[LINGOTS[k]]=ingot(c));
+["cuivre","etain","fer","argent","or","platine","titane","mithril","adamantite","orichalque"].forEach((f,k)=>PICS[LINGOTS[k]]=`assets/lingot_${f}.png`);
 /* trois zones : l'entrée (surface), le camp (bâtiments), la couche (la seule à miner) */
 const CAMP=1, MINE=2;
 const LAYERS = [
@@ -2089,7 +2084,8 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
-  ["9.3","26/12/2026",["Un arbre coupé donne 25 bois (au lieu de 5) et repousse en 10 heures","Rien ne brûle en couche 0"]],
+ ["9.4","26/12/2026",["Un arbre coupé donne 25 bois (au lieu de 5) et repousse en 10 heures","Rien ne brûle en couche 0"]],
+ ["9.3","26/12/2026",["Nouvelles images des 10 minerais, de leurs lingots et des 9 alliages"]],
   ["9.2","26/12/2026",["Niveaux des bâtiments multiples : jusqu'au numéro de votre couche, bonus tous les 4 niveaux","Chaque niveau coûte 2 lingots d'un métal au choix et 2 cailloux ; bouton « Monter au maximum »"]],
   ["9.1","26/12/2026",["Niveaux pour la Fonderie, la Raffinerie, la Charbonnière, la Centrale et la Cantine : un niveau de plus toutes les 25 couches, valable pour tous les exemplaires"]],
   ["9.0","26/12/2026",["Les stuffs : 5 pièces par mineur (casque, combinaison, pantalon, bottes, gants), fabriquées au Vestiaire","9 rangs, un par alliage, puis des renforts à l'infini","Les anciennes tenues et protections sont supprimées"]],
