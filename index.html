@@ -681,7 +681,7 @@ const PIECE={
   mains: {name:"Gants", part:"Mains", icon:"🧤", effect:v=>`minage ${pc(v)} plus rapide`}
 };
 const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
-const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=5, TREE_GROW=7200, CHOP_TIME=300;
+const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=36000, CHOP_TIME=300;
 const CHARBO_TIME=60, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, COAL_CAP=500, GOODS_CAP=100;
 const AWAKE=4*3600, MALUS=300, WALK=24;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
@@ -975,6 +975,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t!=="smelter" && b.t!=="ref") continue;
+    if(S.level===0) continue; // rien ne brûle en C0
     if(!b.job){
       // la Fonderie brûle 1 charbon par fournée, la Raffinerie 1 pour 3 alliages
       if(!(b.c>0) && S.res.Charbon<1) continue;
@@ -996,6 +997,7 @@ function furnaces(dt){
 }
 /** Les machines alimentées brûlent 1 charbon toutes les 2 h de minage chacune. */
 function burnCoal(dt){
+  if(S.level===0) return;
   S.burn+=poweredList().length*dt*(1-levelBonus("power"))/FUEL_EACH;
   while(S.burn>=1 && S.res.Charbon>0){ S.burn-=1; S.res.Charbon--; }
   if(S.res.Charbon<=0) S.burn=0;
@@ -1147,7 +1149,7 @@ function jobsHTML(i){
 const goodsPic = g=>resImg(g);
 const goodsImg = g=>`<img class="ri" src="${resImg(g)}" alt="">`;
 function whereFrom(n){
-  if(n==="Bois") return `Un mineur envoyé à l'entrée coupe 1 arbre en 5 min : ${TREE_WOOD} bois. Un arbre repousse en 2 h.`;
+  if(n==="Bois") return `Un mineur envoyé à l'entrée coupe 1 arbre en 5 min : ${TREE_WOOD} bois. Un arbre repousse en 10 h.`;
   if(n==="Charbon") return "Fait par la <b>Charbonnière</b> : 1 bois donne 1 charbon.";
   if(n==="Caillou") return "Chaque tuile de roche donne 1 caillou.";
   if(METALS.includes(n)) return `Se mine dans les couches, à partir de C${sourceLayer(n)}.`;
@@ -2082,7 +2084,8 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
- ["9.4","26/12/2026",["Vraies images pour le sol : terre, sable, pierre, marbre, granit, basalte"]],
+ ["9.5","26/12/2026",["Vraies images pour le sol : terre, sable, pierre, marbre, granit, basalte"]],
+ ["9.4","26/12/2026",["Un arbre coupé donne 25 bois (au lieu de 5) et repousse en 10 heures","Rien ne brûle en couche 0"]],
  ["9.3","26/12/2026",["Nouvelles images des 10 minerais, de leurs lingots et des 9 alliages"]],
   ["9.2","26/12/2026",["Niveaux des bâtiments multiples : jusqu'au numéro de votre couche, bonus tous les 4 niveaux","Chaque niveau coûte 2 lingots d'un métal au choix et 2 cailloux ; bouton « Monter au maximum »"]],
   ["9.1","26/12/2026",["Niveaux pour la Fonderie, la Raffinerie, la Charbonnière, la Centrale et la Cantine : un niveau de plus toutes les 25 couches, valable pour tous les exemplaires"]],
@@ -2316,7 +2319,7 @@ function renderMiner(k){
   else time=`Sommeil dans ${fmt(Math.max(0,awake(w)-w.up))} de travail.`;
   set("mtime",time);
   const wb=$("#mwood"), txt=w.job==="wood"?"⛏ Renvoyer creuser":"🪓 Envoyer couper du bois";
-  if(wb._t!==txt){ wb._t=txt; wb.innerHTML=`${txt}<small>${w.job==="wood"?"Il est au bois":`5 bois par arbre, ${fmt(chopTime(w))}`}</small>`; }
+  if(wb._t!==txt){ wb._t=txt; wb.innerHTML=`${txt}<small>${w.job==="wood"?"Il est au bois":`${TREE_WOOD} bois par arbre, ${fmt(chopTime(w))}`}</small>`; }
   set("met",Math.round(e)+" %"); $("#meb").style.width=e+"%";
   el.querySelector('[data-act="auto"]').disabled = w.man===null && !w.zone.length;
 }
