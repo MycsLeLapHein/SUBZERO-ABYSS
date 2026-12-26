@@ -1100,7 +1100,7 @@ function springTrap(i,w){
   const {t,nappe,cells}=LAYER.groups[k], name=nappe?(t==="w"?"Nappe d'eau":"Nappe de lave"):TRAPS[t].name;
   sfx(t==="r"?"rocher_tombe":"rocher_tremble");
   if(t==="g"){
-    S.gas[k]={t:0};
+    S.gas[k]={t:0}; count("fart");
     return `☁️ Poche de gaz !<br><small>Elle ralentit de ${gasSlow(k)*100} % les mineurs qui y passent${powered("fan")?", le temps que la Ventilation la chasse":" jusqu'à la fin de la couche"}.</small>`;
   }
   if(t==="w"||t==="l"){ // tout le groupe s'inonde, puis ça coule
@@ -1113,7 +1113,7 @@ function springTrap(i,w){
   }
   if(!w) return "";
   const time=trapMalus(t);
-  stun(w,time); count(t==="l"?"burn":"hurt");
+  stun(w,time); count(t==="l"?"burn":"hurt"); if(t!=="l") count({r:"rock",t:"hole",w:"splash"}[t]);
   if(t==="w"||t==="l") evacuate(w);
   const icon={r:"💥",t:"🕳",w:"💧",l:"🌋"}[t];
   const what={r:`Un rocher tombe sur ${esc(w.name)}`,t:`${esc(w.name)} tombe dans un trou`,w:`${esc(w.name)} manque de se noyer`,l:`${esc(w.name)} est brûlé`}[t];
@@ -1139,7 +1139,7 @@ function spread(k){
   if(!pick) return false;
   const j=pick[Math.floor(Math.random()*pick.length)];
   S.water[j]=t;
-  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ stun(w,MALUS); evacuate(w); count(t==="l"?"burn":"hurt"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${fmt(MALUS)}.`); } });
+  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ stun(w,MALUS); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${fmt(MALUS)}.`); } });
   return true;
 }
 function dryTile(i){ delete S.water[i]; delete S.wetProg[i]; if(S.dryAim===i) S.dryAim=null; }
@@ -1165,7 +1165,7 @@ function handDry(w,dt){
   }
   w.state="dry"; w.step=0;
   S.wetProg[c]=(S.wetProg[c]||0)+dt/DRY_TIME;
-  if(S.wetProg[c]>=1){ dryTile(c); w.dry=null; }
+  if(S.wetProg[c]>=1){ dryTile(c); w.dry=null; count("dry"); }
   return true;
 }
 /* ---------- gaz : il se répand sur 8 cases vides ---------- */
@@ -1228,7 +1228,7 @@ function questDig(){
   if(!built("tavern")) return;
   const d=daily();
   if(d.qd || ++d.q<QUEST_TILES) return;
-  d.qd=true; S.boost=TAVERN_BOOST;
+  d.qd=true; S.boost=TAVERN_BOOST; count("quest");
   toast(`🍺 Quête du jour réussie !<br><small>Minage +10 % pendant ${fmt(TAVERN_BOOST)}.</small>`,6000);
 }
 const canLeave = w=>w.sleep<=0 && !(w.malus>0) && !(w.away>0);
@@ -1244,7 +1244,7 @@ function comeBack(w){
   loot.Caillou=WELL_LOOT;
   const got=[];
   for(const [r,q] of Object.entries(loot)){ const n=addRes(r,q); logLoot(r,n); if(n) got.push(`${n} ${unit(r,n)}`); }
-  w.away=0; w.state="idle"; sfx("coffre",.2);
+  w.away=0; w.state="idle"; count("trip"); sfx("coffre",.2);
   toast(`🧭 ${esc(w.name)} revient d'expédition<br><small>${got.join(" · ")||"Stocks pleins : rien n'a été gardé."}</small>`,6000);
 }
 /** Le Comptoir : 10 lingots contre une pièce de collection, une fois par jour. */
@@ -1260,7 +1260,7 @@ function deliver(){
 function swap(give,get,times){
   if(!built("market") || give===get || !discovered().includes(get) || !METALS.includes(give)) return 0;
   const n=Math.max(0,Math.min(times, Math.floor((S.res[give]||0)/SWAP), storage()-(S.res[get]||0)));
-  S.res[give]-=n*SWAP; addRes(get,n);
+  S.res[give]-=n*SWAP; addRes(get,n); if(n) count("swap");
   return n;
 }
 /** Étage n du Monument : 100 + 20 n minerais (800 au plus) et 10 + 2 n briques (100 au plus). */
@@ -1370,31 +1370,65 @@ const count = (k,n=1)=>{ S.stats[k]=st(k)+n; };
 const dugCells = totalDug;
 const nBuild = ()=>Object.keys(S.b).length;
 const has = t=>buildings(t).length?1:0;
-// [id, rubrique, icône, titre, comment l'obtenir, objectif, où on en est, récompense {a:alliages, f:nourriture, e:énergie}]
+// [id, rubrique, image, titre, comment l'obtenir, objectif, où on en est] ; image : assets/<image>.png
+const talentTop = ()=>Math.max(0,...Object.values(S.talents));
+const gearCount = ()=>S.workers.reduce((a,w)=>a+STUFF.PIECES.filter(p=>lvl(w,p)>0).length,0);
 const ACHIEVEMENTS = [
- ["pick1","La mine","⛏","Premier coup de pioche","Creuser la première case",1,dugCells,{f:10}],
- ["dig100","La mine","🕳","Taupe débutante","Creuser 100 cases",100,dugCells,{f:40}],
- ["vein25","La mine","💎","Œil brillant","Miner 25 blocs de minerai",25,()=>st("vein"),{a:15}],
- ["o2","Le camp","🫧","Première bouffée","Construire un générateur d'O2",1,()=>has("o2"),{f:20}],
- ["camp","Le camp","🏕","Camp installé","Avoir une cantine, un générateur d'O2 et une fonderie",3,()=>has("food")+has("o2")+has("smelter"),{a:15}],
- ["power","Le camp","⚡","Que la lumière soit","Construire une centrale",1,()=>has("power"),{e:40}],
- ["build10","Le camp","🏗","Promoteur immobilier","Avoir 10 bâtiments en même temps",10,nBuild,{a:40}],
- ["max","Le camp","⭐","Tout confort","Monter un talent au niveau 3",3,()=>Math.max(0,...Object.values(S.talents)),{a:25}],
- ["duo","Le camp","🤝","Un coup de main","Accueillir un 2e mineur",2,()=>S.workers.length,{f:30}],
- ["team","Le camp","👷","Équipe au complet","Avoir les 5 mineurs",5,()=>S.workers.length,{e:50}],
- ["fos1","Trésors","🦴","C'est quoi cet os ?","Trouver un premier fossile",1,()=>S.fossils.length,{a:5}],
- ["fos12","Trésors","🏛","Conservateur en chef","Exposer 3 fossiles",3,()=>S.fossils.length,{a:100}],
- ["mole","Les dangers","🐹","Meilleure amie","Recevoir la taupe",1,()=>S.mole?1:0,{f:30}],
- ["ingot1","Industrie",`<img class="emo" src="assets/ico_lingot.png" alt="">`,"Première coulée","Produire un lingot",1,()=>st("lingot"),{a:20}],
- ["lvl6","Industrie","🏗","Toujours plus haut","Monter un talent au niveau 6",6,()=>Math.max(0,...Object.values(S.talents)),{a:80}],
- ["nap","Rigolos","😴","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap"),{f:15}],
- ["name","Rigolos","🪪","Nouvelle identité","Rebaptiser un mineur",1,()=>S.workers.some((w,k)=>w.name!==CREW[k][0])?1:0,{f:10}],
- ["pile","Rigolos","🐜","Réunion de chantier","Envoyer toute l'équipe (3 ou plus) sur la même case",1,()=>st("pile"),{f:20}],
- ["oops","Rigolos","🧨","Architecte indécis","Démolir 3 bâtiments",3,()=>st("demolish"),{a:5}],
- ["wood","Rigolos","🌲","Les sapins te détestent","Couper 100 fois du bois",100,()=>st("tree"),{f:30}],
- ["owl","Rigolos","🦉","Heures supplémentaires","Creuser 20 cases en pleine nuit",20,()=>st("night"),{f:30}],
- ["holiday","Rigolos","🏖","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday"),{f:50}]
-].map(([id,cat,emoji,name,how,goal,value,gift])=>({id,cat,icon:`<img class="emo" src="assets/ach_${id}.png" alt="">`,name,how,goal,value,gift}));
+ ["pick1","La mine","ach_pick1","Bim ! Premier coup de pioche","Creuser la première case",1,dugCells],
+ ["dig100","La mine","ach_dig100","Taupe en stage","Creuser 100 cases",100,dugCells],
+ ["vein25","La mine","ach_vein25","Ça brille, c'est à moi","Miner 25 blocs de minerai",25,()=>st("vein")],
+ ["deep3","La mine","ach_deep3","Toujours plus bas, patron","Atteindre la couche C3",3,()=>S.level],
+ ["deep6","La mine","ach_deep3","Attention, ça pique","Atteindre la couche C6, avec ses pièges et ses températures",6,()=>S.level],
+ ["deep20","La mine","ach_deep20","Allô, la surface ?","Atteindre la couche C20",20,()=>S.level],
+ ["deep50","La mine","ach_deep20","J'ai vu le noyau de la Terre","Atteindre la couche C50",50,()=>S.level],
+ ["camp","Le camp","ach_camp","Camping trois étoiles","Avoir une Cantine, un Générateur d'O2 et une Centrale",3,()=>has("food")+has("o2")+has("power")],
+ ["build10","Le camp","ach_build10","Promoteur immobilier","Avoir 10 bâtiments en même temps",10,nBuild],
+ ["village","Le camp","monument_1","Mégapole de cailloux","Avoir au moins un exemplaire de chaque bâtiment",Object.keys(BUILD).length,()=>Object.keys(BUILD).reduce((a,k)=>a+has(k),0)],
+ ["duo","Le camp","ach_duo","Enfin quelqu'un à qui râler","Accueillir un 2e mineur",2,()=>S.workers.length],
+ ["team","Le camp","ach_team","La bande des cinq zigotos","Avoir les 5 mineurs",5,()=>S.workers.length],
+ ["gear","Le camp","wardrobe_1","Relooking de chantier","Fabriquer une pièce d'équipement",1,gearCount],
+ ["gearfull","Le camp","wardrobe_4","Chic comme un sou neuf","Équiper les 5 pièces sur un mineur",5,()=>Math.max(0,...S.workers.map(w=>STUFF.PIECES.filter(p=>lvl(w,p)>0).length))],
+ ["brick","Industrie","cutter_1","Trois petits cochons approuvent","Avoir 100 briques en stock",100,()=>S.res.Brique],
+ ["ingot1","Industrie","ach_ingot1","Ça coule tout seul","Produire un lingot",1,()=>st("lingot")],
+ ["blevel","Industrie","warehouse_1","Gonflé à bloc","Monter un bâtiment multiple au niveau 8",8,()=>Math.max(1,...Object.values(S.blevel))],
+ ["max","Industrie","ach_max","Il a lu le mode d'emploi","Monter un talent au niveau 3",3,talentTop],
+ ["lvl6","Industrie","ach_lvl6","Cerveau en surchauffe","Monter un talent au niveau 6",6,talentTop],
+ ["talents","Industrie","lab_1","Monsieur Je-sais-tout","Avoir les 9 talents",9,()=>TALENTS.filter(k=>talent(k)>0).length],
+ ["trip","Les lieux","well_1","Carte postale du fond","Terminer une expédition du Puits",1,()=>st("trip")],
+ ["trip25","Les lieux","well_1","Il ne rentre plus à la maison","Terminer 25 expéditions",25,()=>st("trip")],
+ ["quest","Les lieux","tavern_1","Tournée générale !","Réussir une quête de la Taverne",1,()=>st("quest")],
+ ["quest7","Les lieux","tavern_1","Pilier de Taverne","Réussir 7 quêtes",7,()=>st("quest")],
+ ["swap","Les lieux","market_1","Troc de maquignon","Faire un échange au Marché",1,()=>st("swap")],
+ ["floor1","Les lieux","monument_1","Caillou sur caillou","Construire un étage du Monument",1,()=>S.floors],
+ ["floor10","Les lieux","monument_1","Ça va finir par gratter le plafond","Construire 10 étages du Monument",10,()=>S.floors],
+ ["fos1","Trésors","ach_fos1","C'est quoi cet os ?","Trouver un premier fossile",1,()=>S.fossils.length],
+ ["fos12","Trésors","ach_fos12","Papi des dinosaures","Trouver 3 fossiles",3,()=>S.fossils.length],
+ ["coll1","Trésors","counter_1","Bibelot numéro un","Gagner une pièce de collection au Comptoir",1,()=>S.pieces.length],
+ ["coll12","Trésors","museum_1","Le grenier de mamie","Réunir les 12 pièces du Comptoir",12,()=>S.pieces.length],
+ ["trap","Les dangers","stretcher_1","Aïe aïe aïe","Un mineur subit un piège",1,()=>st("hurt")+st("burn")],
+ ["dry","Les dangers","pump_1","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
+ ["mole","Les dangers","ach_mole","Coup de foudre poilu","Recevoir la taupe",1,()=>S.mole?1:0],
+ ["meal","Les dangers","niche_1","La taupe a pris du bide","Nourrir la taupe 10 fois",10,()=>st("meal")],
+ ["nap","Rigolos","ach_nap","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap")],
+ ["name","Rigolos","ach_name","Nouvelle identité","Rebaptiser un mineur",1,()=>S.workers.some((w,k)=>w.name!==CREW[k][0])?1:0],
+ ["pile","Rigolos","ach_pile","Réunion de chantier","Envoyer toute l'équipe (3 ou plus) sur la même case",1,()=>st("pile")],
+ ["oops","Rigolos","ach_oops","Architecte indécis","Démolir 3 bâtiments",3,()=>st("demolish")],
+ ["wood","Rigolos","ach_wood","Les sapins te détestent","Couper 100 fois du bois",100,()=>st("tree")],
+ ["owl","Rigolos","ach_owl","Heures supplémentaires","Creuser 20 cases en pleine nuit",20,()=>st("night")],
+ ["holiday","Rigolos","ach_holiday","Grasse matinée","Revenir après 8 h d'absence",1,()=>st("holiday")],
+ ["rock","Rigolos","🪨","Casque ? Quel casque ?","Prendre un rocher sur la tête",1,()=>st("rock")],
+ ["hole","Rigolos","🕳️","Il n'était pas là hier, ce trou","Tomber dans un trou",1,()=>st("hole")],
+ ["splash","Rigolos","🦆","Coin coin","Finir dans l'eau",1,()=>st("splash")],
+ ["roast","Rigolos","🍗","Cuit à point","Se faire roussir par la lave",1,()=>st("burn")],
+ ["fart","Rigolos","💨","C'est pas moi !","Percer une poche de gaz",1,()=>st("fart")],
+ ["double","Rigolos","🤕","L'hôpital de fortune","Avoir 2 mineurs assommés en même temps",1,()=>S.workers.filter(w=>w.malus>0).length>=2?1:0],
+ ["snore","Rigolos","🎺","Orchestre de ronflements","Toute l'équipe (2 ou plus) dort en même temps",1,()=>S.workers.length>=2&&S.workers.every(w=>w.sleep>0)?1:0],
+ ["snooze","Rigolos","⏰","Debout là-dedans !","Toucher 10 fois un mineur qui dort",10,()=>st("snooze")],
+ ["poke","Rigolos","🤭","Guili-guili","Toucher les mineurs 50 fois",50,()=>st("poke")],
+ ["move","Rigolos","🛋️","Feng shui de chantier","Déplacer 10 fois un bâtiment",10,()=>st("move")],
+ ["strike","Rigolos","🪧","Grève surprise","Mettre 5 fois un bâtiment en pause",5,()=>st("pause")],
+ ["hoard","Rigolos","🐿️","L'écureuil des cavernes","Garder 1 000 cailloux en stock",1000,()=>S.res.Caillou]
+].map(([id,cat,art,name,how,goal,value])=>({id,cat,icon:/^[a-z]/.test(art)?`<img class="emo" src="assets/${art}.png" alt="">`:art,name,how,goal,value}));
 const achCount = ()=>Object.keys(S.ach).length;
 
 /** Débloque les succès atteints, donne la récompense et annonce le tout. */
@@ -1660,7 +1694,7 @@ function save(){
   S.last = Date.now();
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; }catch(e){ return false; }
 }
-const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke","lingot","rouage","machine","contract","late","storm","frozen"];
+const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke","lingot","rouage","machine","contract","late","storm","frozen","dry","trip","quest","swap","rock","hole","splash","fart","snooze","move","pause"];
 /** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
 const hydrate = d=>restore(d);
 function restore(d){
@@ -1992,7 +2026,7 @@ function moveBuilding(to){
     if(d==="b") delete S.haz[to];
     moving=null; sfx("bloc_casse"); toast(`🚚 ${DECK[d].name} : c'est déplacé.`,2500); save(); return render();
   }
-  S.b[to]=S.b[from]; delete S.b[from]; delete S.prog[to];
+  S.b[to]=S.b[from]; delete S.b[from]; count("move"); delete S.prog[to];
   S.workers.forEach(w=>{ if(w.goal===to) w.goal=null; if(w.man===to) w.man=null; });
   moving=null; sfx("bloc_casse"); toast(`🚚 ${BUILD[S.b[to].t].name} déplacé.`,2500); save(); render();
 }
@@ -2065,7 +2099,7 @@ function gotoBuilding(i){
 }
 function openPanel(p){
   picking=null; moving=null;
-  if(p.type==="miner") count("poke");
+  if(p.type==="miner"){ count("poke"); if(S.workers[p.k]?.sleep>0) count("snooze"); }
   panel=p; armed=null; $("#sheet")._h=null;
   $("#veil").classList.add("show"); $("#sheet").classList.toggle("low",!!p.low); renderSheet();
 }
@@ -2383,6 +2417,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.7","26/12/2026",["Succès mis à jour : nouveaux succès pour les couches, les cinq lieux, les pièges, les stuffs et la collection","Des succès secrets bien délirants à découvrir"]],
  ["10.6","26/12/2026",["Au camp, les bâtiments tiennent dans leur case"]],
  ["10.5","26/12/2026",["Images des 13 nouveaux bâtiments"]],
  ["10.4","26/12/2026",["Le Puits, la Taverne, le Comptoir, le Marché et le Monument sont ouverts","Au Musée : une collection de 12 pièces, à gagner au Comptoir"]],
@@ -2678,7 +2713,7 @@ function act(btn){
   if(a==="zone") return startPicking(+btn.dataset.k);
   if(a==="res") return openPanel({type:"res",n:btn.dataset.n,from:btn.dataset.from});
   if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
-  if(a==="molefeed"){ moleEat(); if(moleFeed()){ sfx("ressource"); toast("🐹 La taupe a mangé : 8 h d'entrain."); save(); } return render(); }
+  if(a==="molefeed"){ moleEat(); if(moleFeed()){ count("meal"); sfx("ressource"); toast("🐹 La taupe a mangé : 8 h d'entrain."); save(); } return render(); }
   if(a==="dry"){ S.dryAim=panel.i; save(); return render(); }
   if(a==="check") return checkUpdate();
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
@@ -2714,7 +2749,7 @@ function act(btn){
       S.b[i]={t:key}; delete S.prog[i]; sfx("batiment"); arrive();
     }
   }
-  else if(a==="pause"){ if(b) b.paused=!b.paused; }
+  else if(a==="pause"){ if(b){ b.paused=!b.paused; if(b.paused) count("pause"); } }
   else if(a==="alloy"){ if(b) b.al=btn.dataset.a||null; }
   else if(a==="talent"){
     const k=btn.dataset.r, L=talent(k)+1;
