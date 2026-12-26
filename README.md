@@ -19,7 +19,7 @@ Début de partie (8.1, remplace le fichier « bâtiments » pour C0 et C1) :
 
 Stuffs (9.0, fichier des stuffs et `stuffs.js`, repris tel quel) : 5 pièces par mineur au Vestiaire, 9 rangs puis renforts. Les fours produisent pour les talents d'abord, puis pour les meilleures pièces à fabriquer. Anciennes tenues et protections supprimées.
 
-Niveaux (9.1, fichier « bâtiments » corrigé) : les 5 multiples ont des niveaux communs à tous les exemplaires, un de plus toutes les 25 couches. Bonus = maximum × (niveau − 1) / (niveau + 9).
+Niveaux (9.1, fichier « bâtiments » corrigé) : les 5 multiples ont des niveaux communs à tous les exemplaires, jusqu'au numéro de la couche (9.2). Bonus = maximum × p / (p + 25), p = niveau / 4 arrondi en dessous. Chaque niveau : 2 lingots d'un métal au choix et 2 cailloux.
 
 Choix faits là où les fichiers ne disent rien :
 - Charbonnière : 1 min par charbon, réserve limitée à 500.
