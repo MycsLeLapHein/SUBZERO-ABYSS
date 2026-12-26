@@ -26,8 +26,7 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 #chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 0}
 .chip{flex:none;background:#1d1b38;border-radius:20px;padding:2px 9px;font-size:12px;white-space:nowrap}
 .chip.bad{background:#7a1f35}
-button.chip.orders{border:1px solid #6c86e8;padding:2px 9px;line-height:inherit}
-button.chip.ready{background:#2f7d32;border-color:#a6ff7a}
+
 .reslist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
 .reslist button{display:flex;align-items:center;gap:6px;text-align:left}.reslist span{flex:1;min-width:0}
 #crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
@@ -37,9 +36,7 @@ button.chip.ready{background:#2f7d32;border-color:#a6ff7a}
 .bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0}
 .bar.o i{background:#7fe7ff}.bar.e i{background:#ffd166}
-.mt{position:relative;height:9px;margin:3px 0 17px;border-radius:3px;background:linear-gradient(90deg,#4aa8ff var(--a),#5fd38a var(--a) var(--b),#ff4b3a var(--b))}
-.mt i{position:absolute;top:-3px;width:4px;height:15px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
-.mt span{position:absolute;top:11px;translate:-50% 0;font-size:11px;opacity:.8}
+
 main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
@@ -56,7 +53,7 @@ section{position:relative}
 #panin{position:relative;display:flex;align-items:flex-end;width:100%;aspect-ratio:1170/518;overflow:hidden}
 /* zoom voulu en surface : bâtiments, mineurs et marchand bien visibles */
 #surface .miners{scale:1.35;transform-origin:center bottom}
-#surface .trader{width:38px;height:36px} /* déjà agrandi 1,35 fois par .miners, qui le contient */
+ /* déjà agrandi 1,35 fois par .miners, qui le contient */
 #surface .cell.build .deco.art{inset:-52% -8% 2%}
 #panin>.row{flex:1} #surface .cell.tree .deco{inset:auto auto 185% calc(50% + var(--dx,0)*100%);width:32px;height:40px;translate:-50% 0;pointer-events:auto} #surface .cell.tree .miners{left:calc(var(--dx,0)*100%);right:calc(var(--dx,0)*-100%);bottom:185%} /* sapins au fond, à la sortie de la grotte : deux à gauche, un à droite (--dx en cases), le bûcheron les rejoint */ #panin>.row:nth-child(2){order:2}
 #scene{position:absolute;left:0;right:0;bottom:0;top:0;z-index:0;background:url(assets/sky_night_large.jpg) center bottom/auto 100% repeat-x}
@@ -66,7 +63,7 @@ section{position:relative}
 #surface .ground .miners,#surface .ground .deco{translate:0 -7px}
 #surface{position:relative}
 #astre{position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;transform:translate(-50%,-50%)}
-#stars{position:absolute;left:0;right:0;pointer-events:none;background:radial-gradient(1.5px 1.5px at 12% 30%,#fff 99%,#0000),radial-gradient(1px 1px at 31% 65%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 47% 22%,#fff 99%,#0000),radial-gradient(1px 1px at 63% 55%,#fff 99%,#0000),radial-gradient(1.5px 1.5px at 78% 35%,#fff 99%,#0000),radial-gradient(1px 1px at 91% 70%,#fff 99%,#0000),radial-gradient(1px 1px at 5% 75%,#fff 99%,#0000)}
+
 #goal{background:#2a2450;border:1px solid #a66bff;border-radius:10px;padding:5px 9px;margin-bottom:6px;font-size:12px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
 #sheet h3{font-size:13px;margin-top:14px;color:#7fe7ff;letter-spacing:1px}
@@ -74,21 +71,18 @@ section{position:relative}
 #sheet .help{background:#23213f;border-radius:10px;padding:8px 10px;margin-top:8px}
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
 #astre.moon{background-image:url(assets/moon.png)}
-.cell.boulder .deco{inset:0;background:url(assets/boulder_1.png) center/contain no-repeat}
-section[data-rock="2"] .cell.boulder .deco{background-image:url(assets/boulder_2.png)}
-section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3.png)}
+
 .cell.gem .deco{inset:12%;background:var(--res) center/contain no-repeat;filter:drop-shadow(0 0 2px #fffa)}
 .ri{width:18px;height:18px;vertical-align:-4px;margin-right:3px}
 .cell.vein .deco{inset:18%}
-.cell.vein.u1 .deco{inset:24%}.cell.vein.u2 .deco{inset:31%;opacity:.85}
+
 .cell.tree .deco{inset:-25% -8% 4%;background:url(assets/tree.png) bottom/contain no-repeat}
-.cell.heart .deco{inset:-8%;background:url(assets/void_heart.png) center/contain no-repeat;filter:drop-shadow(0 0 6px #a66bff)}
+
 .cell.build{background:#111027;box-shadow:inset 0 0 0 2px var(--c)}
 .cell.build .deco{inset:2px;display:flex;align-items:center;justify-content:center;font-size:7.5px;line-height:1.1;text-align:center;font-weight:700;color:var(--c)}
 .cell.wobble .deco{animation:wobble .18s infinite alternate}
 @keyframes wobble{from{transform:translateX(-2px) rotate(-7deg)}to{transform:translateX(2px) rotate(7deg)}}
-.miner.hurt{transform:rotate(-90deg)}
-.miner.hurt::after{content:"";position:absolute;right:-8px;top:-9px;width:15px;height:15px;background:url(assets/ico_dizzy.png) center/contain no-repeat;transform:rotate(90deg)}
+
 #sheet .page{background:#2b2418;border-left:3px solid #c9a35b;border-radius:6px;padding:8px 10px;margin-top:8px;font-style:italic}
 .cell.pinned{outline:2px solid #fff;outline-offset:-2px}
 .cell img{width:100%;height:100%;pointer-events:none;object-fit:contain;object-position:bottom}
@@ -113,8 +107,8 @@ section[data-rock="3"] .cell.boulder .deco{background-image:url(assets/boulder_3
 .miner.eat::after{content:"";position:absolute;right:-9px;top:-6px;width:14px;height:14px;background:url(assets/ui_mange.png) center/contain no-repeat}
 .miner.img .h,.miner.img .b,.miner.img .p{display:none}
 .miners .miner.skin{flex:none;width:45px;height:43px;margin:0 -16px}
-.miner.skin.sleep,.miner.skin.hurt{transform:none}
-.miner.skin.sleep::after,.miner.skin.hurt::after{transform:none;top:6px;right:2px}
+.miner.skin.sleep{transform:none}
+.miner.skin.sleep::after{transform:none;top:6px;right:2px}
 .miner.skin.eat::after{content:none}
 .miner.skin.left{scale:-1 1}
 /* coup de pioche : bande de 4 images (levée, mi-course, impact, éclats), un coup par seconde */
@@ -167,7 +161,7 @@ nav .ni{margin:0;line-height:26px;font-size:21px}
 .piece i{font-style:normal;font-size:26px;line-height:32px}
 .piece small{opacity:.7;font-size:10px;line-height:1.25}
 .piece.empty{border:1px dashed #4a4680;opacity:.6}
-#sheet p.todo{opacity:.55}
+
 .card{position:relative;padding-left:34px}
 .card::before{content:"";position:absolute;left:2px;top:50%;translate:0 -50%;width:31px;height:31px;background:var(--face) center/contain no-repeat}
 .card[data-crew="0"]{--face:url(assets/portrait_nova.png)}
@@ -188,9 +182,7 @@ body.wide #intro>div{zoom:var(--ui);max-height:calc((100dvh - 32px) / var(--ui))
 #splash{justify-content:space-between;background:#0b0a1a url(assets/loading.jpg) center/cover;transition:opacity .5s}
 #splash img{width:min(92%,460px);margin-top:4vh}
 #splash p{font-weight:700;text-shadow:0 0 6px #000,0 0 6px #000}
-#victory{justify-content:center}
-#victory .art{width:min(100%,520px);max-height:65dvh;object-fit:contain;border-radius:16px}
-#victory h2{font-size:28px;color:#7fe7ff;text-shadow:0 0 10px #a66bff}
+
 /* grand écran (PC) : panneau à gauche, mine à droite, le tout agrandi (--ui, calculé par fitScreen) */
 body.wide #app{display:grid;grid-template-columns:300px 560px;grid-template-rows:minmax(0,1fr) auto;justify-content:center;max-width:none;zoom:var(--ui)}
 body.wide header{grid-area:1/1;overflow-y:auto;border:0;border-left:1px solid #322e5c}
@@ -223,8 +215,7 @@ body.wide #banner{zoom:var(--ui)}
 .ach small{font-size:11.5px;margin-top:2px}
 .ach .bar{height:5px;margin-top:4px;flex:none;border-radius:3px;background:#0b0a1acc;overflow:hidden}
 .ach .bar u{display:block;height:100%;background:#c79bff}
-.cell.deck::before{content:"";position:absolute;inset:0;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40' preserveAspectRatio='none'%3E%3Cg stroke='%232a1606' stroke-width='1.2' stroke-linejoin='round'%3E%3Cpath d='M5 33L15 33L5 40Z' fill='%236e4320'/%3E%3Cpath d='M35 33L25 33L35 40Z' fill='%236e4320'/%3E%3Crect x='0' y='32' width='40' height='5' fill='%23b9793a'/%3E%3C/g%3E%3Cpath d='M0 33.5H40' stroke='%23e0a862' stroke-width='1'/%3E%3Cpath d='M13 32v5M27 32v5' stroke='%232a1606' stroke-width='.8'/%3E%3C/svg%3E") center/100% 100% no-repeat}
-body.img-plat .cell.deck::before{background-image:url(assets/decor_plat.png)}
+
 /* sous terre, les rangées se recouvrent d'un pixel : sinon le fond de la page dépasse en traits noirs sur certains écrans */
 section:not(#surface) .row+.row{margin-top:-1px}
 section:not(#surface) .row{background:#140d06}
@@ -256,12 +247,7 @@ button.ach{display:block;width:100%;padding:0;border:0;border-radius:0;text-alig
 body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.build .bi{font-size:18px;line-height:1}
 /* bon voisinage, dans la fiche : « +25 % » en vert quand il joue, en rouge sinon */
-.nbon{color:#4ade80}
-.nboff{color:#ff6b78}
-.lh .th{font-style:normal;font-weight:700}
-.th.cold{color:#8fd8ff}.th.hot{color:#ff9a5a}
-.thermo{position:relative;height:10px;margin:6px 0 2px;border-radius:5px;background:linear-gradient(90deg,#4aa8ff var(--a),#5fd38a var(--a) var(--b),#ff4b3a var(--b))}
-.thermo i{position:absolute;top:-3px;width:4px;height:16px;margin-left:-2px;border-radius:2px;background:#fff;box-shadow:0 0 3px #000}
+
 /* roches : seule la teinte change ; pièges : visibles une fois déclenchés (les nappes, tout de suite) */
 .cell.rk .deco{inset:0;box-shadow:inset .5px .5px 0 #0008;background:var(--rk) var(--rx,0) var(--ry,0)/200% 200%} /* une image de roche couvre 2×2 cases */
 .cell.rk:nth-child(even){--rx:100%} .row:nth-child(even)>.cell.rk{--ry:100%}
@@ -270,33 +256,14 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.tp .deco{display:block;inset:0;border-radius:0;background:var(--tp) center/cover no-repeat}
 .cell.tp-r{--tp:url(assets/boulder_1.png)}.cell.tp-t{--tp:radial-gradient(ellipse at 50% 58%,#000 0 34%,#000a 46%,#0000 60%)}
 .cell.tp-w{--tp:url(assets/hz_water.png)}.cell.tp-g{--tp:url(assets/hz_gas.png)}.cell.tp-l{--tp:url(assets/hz_lava.png)}
-.cell.hz::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:3}
-.cell.hz-w::after{background:#2f8fe099;border-top:2px solid #bfe6ff}
-.cell.hz-l::after{background:#ff5a14d9;border-top:2px solid #ffd24a;box-shadow:0 0 8px #ff6a00;animation:lava 1.2s infinite alternate}
-.cell.hz-g::after{background:radial-gradient(circle,#8dff5acc,#3fae3a66 70%,#0000)}
-.cell.hz-w.src::after{background:#1f6fd0d9;box-shadow:inset 0 0 0 2px #fff9}
-.cell.hz-l.src::after{box-shadow:inset 0 0 0 2px #fff9}
+
 @keyframes lava{to{filter:brightness(1.3)}}
 /* eau et lave : une seule nappe. Traits vers le bas dans les chutes, à l'horizontale sur les côtés, vagues sous la source et sur les nappes d'une tuile de haut */
-body.img-water .cell.hz-w:not(.src)::after{background:url(assets/hz_water_glisse.png) var(--px) 0/200% 100%,url(assets/hz_water_fond.png) var(--px) 0/200% 100%;border:0;box-shadow:none;opacity:.9;animation:glisse 2s linear var(--d,0s) infinite}
-body.img-water .cell.hz-w:not(.src).vg::after{animation-direction:reverse}
-body.img-water .cell.hz-w:not(.src).chute::after{background:url(assets/hz_water_coule.png) 0 var(--py)/100% 200%,url(assets/hz_water_fond.png) var(--px) 0/200% 100%;animation:coule 1s linear var(--d,0s) infinite;box-shadow:inset 2px 0 #fff5,inset -2px 0 #fff5}
-body.img-water .cell.hz-w:not(.src).vague::after{background:url(assets/hz_water_vague.png) var(--px) 100%/200% 150%;animation:vague 2s linear var(--d,0s) infinite;box-shadow:none}
-body.img-water .cell.hz-w:not(.src).vague.vg::after{animation-direction:reverse}
-body.img-lava .cell.hz-l:not(.src)::after{background:url(assets/hz_lava_glisse.png) var(--px) 0/200% 100%,url(assets/hz_lava_fond.png) var(--px) 0/200% 100%;border:0;box-shadow:none;opacity:1;animation:glisse 3s linear var(--d,0s) infinite}
-body.img-lava .cell.hz-l:not(.src).vg::after{animation-direction:reverse}
-body.img-lava .cell.hz-l:not(.src).chute::after{background:url(assets/hz_lava_coule.png) 0 var(--py)/100% 200%,url(assets/hz_lava_fond.png) var(--px) 0/200% 100%;animation:coule 2s linear var(--d,0s) infinite;box-shadow:inset 2px 0 #fff5,inset -2px 0 #fff5}
-body.img-lava .cell.hz-l:not(.src).vague::after{background:url(assets/hz_lava_vague.png) var(--px) 100%/200% 150%;animation:vague 3s linear var(--d,0s) infinite;box-shadow:none}
-body.img-lava .cell.hz-l:not(.src).vague.vg::after{animation-direction:reverse}
+
 @keyframes glisse{from{background-position:var(--px) 0,var(--px) 0}to{background-position:calc(var(--px) - 200%) 0,var(--px) 0}}
 @keyframes coule{from{background-position:0 calc(var(--py) + 200%),var(--px) 0}to{background-position:0 var(--py),var(--px) 0}}
 @keyframes vague{from{background-position:var(--px) 100%}to{background-position:calc(var(--px) - 200%) 100%}}
-body.img-water_src .cell.hz-w.src::after{background:url(assets/hz_water_src.png) center/100% 100%;border:0;box-shadow:none;opacity:1}
-body.img-lava_src .cell.hz-l.src::after{background:url(assets/hz_lava_src.png) center/100% 100%;border:0;box-shadow:none}
-body.img-gas .cell.hz-g::after{background:url(assets/hz_gas.png) center/contain no-repeat}
-.cell.blk::before{content:"";position:absolute;inset:1px;border-radius:3px;background:linear-gradient(#b9bfcc,#6d7385);box-shadow:inset 0 0 0 2px #3b4052}
-body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100% 100%;box-shadow:none}
-.cell.sniff{box-shadow:inset 0 0 0 2px #ffd36a,0 0 6px #ffd36a;z-index:2}
+
 .mole{position:absolute;right:0;bottom:0;width:28px;height:22px;font-size:14px;line-height:1.2;text-align:center;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
 /* bulle de pensée : ce que la taupe vient de trouver */
 /* la taupe qui creuse : planche de 8 images (mole_dig_anim.png) */
@@ -314,19 +281,12 @@ body.img-block .cell.blk::before{background:url(assets/hz_block.png) center/100%
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
 .mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_coin.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
 /* tempête : un blizzard et une pluie glacée balaient l'écran (images sur fond noir, fondues en « screen »), le monstre souffle sur le camp */
-body.storm #mine::before,body.storm #mine::after{content:"";position:fixed;pointer-events:none;z-index:6;will-change:transform;background-repeat:repeat}
+
 /* on fait glisser la couche entière (transform, géré par la carte graphique) : le mouvement reste fluide */
-body.storm #mine::before{inset:-420px -420px 0 0;background-image:url(assets/fx_blizzard.webp);background-size:420px 420px;opacity:.55;animation:blizzard 2.2s linear infinite}
-body.storm #mine::after{inset:-360px -360px 0 0;background-image:url(assets/fx_pluie.webp);background-size:360px 360px;opacity:.55;animation:pluie .8s linear infinite}
+
 @keyframes blizzard{from{transform:translate3d(0,0,0)}to{transform:translate3d(-420px,420px,0)}}
 @keyframes pluie{from{transform:translate3d(0,0,0)}to{transform:translate3d(-360px,360px,0)}}
-body.storm #surface::after{content:"";position:absolute;left:50%;top:24px;width:min(46%,240px);aspect-ratio:3/2;translate:-50% 0;background:url(assets/decor_tempete.png) center top/contain no-repeat;pointer-events:none;z-index:5;will-change:transform;animation:gronde 2.4s ease-in-out infinite alternate}
-@keyframes gronde{from{transform:translate3d(-10px,0,0) scale(1)}to{transform:translate3d(10px,5px,0) scale(1.06)}}
-.trader{position:absolute;left:50%;bottom:0;translate:-50% 0;width:44px;height:43px;background:center bottom/contain no-repeat;z-index:4;pointer-events:auto;cursor:pointer}
-.trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:hop .6s infinite alternate}
-.trader.walk{animation:trader-pas .7s linear infinite}
-@keyframes trader-pas{0%,24.9%{background-image:url(assets/merchant_walk_1.png)}25%,49.9%{background-image:url(assets/merchant_walk_2.png)}50%,74.9%{background-image:url(assets/merchant_walk_3.png)}75%,100%{background-image:url(assets/merchant_walk_4.png)}}
-.trader.walk.left{scale:-1 1}
+
 @keyframes hop{to{top:-21px}}
 img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertical-align:-.3em;display:inline-block;margin:0}
 .piece img.emo{width:40px!important;height:40px!important}
@@ -407,7 +367,6 @@ const LAYERS = [
   {name:"Camp",     res:[],       color:"#4a3520"},
   {name:"Couche C0", res:METALS,  color:"#7a4a2a"}
 ];
-const CATS = {};
 
 /* Le générateur de couches de Mycs, repris tel quel (generateur-couches.js) */
 const GEN = (()=>{
@@ -580,9 +539,7 @@ if (typeof module !== 'undefined') module.exports = { couche, aFossile, minerais
 
 return { couche, aFossile, minerais, nbMineurs, dureeCouche, travailCouche, MINAGE_HORS_LIGNE };
 })();
-const rng = a=>()=>{ a=a+0x6D2B79F5|0; let t=Math.imul(a^a>>>15,1|a); t^=t+Math.imul(t^t>>>7,61|t); return ((t^t>>>14)>>>0)/4294967296; };
 /** Tuiles de chaque minerai dans la couche Cn, dans l'ordre de METALS. */
-const blocks = (n,seed=1234)=>GEN.minerais(n,rng(seed+n*7919));
 const TRAPS={ r:{name:"Rocher"}, t:{name:"Trou"}, w:{name:"Eau"}, g:{name:"Gaz"}, l:{name:"Lave"} };
 const TRAP_IDS={rocher:"r",trou:"t",eau:"w",gaz:"g",lave:"l"};
 const ROCK_NAMES=["terre","sable","pierre"];
@@ -714,7 +671,6 @@ const neighbours = i=>{ const r=rowOf(i), c=i%COLS, a=[];
   if(i===2*COLS-1) a.push(0); if(i===0) a.push(2*COLS-1); // surface : la rangée 0 prolonge la rangée 1 vers la droite
   return a; };
 const NB = Array.from({length:N},(_,i)=>neighbours(i));
-const hash = n=>{ let x=Math.imul(n+1,2654435761)>>>0; x^=x>>>15; x=Math.imul(x,2246822519)>>>0; return (x^(x>>>13))>>>0; };
 /** Contenu d'une case (fixe) : terre, rocher, gemme ou arbre ; le camp est un sol nu. */
 const kindAt = i=>{
   const L=layerOf(i);
@@ -736,10 +692,8 @@ function setLevel(n,seed){
 const trapAt = i=>layerOf(i)===MINE ? LAYER.groups.findIndex(g=>g.cells.includes(cellNo(i))) : -1;
 /** Contenu actuel d'une case : les rochers tombent, leur position est dans S.rocks. */
 const kindOf = i=>S.obs[i]?(S.obs[i]===2?"stone":"obsidian"):S.rocks[i]?"boulder":KIND[i]==="boulder"?"dirt":KIND[i];
-const resOf = i=>kindOf(i)==="tree" ? "Bois" : gemName(i);
 /** Filon : gemme ou arbre déjà dégagé, exploitable en boucle. */
 /** Cases à creuser entre deux filons repoussés : beaucoup quand l'équipe est petite, une seule à 4 mineurs et plus. */
-const veinPause = ()=>0;
 const VEIN_USES=1; // un bloc donne son minerai une fois ; les arbres, eux, repoussent toujours
 const usesLeft = i=>VEIN_USES-(S.uses[i]||0);
 const isVein = i=>S.g[i] && !S.b[i] && KIND[i]==="gem" && usesLeft(i)>0;
@@ -838,7 +792,6 @@ function arrive(){
 const nextUnlock = k=>[0,3,10,50,200][k];
 
 /* ---------- bâtiments ---------- */
-const buildable = ()=>Object.keys(BUILD);
 
 /* ---------- niveaux des bâtiments multiples : un niveau vaut pour tous les exemplaires ---------- */
 const LEVELLED={ smelter:{max:1, text:b=>`fournées ${pc(b)} plus rapides`}, ref:{max:1, text:b=>`alliages ${pc(b)} plus rapides`},
@@ -883,7 +836,6 @@ function mineLocked(){
   for(const k of missingVital()) for(const [r,q] of Object.entries(buildCost(k))) total[r]=(total[r]||0)+q;
   return missingVital().length>0 && affordable(total);
 }
-const stands = ()=>true;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
 const canDeck = ()=>false;
@@ -1146,7 +1098,6 @@ function jobsHTML(i){
 }
 
 /* ============ FICHE D'UNE RESSOURCE ============ */
-const goodsPic = g=>resImg(g);
 const goodsImg = g=>`<img class="ri" src="${resImg(g)}" alt="">`;
 function whereFrom(n){
   if(n==="Bois") return `Un mineur envoyé à l'entrée coupe 1 arbre en 5 min : ${TREE_WOOD} bois. Un arbre repousse en 10 h.`;
@@ -1302,7 +1253,6 @@ function wikiHTML(tab){
 // logo de l'encyclopédie, quand l'image existe ; sinon l'emoji reste
 { const img=new Image(); img.className="ni"; img.alt=""; img.onload=()=>$("#wikiicon").replaceWith(img); img.src="assets/ui_encyclo.png"; }
 
-function hazHTML(){ return ""; }
 /* ============ LA TAUPE : une compagne, sans effet sur les règles ============ */
 const MOLE_MOVE=45;
 const moleAwake = ()=>!!S.mole;
@@ -1355,7 +1305,6 @@ function renderMole(){
   moleEl.style.backgroundImage=art?`url("${art}")`:"";
 }
 // images des dangers, quand elles existent ; sinon les couleurs en CSS restent
-["water","water_src","lava","lava_src","gas","block"].forEach(n=>{ const img=new Image(); img.onload=()=>document.body.classList.add("img-"+n); img.src=`assets/hz_${n}.png`; });
 
 /* ============ SIMULATION ============ */
 function tick(dt){
@@ -1503,7 +1452,6 @@ const importCode = code=>hydrate(JSON.parse(new TextDecoder().decode(Uint8Array.
 
 /* ============ INTERFACE ============ */
 const $ = s=>document.querySelector(s);
-const clock = s=>{ s=Math.max(0,Math.ceil(s)); return `${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`; };
 const fmt = s=>{ s=Math.ceil(s); return s<60?`${s} s`: s<3600?`${Math.floor(s/60)} min ${s%60} s`:`${Math.floor(s/3600)} h ${Math.floor(s%3600/60)} min`; };
 let toastT;
 function toast(html,ms=3500){
@@ -1513,16 +1461,16 @@ function toast(html,ms=3500){
 }
 const esc = t=>String(t).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 /* ---------- les émojis du jeu sont remplacés par les images dessinées ---------- */
-const EMO={"💫":"ico_dizzy","🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":"ico_move","🎯":"ico_target","📌":"ico_pin",
-  "🌡":"ico_thermo","✅":"ico_check","🎁":"ico_gift","🧳":"ico_suitcase","✨":"ico_sparkle","🔄":"ico_refresh","📲":"ico_install","📋":"ico_clipboard",
-  "💎":"ico_gem","🔨":"ico_hammer","🫧":"ico_bubbles","🪓":"ico_axe","💪":"ico_muscle","⛰":"ico_geo","🌱":"ico_sprout","🔥":"ico_furnace","🫁":"ico_lungs","🤝":"ico_poignee","▭":"ico_rect","▦":"ico_zone","⇄":"ico_pivoter","♾":"ico_infini","❓":"ico_question",
-  "🧺":"ico_basket","🪵":"ico_wood","🔋":"ico_batteries","🔩":"ico_ingots","📜":"ico_plan","🧰":"ico_chest","💧":"ico_water","☁":"ico_gas","🌋":"ico_lava",
-  "🎽":"ico_wardrobe","🧵":"ico_couturiere","🦴":"res_fossiles",
-  "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes","🛠":"ui_atelier",
-  "⚡":"ui_energie","📦":"ui_stocks","🍽":"ui_food","🌙":"moon","☀":"sun","🐹":"mole_happy","🧱":"hz_block","🪨":"boulder_1",
-  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🏭":"smelter_1","🫁":"ico_lungs","🗿":"seal_1","❄":"cooler_1",
-  "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20",
-  "⚙":"ico_rouage","🤖":"ico_machine","🌨":"ico_tempete","🌟":"ico_eclat","🚧":"ico_parcelle"};
+const EMO={"💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":"ico_move","🎯":"ico_target","📌":"ico_pin",
+  "✅":"ico_check","🔄":"ico_refresh","📲":"ico_install",
+  "💎":"ico_gem","🫧":"ico_bubbles","🪓":"ico_axe","🤝":"ico_poignee","▭":"ico_rect","▦":"ico_zone","❓":"ico_question",
+  "💧":"ico_water","☁":"ico_gas","🌋":"ico_lava",
+  "🎽":"ico_wardrobe","🦴":"res_fossiles",
+  "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes",
+  "⚡":"ui_energie","📦":"ui_stocks","🌙":"moon","☀":"sun","🐹":"mole_happy",
+  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🏭":"smelter_1","❄":"cooler_1",
+  "👷":"ach_team","⬇":"ach_deep3","⭐":"ach_max","🏗":"ach_build10","🕳":"ach_deep20",
+  };
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
 function emoText(n){
   if(!n.parentNode || /^(SCRIPT|STYLE|TITLE|OPTION|TEXTAREA)$/.test(n.parentNode.nodeName) || !EMO_RE.test(n.data)) return;
@@ -1591,19 +1539,6 @@ function dragPan(pan){
   addEventListener("pointermove",e=>{ if(!from) return; const d=e.clientX-from.x; if(Math.abs(d)>6) moved=true; if(moved) pan.scrollLeft=from.s-d; });
   addEventListener("pointerup",()=>{ from=null; });
   pan.addEventListener("click",e=>{ if(moved){ e.stopPropagation(); e.preventDefault(); moved=false; } },true);
-}
-/** Forme d'une case d'eau ou de lave : sous la source ou nappe d'une tuile de haut (vagues), chute (elle continue en dessous, ou descend d'au-dessus sans voisin), sinon nappe qui glisse en s'éloignant de la source. */
-function liquide(i){
-  const t=S.haz[i]; if(t!=="w" && t!=="l") return "";
-  const c=i%COLS, meme=j=>j>=0 && j<N && S.haz[j]===t && layerOf(j)===layerOf(i);
-  if(S.src[i-COLS]===t && meme(i-COLS)) return " vague";
-  const src=Object.keys(S.src).find(k=>S.src[k]===t && layerOf(+k)===layerOf(i)), gauche=src!==undefined && c<src%COLS;
-  if(!meme(i-COLS) && !meme(i+COLS)) return gauche?" vague vg":" vague"; // une seule tuile de haut : vagues
-  const plat=j=>meme(j) && !meme(j-COLS) && !meme(j+COLS); // pied d'une chute dans une nappe d'une tuile : la vague continue
-  if(!meme(i+COLS) && ((c>0&&plat(i-1)) || (c<COLS-1&&plat(i+1)))) return gauche?" vague vg":" vague";
-  const seul=j=>!(j%COLS>0&&meme(j-1)) && !(j%COLS<COLS-1&&meme(j+1)); // sans voisin liquide à gauche ni à droite
-  if((seul(i)&&(meme(i+COLS)||meme(i-COLS))) || (meme(i+COLS)&&seul(i+COLS))) return " chute";
-  return gauche ? " vg" : "";
 }
 /** Un piège déclenché se voit ; une nappe se voit dès le début. */
 function trapClass(i){
@@ -1953,7 +1888,6 @@ function skyState(){
   const light = night ? Math.max(0,1-(t-DAY)/FADE, 1-(DAY+NIGHT-t)/FADE)*.5 : Math.min(1, .5+t/FADE/2, .5+(DAY-t)/FADE/2);
   return {light, night, x: night?(t-DAY)/NIGHT : t/DAY};
 }
-const mix=(a,b,k)=>`rgb(${a.map((v,i)=>Math.round(v+(b[i]-v)*k))})`;
 /** Le soleil ou la lune traverse l'ouverture visible, derrière la roche. */
 function skyTick(){
   const a=$("#astre"), pan=$("#pan"), sc=$("#scene"), {x}=skyState();
@@ -1971,8 +1905,7 @@ function renderSky(){
 }
 
 /* ============ MUSIQUE (une piste de jour, une piste de nuit) ============ */
-const MUSIC={day:"assets/music_day.mp3", night:"assets/music_night.mp3",
-  day2:"assets/music_world2_day.mp3", night2:"assets/music_world2_night.mp3"}; // « 2 » : sous la 20e couche
+const MUSIC={day:"assets/music_day.mp3", night:"assets/music_night.mp3"};
 const XFADE=3; // secondes de fondu : bouclage et passage jour/nuit
 let audio=null, master=null, musicTimer=null, voice=null, loading=false, retryAt=0;
 const buffers={};
@@ -2021,9 +1954,9 @@ document.addEventListener("visibilitychange",syncMusic);
 
 /* ============ BRUITAGES ============ */
 // volume propre à chaque son (les fichiers sont tous au même niveau)
-const SFX={pioche_terre:.3, pioche_pierre:.22, bloc_casse:.6, rocher_tremble:.6, rocher_tombe:.8, mineur_assomme:.8,
-  ressource:.4, coffre:.8, fossile:.8, journal:.7, nouvelle_couche:.9, repas:.35, bouton:.3, victoire:1, aube:.6, crepuscule:.6,
-  lingot:.2, alerte:.8, tempete:.45, contrat:.7, rate:.7, parcelle:.7, depart:.9, batiment:.7};
+const SFX={pioche_terre:.3, pioche_pierre:.22, bloc_casse:.6, rocher_tremble:.6, rocher_tombe:.8, 
+  ressource:.4, coffre:.8, fossile:.8, nouvelle_couche:.9, bouton:.3, aube:.6, crepuscule:.6,
+  lingot:.2, batiment:.7};
 const SFX_GAP={lingot:4}; // secondes minimum entre deux fois le même son (0,15 par défaut)
 let fx=null, fxOut=null, lastDig=0, wasNight=null;
 const sounds={}, lastPlay={};
@@ -2041,7 +1974,7 @@ function syncSfx(){
 /** Joue un bruitage. Le vent de tempête est à part : il boucle tant que la tempête dure (voir windSfx). */
 function sfx(n,delay=0){
   if(quiet) return;
-  if(n==="tempete" || !OPTS.sfx || !fx || fx.state!=="running" || !sounds[n]) return;
+  if(!OPTS.sfx || !fx || fx.state!=="running" || !sounds[n]) return;
   const at=fx.currentTime+delay; if(at-(lastPlay[n]??-99)<(SFX_GAP[n]||.15)) return; lastPlay[n]=at;
   const src=fx.createBufferSource(), g=fx.createGain();
   src.buffer=sounds[n]; g.gain.value=SFX[n]; src.connect(g).connect(fxOut); src.start(at);
@@ -2084,6 +2017,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["9.6","26/12/2026",["Ménage : les images, sons et morceaux de code qui ne servaient plus sont retirés ; le jeu ne change pas"]],
  ["9.5","26/12/2026",["Vraies images pour le sol : terre, sable, pierre, marbre, granit, basalte"]],
  ["9.4","26/12/2026",["Un arbre coupé donne 25 bois (au lieu de 5) et repousse en 10 heures","Rien ne brûle en couche 0"]],
  ["9.3","26/12/2026",["Nouvelles images des 10 minerais, de leurs lingots et des 9 alliages"]],
