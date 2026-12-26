@@ -360,7 +360,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
   <h2 id="introtitle">Bienvenue dans SUBZERO : ABYSS</h2>
   <p>🎯 <b>Trois zones :</b> l'<b>entrée</b> en surface, le <b>camp</b> juste en dessous, puis la <b>couche 0</b>. Quand ses 144 cases sont cassées, la couche 1 la remplace, et ainsi de suite.</p>
   <p>⛏ La couche est la seule zone à miner. Vos mineurs creusent seuls ; touchez une case pour les y envoyer, ou touchez un mineur pour choisir sa zone.</p>
-  <p>🏠 Les bâtiments se posent uniquement dans le camp : touchez une case du camp. Commencez par une Serre et un Générateur d'O2.</p>
+  <p>🏗 Les bâtiments se posent uniquement dans le camp : touchez une case du camp. Commencez par une Serre et un Générateur d'O2.</p>
   <p><small>La mine s'arrête quand vous fermez le jeu. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
   <button class="on" data-act="introclose">C'est parti !</button>
 </div></div>
@@ -2196,9 +2196,9 @@ const EMO={"💫":"ico_dizzy","🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_
   "🎽":"ico_wardrobe","🧵":"ico_couturiere","🥾":"prot_water","🧥":"prot_cold","😷":"prot_gas","🧯":"prot_heat","🦴":"res_fossiles",
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes","🛠":"ui_atelier",
   "⚡":"ui_energie","📦":"ui_stocks","🍽":"ui_food","🌙":"moon","☀":"sun","🐹":"mole_happy","🧱":"hz_block","🪨":"boulder_1",
-  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🏭":"smelter_1","🏠":"house_1","🫁":"ico_lungs","🗿":"seal_1","❄":"cooler_1",
+  "⚒":"forge_1","➕":"infirm_1","🛏":"dorm_1","🛗":"lift_1","🧪":"lab_1","♨":"boiler_1","🌀":"fan_1","🚰":"pump_1","🏭":"smelter_1","🫁":"ico_lungs","🗿":"seal_1","❄":"cooler_1",
   "👷":"ach_team","⬇":"ach_deep3","🌫":"ach_fog","⭐":"ach_max","🏗":"ach_build10","👑":"ach_heart","🕳":"ach_deep20",
-  "⚙":"ico_rouage","🤖":"ico_machine","🧑":"ico_colon","🌨":"ico_tempete","🌟":"ico_eclat","🚧":"ico_parcelle","👤":"ico_affecter"};
+  "⚙":"ico_rouage","🤖":"ico_machine","🌨":"ico_tempete","🌟":"ico_eclat","🚧":"ico_parcelle"};
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
 function emoText(n){
   if(!n.parentNode || /^(SCRIPT|STYLE|TITLE|OPTION|TEXTAREA)$/.test(n.parentNode.nodeName) || !EMO_RE.test(n.data)) return;
@@ -2798,7 +2798,7 @@ document.addEventListener("visibilitychange",syncMusic);
 // volume propre à chaque son (les fichiers sont tous au même niveau)
 const SFX={pioche_terre:.3, pioche_pierre:.22, bloc_casse:.6, rocher_tremble:.6, rocher_tombe:.8, mineur_assomme:.8,
   ressource:.4, coffre:.8, fossile:.8, journal:.7, nouvelle_couche:.9, repas:.35, bouton:.3, victoire:1, aube:.6, crepuscule:.6,
-  colon:.8, lingot:.2, alerte:.8, tempete:.45, contrat:.7, rate:.7, parcelle:.7, depart:.9, batiment:.7};
+  lingot:.2, alerte:.8, tempete:.45, contrat:.7, rate:.7, parcelle:.7, depart:.9, batiment:.7};
 const SFX_GAP={lingot:4}; // secondes minimum entre deux fois le même son (0,15 par défaut)
 let fx=null, fxOut=null, lastDig=0, wasNight=null;
 const sounds={}, lastPlay={};
@@ -2872,9 +2872,10 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["5.2","26/12/2026",["Dernières traces de l'ancien camp habité effacées"]],
  ["5.1","26/12/2026",["Quand les 144 cases de la couche sont cassées, elle monte de niveau : C0, puis C1, C2…"]],
- ["5.0","26/12/2026",["Nouveau jeu en trois zones : l'entrée, le camp (144 cases) et la couche 0 (144 cases), la seule à miner","Les bâtiments se posent uniquement au camp","Colons, maisons, leurs bonus et les nuages sont retirés ; les ateliers tournent tout seuls","Une nouvelle partie commence ; l'ancienne reste gardée sur l'appareil"]],
- ["4.94","25/12/2026",["Ateliers : une seule tenue mise de côté d'avance, et la Fonderie prend tous les cailloux libres","Colons plus gourmands, tenues 4 fois plus chères en pièces, cristaux de taupe toutes les 3 minutes","Correction : avec une petite équipe, les mineurs restaient sur les filons repoussés et ne descendaient plus"]],
+ ["5.0","26/12/2026",["Nouveau jeu en trois zones : l'entrée, le camp (144 cases) et la couche 0 (144 cases), la seule à miner","Les bâtiments se posent uniquement au camp","Les nuages sont retirés et les ateliers tournent tout seuls","Une nouvelle partie commence ; l'ancienne reste gardée sur l'appareil"]],
+ ["4.94","25/12/2026",["Ateliers : une seule tenue mise de côté d'avance, et la Fonderie prend tous les cailloux libres","Tenues 4 fois plus chères en pièces, cristaux de taupe toutes les 3 minutes","Correction : avec une petite équipe, les mineurs restaient sur les filons repoussés et ne descendaient plus"]],
  ["4.93","25/12/2026",["La Logistique augmente aussi la réserve de bois : +10 % par niveau, jusqu'à 1000"]],
  ["4.92","25/12/2026",["Encyclopédie : le bon voisinage de chaque bâtiment est indiqué"]],
  ["4.91","25/12/2026",["15 bâtiments par couche sous terre au lieu de 12"]],
@@ -2908,7 +2909,7 @@ const VERSIONS=[
  ["4.63","25/12/2026",["Lave pétrifiée plus sombre et plus rouge, avec la botte, la cuillère et l'os entiers"]],
  ["4.62","25/12/2026",["La lave pétrifiée a sa propre image"]],
  ["4.61","25/12/2026",["Neuf nouveaux dessins à la place des derniers symboles (bulle de la taupe, Zzz, emplacement à construire, boutons de zone…)"]],
- ["4.60","25/12/2026",["Trois émojis de plus remplacés par les images du jeu (fonderie, maison, poumons)"]],
+ ["4.60","25/12/2026",["Trois émojis de plus remplacés par les images du jeu (fonderie, poumons…)"]],
  ["4.59","25/12/2026",["Le Pétrificateur change bien la lave en pierre, à creuser, y compris là où il l'avait déjà aspirée"]],
  ["4.58","25/12/2026",["L'obsidienne a sa propre image"]],
  ["4.57","25/12/2026",["Quand l'eau touche la lave, la case se fige en obsidienne : minable, mais 8 fois plus longue que la terre"]],
@@ -2945,13 +2946,13 @@ const VERSIONS=[
  ["4.26","24/12/2026",["Le marchand fait la même taille que les mineurs"]],
  ["4.25","24/12/2026",["Plus de carré clair derrière les bâtiments sous terre"]],
  ["4.24","24/12/2026",["Chaudière et Ventilateur ont leur image de niveau 4","La gouvernante, le fondeur, l'usineur et l'ingénieure assembleuse arrivent dans leurs bâtiments"]],
- ["4.23","24/12/2026",["Chaque Serre coûte plus cher que la précédente, et les colons mangent deux fois plus","La Fonderie consomme aussi la roche en trop ; les ateliers s'arrêtent quand l'entrepôt est plein","Un convoi manqué coûte aussi des Alliages","Les tempêtes demandent plus de combustible","Les mines suivantes sont plus dures à creuser","Les soins d'accident se paient au plus une fois toutes les 10 minutes"]],
+ ["4.23","24/12/2026",["Chaque Serre coûte plus cher que la précédente","La Fonderie consomme aussi la roche en trop ; les ateliers s'arrêtent quand l'entrepôt est plein","Un convoi manqué coûte aussi des Alliages","Les tempêtes demandent plus de combustible","Les mines suivantes sont plus dures à creuser","Les soins d'accident se paient au plus une fois toutes les 10 minutes"]],
  ["4.22","23/12/2026",["La surface retrouve sa taille d'avant, est deux fois plus longue, avec 4 nouvelles parcelles à vendre"]],
  ["4.21","23/12/2026",["Les escaliers ont la même taille partout et se suivent sans décalage","Nouveau correctif des traits noirs sous terre"]],
  ["4.20","23/12/2026",["La surface est plus grande : faites-la défiler de gauche à droite","Les panneaux « À vendre » ne cachent plus les arbres"]],
- ["4.19","23/12/2026",["Les parcelles à acheter ont une clôture et un panneau « À vendre » à la place des rayures","Les fonds sous terre ne sont plus en miroir et les traits noirs ont disparu","Les bâtiments de surface se chevauchent moins","Les succès de la colonie ont leurs images"]],
+ ["4.19","23/12/2026",["Les parcelles à acheter ont une clôture et un panneau « À vendre » à la place des rayures","Les fonds sous terre ne sont plus en miroir et les traits noirs ont disparu","Les bâtiments de surface se chevauchent moins","De nouveaux succès ont leurs images"]],
  ["4.18","23/12/2026",["Les escaliers en diagonale se raccordent entre eux"]],
- ["4.17","23/12/2026",["Habitants : construisez des Maisons, nourrissez et chauffez vos colons, affectez-les aux bâtiments","Chaînes de production : Fonderie, Atelier d'usinage et Assembleuse (minerai → lingot → rouage → machine)","Plus de niveau maximum, bonus de voisinage (+25 %) et parcelles de surface à débloquer","Convois à livrer, tempêtes à préparer, et une mine suivante après le Cœur"]],
+ ["4.17","23/12/2026",["Chaînes de production : Fonderie, Atelier d'usinage et Assembleuse (minerai → lingot → rouage → machine)","Plus de niveau maximum, bonus de voisinage (+25 %) et parcelles de surface à débloquer","Convois à livrer, tempêtes à préparer, et une mine suivante après le Cœur"]],
  ["4.16","23/12/2026",["Le marchand marche vraiment quand il arrive et repart"]],
  ["4.15","23/12/2026",["Le jeu est plus dur : les Serres produisent deux fois moins","Sans nourriture ou sans oxygène pendant 1 minute, un mineur s'évanouit et passe plusieurs minutes à l'infirmerie","Un accident coûte des Alliages","Les tenues demandent plus de roches, et les améliorations emploient celles qui s'entassent"]],
  ["4.14","23/12/2026",["Tous les émojis sont remplacés par des images dessinées : succès, fossiles, tenues, boutique, métiers et boutons"]],
