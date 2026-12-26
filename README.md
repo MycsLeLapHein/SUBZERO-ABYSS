@@ -2,13 +2,13 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 5.0 : trois zones (en attente des nouvelles règles)
+## 6.0 : version 2, selon le fichier de base
 
-- L'entrée (24 cases), le camp (144 cases, seul endroit où bâtir) et la couche 0 (144 cases, seule à miner).
-- Quand les 144 cases de la couche sont cassées, elle monte de niveau (C0, C1, C2…).
-- Retirés : colons, maisons, leurs bonus, les nuages et les 20 couches. Les ateliers tournent seuls.
-- Provisoire : la couche 0 contient toutes les ressources ; les bâtiments sans effet (Chaudière, Dégazeur, Pompe, Pétrificateur, Refroidisseur) sont masqués.
-- Sauvegarde sous `subzero-abyss-zones` ; l'ancienne (`subzero-abyss-v2`) n'est pas touchée.
+- Trois zones : l'entrée (24 cases), le camp (144, seul endroit où bâtir), la couche (144, seule à miner). Une couche entièrement minée est remplacée par la suivante.
+- 10 minerais, 9 alliages. Les couches 1 à 20 suivent le tableau du fichier de base, les suivantes sont calculées (graine sauvegardée).
+- Bâtiments fixes (un seul, améliorable) et multiples (chaque exemplaire coûte 1,5 fois le précédent).
+- Niveau exigé par palier de 5 couches (Générateur, Climatisation, Pompe, Dégazeur) : −25 % d'efficacité par niveau de retard.
+- Sauvegarde sous `subzero-abyss-v2base` ; les anciennes ne sont pas touchées.
 
 Les notes ci-dessous décrivent l'ancien jeu.
 
