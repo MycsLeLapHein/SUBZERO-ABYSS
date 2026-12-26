@@ -5,6 +5,7 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 ## 5.0 : trois zones (en attente des nouvelles règles)
 
 - L'entrée (24 cases), le camp (144 cases, seul endroit où bâtir) et la couche 0 (144 cases, seule à miner).
+- Quand les 144 cases de la couche sont cassées, elle monte de niveau (C0, C1, C2…).
 - Retirés : colons, maisons, leurs bonus, les nuages et les 20 couches. Les ateliers tournent seuls.
 - Provisoire : la couche 0 contient toutes les ressources ; les bâtiments sans effet (Chaudière, Dégazeur, Pompe, Pétrificateur, Refroidisseur) sont masqués.
 - Sauvegarde sous `subzero-abyss-zones` ; l'ancienne (`subzero-abyss-v2`) n'est pas touchée.
