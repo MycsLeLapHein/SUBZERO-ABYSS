@@ -40,6 +40,7 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
 .lh span{text-align:right}
+.lh .clock{opacity:.6;white-space:nowrap}
 .row{display:grid;grid-template-columns:repeat(12,1fr)}
 section{position:relative}
 .cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--k);overflow:visible;min-width:0}
@@ -1840,7 +1841,7 @@ function syncSections(){
 function addSection(L){
   const l=LAYERS[L], mine=$("#mine");
     const sec=document.createElement("section");
-    sec.innerHTML=`<div class="lh"><b>${l.name}</b><span></span></div>`;
+    sec.innerHTML=`<div class="lh"><b>${l.name}</b>${L?"":`<time class="clock" title="Heure réelle, celle de votre appareil"></time>`}<span></span></div>`;
     cellsOf(L).forEach(i=>{
       if(i%COLS===0){ const row=document.createElement("div"); row.className="row"; sec.appendChild(row); }
       const b=document.createElement("button"); b.className="cell"; b.dataset.i=i;
@@ -1950,6 +1951,10 @@ function render(){
     }
     const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(moleAwake()?`🐹 ${fmt(S.mole.food)} · `:"🐹 💤 · "):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
+    if(!L){ // l'heure de la vraie vie, à part du jour et de la nuit du jeu
+      const t="⌚ "+new Date().toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}), el=sec.firstChild.children[1];
+      if(el.textContent!==t) el.textContent=t;
+    }
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
       const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
@@ -2419,6 +2424,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.13","26/12/2026",["L'heure réelle de votre appareil s'affiche en petit dans le bandeau Entrée"]],
  ["10.12","26/12/2026",["Jeu fermé, la mine et le camp avancent à 75 % de leur vitesse (toujours 8 h au maximum)"]],
  ["10.11","26/12/2026",["Images des pièces de collection, des succès rigolos, des pantalons, bottes, gants et autres icônes"]],
  ["10.10","26/12/2026",["La Taillerie fait une brique en 20 secondes au lieu d'une minute, sans garder de cailloux de côté"]],
