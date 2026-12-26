@@ -338,7 +338,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
   <p>🎯 <b>Trois zones :</b> l'<b>entrée</b> en surface, le <b>camp</b> juste en dessous, puis la <b>couche 0</b>. Quand ses 144 cases sont cassées, la couche 1 la remplace, et ainsi de suite.</p>
   <p>⛏ La couche est la seule zone à miner. Vos mineurs creusent seuls ; touchez une case pour les y envoyer, ou touchez un mineur pour choisir sa zone ou l'envoyer couper du bois.</p>
   <p>🏗 Vous pouvez construire au camp dès la couche 0 et couper du bois. Les bâtiments se paient avec des briques : la Taillerie (20 cailloux) les fabrique. À partir de la couche 1, sans Générateur d'O2 et Cantine qui fonctionnent (Centrale et charbon), le minage est 20 % plus lent.</p>
-  <p><small>Jeu fermé, les mineurs travaillent jusqu'à 8 h puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
+  <p><small>Jeu fermé, les mineurs travaillent à 75 % de leur vitesse, jusqu'à 8 h, puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
   <button class="on" data-act="introclose">C'est parti !</button>
 </div></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
@@ -1666,7 +1666,7 @@ function dig(w,i,work){
 }
 
 /* ============ HORS-LIGNE : les mineurs creusent, 8 h au maximum ============ */
-const OFFLINE_MAX=GEN.MINAGE_HORS_LIGNE*60;
+const OFFLINE_MAX=GEN.MINAGE_HORS_LIGNE*60, OFFLINE_SPEED=.75; // jeu fermé, tout avance aux trois quarts
 let quiet=false;
 function catchUp(){
   const away = Math.max(0,(Date.now()-S.last)/1000);
@@ -1678,10 +1678,10 @@ function catchUp(){
   const T=Math.min(away,OFFLINE_MAX), from=S.level;
   if(away>=60) S.log=newLog();
   quiet=true;
-  for(let t=0;t<T;t+=1){ afkBoost=t<meal?MOLE_AFK:0; tick(Math.min(1,T-t)); }
+  for(let t=0;t<T;t+=1){ afkBoost=t<meal?MOLE_AFK:0; tick(Math.min(1,T-t)*OFFLINE_SPEED); }
   afkBoost=0;
   quiet=false;
-  growTrees(away-T); // les arbres repoussent même quand les mineurs attendent
+  growTrees(away-T*OFFLINE_SPEED); // les arbres repoussent à l'heure réelle
   if(away>=60){
     const log=S.log; S.log=newLog();
     openPanel({type:"back",away,mined:T,from,to:S.level,log});
@@ -2261,7 +2261,7 @@ function backHTML({away,mined,from,to,log}){
   const loot=Object.entries(log.loot).map(([n,q])=>`${n} +${q}`).join(" · ");
   const lines=[log.dug&&`⛏ ${log.dug} case(s) creusée(s)`, loot&&`📦 ${loot}`, log.fossils&&`🦴 ${log.fossils} fossile(s)`, log.hurt&&`💥 ${log.hurt} piège(s) déclenché(s)`].filter(Boolean);
   return head("Pendant votre absence")+
-    `<p>Absence de ${fmt(away)}. Les mineurs ont travaillé ${fmt(mined)}${away>mined?", puis ils vous ont attendu":""}.</p>`+
+    `<p>Absence de ${fmt(away)}. Les mineurs ont travaillé ${fmt(mined)} à 75 % de leur vitesse${away>mined?", puis ils vous ont attendu":""}.</p>`+
     (to>from?`<p>⬇ De la couche C${from} à la couche C${to}.</p>`:"")+lines.map(t=>`<p>${t}</p>`).join("")+
     `<button class="opt" data-act="close">Reprendre la mine</button>`;
 }
@@ -2419,6 +2419,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.12","26/12/2026",["Jeu fermé, la mine et le camp avancent à 75 % de leur vitesse (toujours 8 h au maximum)"]],
  ["10.11","26/12/2026",["Images des pièces de collection, des succès rigolos, des pantalons, bottes, gants et autres icônes"]],
  ["10.10","26/12/2026",["La Taillerie fait une brique en 20 secondes au lieu d'une minute, sans garder de cailloux de côté"]],
  ["10.9","26/12/2026",["Des images à la place de plusieurs émoticônes"]],
