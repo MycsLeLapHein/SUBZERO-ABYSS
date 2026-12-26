@@ -278,6 +278,11 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 @keyframes molerepos{from{background-position:0 100%}to{background-position:100% 100%}}
 .mole.marche{width:23px;height:26px;background-size:400% 100%;background-position:0 100%;animation:molerepos .56s steps(4,jump-none) infinite}
 .mole.gauche{scale:-1 1}
+/* mineur aidé par la taupe */
+.miner.boost::before{content:"+10%";position:absolute;left:50%;bottom:100%;translate:-50% 2px;padding:0 3px;border-radius:6px;background:#2f7d32;color:#fff;font:bold 9px/12px sans-serif;z-index:5;pointer-events:none}
+.miner.skin.left.boost::before{scale:-1 1}
+.card{position:relative}
+.card b.boost{position:absolute;top:2px;right:4px;color:#a6ff7a;font:bold 10px/12px sans-serif}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
 .mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_coin.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
 /* tempête : un blizzard et une pluie glacée balaient l'écran (images sur fond noir, fondues en « screen »), le monstre souffle sur le camp */
@@ -755,7 +760,7 @@ const stuffOf = (w,p)=>STUFF.bonus(p,lvl(w,p));
 const awake = w=>AWAKE+(stuffOf(w,"torse")+(built("food")?levelBonus("food"):0))*60;
 const chopTime = w=>CHOP_TIME*(1-stuffOf(w,"pieds"));
 /** Les gants s'ajoutent aux talents. */
-const mineSpeed = w=>speed(stuffOf(w,"mains"));
+const mineSpeed = w=>speed(stuffOf(w,"mains"))*(1+moleBoost(w));
 const levelName = L=>L>9?`rang 9 +${L-9}`:`rang ${L}`;
 const pieceCost = L=>{ const c=STUFF.coutPiece(L); return {[ALLOYS[c.alliage]]:c.alliages, [lingot("Cuivre")]:c.cuivre, Caillou:c.cailloux}; };
 /** Les niveaux qu'on peut fabriquer maintenant : un rang directement, puis les renforts un par un. */
@@ -1141,7 +1146,7 @@ const ACHIEVEMENTS = [
  ["team","Le camp","👷","Équipe au complet","Avoir les 5 mineurs",5,()=>S.workers.length,{e:50}],
  ["fos1","Trésors","🦴","C'est quoi cet os ?","Trouver un premier fossile",1,()=>S.fossils.length,{a:5}],
  ["fos12","Trésors","🏛","Conservateur en chef","Exposer 3 fossiles",3,()=>S.fossils.length,{a:100}],
- ["mole","Les dangers","🐹","Meilleure amie","Adopter la taupe",1,()=>S.mole?1:0,{f:30}],
+ ["mole","Les dangers","🐹","Meilleure amie","Recevoir la taupe",1,()=>S.mole?1:0,{f:30}],
  ["ingot1","Industrie",`<img class="emo" src="assets/ico_lingot.png" alt="">`,"Première coulée","Produire un lingot",1,()=>st("lingot"),{a:20}],
  ["lvl6","Industrie","🏗","Toujours plus haut","Monter un talent au niveau 6",6,()=>Math.max(0,...Object.values(S.talents)),{a:80}],
  ["nap","Rigolos","😴","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap"),{f:15}],
@@ -1245,24 +1250,50 @@ function wikiHTML(tab){
 // logo de l'encyclopédie, quand l'image existe ; sinon l'emoji reste
 { const img=new Image(); img.className="ni"; img.alt=""; img.onload=()=>$("#wikiicon").replaceWith(img); img.src="assets/ui_encyclo.png"; }
 
-/* ============ LA TAUPE : une compagne, sans effet sur les règles ============ */
-const MOLE_MOVE=45;
-const moleAwake = ()=>!!S.mole;
-const moleCell = ()=>S.mole ? (S.mole.at!==null ? S.mole.at : START+4) : null;
-function moleSpot(){
-  const list=cellsOf(MINE).filter(i=>S.g[i]);
-  return list.length?list[Math.floor(Math.random()*list.length)]:null;
-}
-function moleTick(dt){
+/* ============ LA TAUPE : reçue en C10 ; nourrie, elle accélère les mineurs proches ============ */
+const MOLE_LEVEL=10, MOLE_MOVE=30, MOLE_MEAL=8*3600, MOLE_FOOD=10, MOLE_RANGE=4, MOLE_BOOST=.1, MOLE_AFK=.03;
+/* food : secondes de repas restantes ; seen : dernière fois qu'on les a décomptées (heure du téléphone) */
+const newMole = ()=>({t:0, at:null, food:0, seen:Date.now()});
+const moleAwake = ()=>!!S.mole && S.mole.food>0;
+/** Décompte le temps réel écoulé, jeu ouvert ou fermé. L'heure reculée ne rend rien : le repas ne fait que descendre. */
+function moleEat(){
   const m=S.mole;
   if(!m) return;
-  if(m.at!==null && !S.g[m.at]) m.at=null;
-  if((m.t+=dt)>=MOLE_MOVE || (m.at===null && m.t>2)){ m.t=0; m.at=moleSpot(); }
+  const now=Date.now();
+  m.food=clamp(m.food-Math.max(0,(now-m.seen)/1000),0,MOLE_MEAL);
+  m.seen=now;
+}
+function moleArrives(){
+  if(S.mole || S.level<MOLE_LEVEL) return;
+  S.mole=newMole();
+  toast("🐹 La taupe rejoint le camp !<br><small>Nourrissez-la pour qu'elle aide vos mineurs.</small>",7000);
+}
+function moleFeed(){
+  if(!S.mole || !pay({Caillou:MOLE_FOOD})) return false;
+  if(!moleAwake()) S.mole.t=MOLE_MOVE-2; // elle se réveille et se met vite en route
+  S.mole.food=MOLE_MEAL; S.mole.seen=Date.now();
+  return true;
+}
+const moleCell = ()=>S.mole ? (S.mole.at!==null ? S.mole.at : cellsOf(MINE)[5]) : null;
+/** À 4 cases ou moins, diagonales comprises. */
+const moleNear = w=>Math.max(Math.abs(rowOf(w.pos)-rowOf(moleCell())),Math.abs(w.pos%COLS-moleCell()%COLS))<=MOLE_RANGE;
+let afkBoost=0; // pendant le rattrapage hors-ligne : boost moyen tant que dure le repas
+const moleBoost = w=>quiet ? afkBoost : moleAwake() && moleNear(w) ? MOLE_BOOST : 0;
+/** Le boost à montrer sur un mineur : seulement quand il peut miner. */
+const boosted = w=>moleAwake() && w.state!=="sleep" && w.state!=="chop" && w.job!=="wood" && moleNear(w);
+/** Jeu ouvert et nourrie : toutes les 30 s, une case de la couche au hasard, où elle fait semblant de creuser. */
+function moleTick(dt){
+  const m=S.mole;
+  if(!m || quiet || !moleAwake()) return;
+  if((m.t+=dt)>=MOLE_MOVE){ m.t=0; const list=cellsOf(MINE); m.at=list[Math.floor(Math.random()*list.length)]; }
 }
 function moleHTML(){
-  return S.mole ? "" : opt("adopt","🐹 Adopter la taupe","Gratuit : elle se promène dans les galeries, pour le plaisir");
+  if(!S.mole) return "";
+  const fed=moleAwake();
+  return `<p>${fed?`🐹 La taupe est nourrie : encore <b>${fmt(S.mole.food)}</b>.`:"💤 La taupe a faim : elle dort, sans boost ni pénalité."}</p>`+
+    opt("molefeed","🍲 Nourrir",`${MOLE_FOOD} cailloux (vous : ${S.res.Caillou}) · repas de 8 h, sans cumul`,S.res.Caillou<MOLE_FOOD);
 }
-function moleSheet(){ return head("🐹 La taupe")+"<p>Elle se promène dans les galeries déjà creusées. Elle tient compagnie, sans rien changer aux règles.</p>"; }
+function moleSheet(){ return head("🐹 La taupe")+moleHTML()+"<p>Nourrie, elle se promène dans la couche et fait semblant de creuser. Un mineur à 4 cases ou moins d'elle mine 10 % plus vite. Jeu fermé, toute l'équipe mine 3 % plus vite jusqu'à la fin du repas.</p>"; }
 const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
 const moleArt={};
@@ -1301,6 +1332,7 @@ function renderMole(){
 /* ============ SIMULATION ============ */
 function tick(dt){
   arrive();
+  moleArrives();
   growTrees(dt);
   furnaces(dt);
   moleTick(dt);
@@ -1358,12 +1390,15 @@ let quiet=false;
 function catchUp(){
   const away = Math.max(0,(Date.now()-S.last)/1000);
   S.last = Date.now();
+  const meal=S.mole?S.mole.food:0; // ce qu'il restait du repas au départ
+  moleEat();
   if(away<5 || !$("#intro").hidden) return;
   if(away>=OFFLINE_MAX) count("holiday");
   const T=Math.min(away,OFFLINE_MAX), from=S.level;
   if(away>=60) S.log=newLog();
   quiet=true;
-  for(let t=0;t<T;t+=1) tick(Math.min(1,T-t));
+  for(let t=0;t<T;t+=1){ afkBoost=t<meal?MOLE_AFK:0; tick(Math.min(1,T-t)); }
+  afkBoost=0;
   quiet=false;
   growTrees(away-T); // les arbres repoussent même quand les mineurs attendent
   if(away>=60){
@@ -1408,7 +1443,10 @@ function restore(d){
       if((b.t==="smelter"&&LINGOTS.includes(b.job))||(b.t==="ref"&&ALLOYS.includes(b.job))) x.job=b.job;
     }
   }
-  if(d.mole) o.mole={t:n(d.mole.t), at:cell(d.mole.at)};
+  if(d.mole && o.level>=MOLE_LEVEL){ // la taupe d'avant (sans repas) n'est gardée qu'à partir de C10
+    const at=cell(d.mole.at);
+    o.mole={t:Math.min(MOLE_MOVE,n(d.mole.t)), at:at!==null&&layerOf(at)===MINE?at:null, food:Math.min(MOLE_MEAL,n(d.mole.food)), seen:n(d.mole.seen,Date.now())};
+  }
   o.sprung={};
   if(d.sprung) Object.keys(d.sprung).forEach(k=>{ if(LAYER.groups[k]) o.sprung[k]=1; });
   o.fossils=[...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
@@ -1587,7 +1625,7 @@ function render(){
       sec._level=S.level; sec.firstChild.firstChild.textContent=LAYERS[L].name;
       cellsOf(L).forEach(i=>{ const el=cellEls[i]; if(KIND[i]==="gem") el.style.setProperty("--res",`url("${resImg(gemName(i))}")`); else el.style.removeProperty("--res"); el.className=""; });
     }
-    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (S.mole?"🐹 · ":"")+`${mineDug()}/${MINE_CELLS}`;
+    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (S.mole?(moleAwake()?`🐹 ${fmt(S.mole.food)} · `:"🐹 💤 · "):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
@@ -1634,7 +1672,9 @@ function render(){
     m.style.backgroundImage = img?`url("${img}")`:"";
     const card=$("#crew").children[k];
     const label="● "+w.name; if(card.children[0]._t!==label) card.children[0].textContent=card.children[0]._t=label;
-    setHTML(card.children[1], icons(stateTxt(w)));
+    const help=boosted(w);
+    setHTML(card.children[1], icons(stateTxt(w))+(help?' <b class="boost">+10%</b>':""));
+    m.classList.toggle("boost",help);
     const left=clamp(100-100*w.up/awake(w));
     card.children[3].firstChild.style.width=left+"%";
     card.title=`Énergie ${Math.round(left)} %`;
@@ -2006,6 +2046,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["9.8","26/12/2026",["La taupe rejoint le camp en C10 : un repas de 10 cailloux la rend active 8 heures","Nourrie, elle accélère de 10 % les mineurs à 4 cases ou moins ; jeu fermé, 3 % pour toute l'équipe jusqu'à la fin du repas"]],
  ["9.7","26/12/2026",["Tous les bâtiments se construisent dès C0 et aucun n'est obligatoire","À partir de C1, sans Générateur d'O2 ou Cantine qui fonctionnent, le minage est 20 % plus lent","Un arbre se coupe en 1 minute et donne 25 bois"]],
  ["9.6","26/12/2026",["Ménage : les images, sons et morceaux de code qui ne servaient plus sont retirés ; le jeu ne change pas"]],
  ["9.5","26/12/2026",["Vraies images pour le sol : terre, sable, pierre, marbre, granit, basalte"]],
@@ -2235,7 +2276,7 @@ function renderMiner(k){
   }
   const set=(id,t)=>{ const n=$("#"+id); if(n._t!==t) n.textContent=n._t=t; };
   const left=w.zone.filter(toMine).length, e=clamp(100-100*w.up/awake(w));
-  set("mdo",stateTxt(w)+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
+  set("mdo",stateTxt(w)+(boosted(w)?" · +10 % grâce à la taupe":"")+(w.man!==null?" (votre ordre)":"")+(left?` · zone : ${left} case(s) à miner`:""));
   let time="";
   if(w.state==="sleep") time=`⏱ Réveil dans ${fmt(w.sleep)}`;
   else if(w.state==="chop") time=`⏱ Arbre coupé dans ${fmt((chopTime(w)-w.chop)/slow(w))}`;
@@ -2282,7 +2323,7 @@ function act(btn){
   if(a==="zone") return startPicking(+btn.dataset.k);
   if(a==="res") return openPanel({type:"res",n:btn.dataset.n,from:btn.dataset.from});
   if(a==="wtab"){ panel.tab=btn.dataset.t; $("#sheet").scrollTop=0; return renderSheet(); }
-  if(a==="adopt"){ if(!S.mole) S.mole={t:0,at:null}; toast("🐹 La taupe rejoint le camp !"); save(); return render(); }
+  if(a==="molefeed"){ moleEat(); if(moleFeed()){ sfx("ressource"); toast("🐹 La taupe a mangé : 8 h d'entrain."); save(); } return render(); }
   if(a==="check") return checkUpdate();
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
@@ -2428,8 +2469,9 @@ function frame(){
   if(document.hidden) return;
   const now=Date.now(), dt=(now-prev)/1000; prev=now;
   if(dt>5){ catchUp(); }                    // appareil en veille : on rattrape le temps passé
-  else if($("#intro").hidden){ tick(dt); S.last=now; ambientSfx(); } // la mine attend la fin de la lecture
-  else S.last=now;
+  moleEat();
+  if(dt<=5 && $("#intro").hidden){ tick(dt); S.last=now; ambientSfx(); } // la mine attend la fin de la lecture
+  else if(dt<=5) S.last=now;
   checkAch();
   renderBadge();
   render();

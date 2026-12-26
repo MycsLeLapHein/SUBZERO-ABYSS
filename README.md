@@ -14,6 +14,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 Début de partie (9.7) : tous les bâtiments se construisent dès C0, seul le prix compte, aucun n'est obligatoire. À partir de C1, sans Générateur d'O2 ou Cantine alimentés, minage 20 % plus lent (non cumulé). Les fours s'allument à partir de C1.
 
+Taupe (9.8) : reçue en C10. Repas de 10 cailloux, 8 h réelles. Nourrie : +10 % aux mineurs à 4 cases ou moins ; jeu fermé, +3 % pour tous jusqu'à la fin du repas.
+
 Stuffs (9.0, fichier des stuffs et `stuffs.js`, repris tel quel) : 5 pièces par mineur au Vestiaire, 9 rangs puis renforts. Les fours produisent pour les talents d'abord, puis pour les meilleures pièces à fabriquer. Anciennes tenues et protections supprimées.
 
 Niveaux (9.1, fichier « bâtiments » corrigé) : les 5 multiples ont des niveaux communs à tous les exemplaires, jusqu'au numéro de la couche (9.2). Bonus = maximum × p / (p + 25), p = niveau / 4 arrondi en dessous. Chaque niveau : 2 lingots d'un métal au choix et 2 cailloux.
@@ -23,7 +25,7 @@ Choix faits là où les fichiers ne disent rien :
 - Les fours produisent seuls ce qui manque aux talents (choix manuel possible) et gardent de quoi construire.
 - Les 12 arbres sont à l'entrée (le fichier les compte aussi dans les tuiles du camp).
 - Un piège ralentit le mineur de moitié pendant la durée du malus.
-- La taupe n'a plus d'effet. Les succès n'ont plus de récompense.
+- Les succès n'ont plus de récompense.
 
 ## Publication
 
