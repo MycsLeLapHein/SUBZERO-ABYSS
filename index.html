@@ -220,7 +220,8 @@ body.wide #banner{zoom:var(--ui)}
 section:not(#surface) .row+.row{margin-top:-1px}
 section:not(#surface) .row{background:#140d06}
 /* le camp est une seule image posée sous les 12×12 cases : ni fond ni trait par case, donc pas de quadrillage */
-#campfond{background:#5a4128 url(assets/decor_camp.jpg) center/100% 100% no-repeat}
+/* voile sur le décor : il reste discret et les bâtiments ressortent (.6 : plus haut = décor plus effacé) */
+#campfond{background:linear-gradient(#3a2b1e99,#3a2b1e99),#5a4128 url(assets/decor_camp.jpg) center/100% 100% no-repeat}
 section:not(#surface) #campfond .row{background:none}
 .cell.camp{background:none}
 /* quadrillage fin (haut et gauche de chaque case), sur le camp et la couche */
@@ -2046,6 +2047,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["9.9","26/12/2026",["Au camp, le décor de fond est plus discret pour mieux voir les bâtiments"]],
  ["9.8","26/12/2026",["La taupe rejoint le camp en C10 : un repas de 10 cailloux la rend active 8 heures","Nourrie, elle accélère de 10 % les mineurs à 4 cases ou moins ; jeu fermé, 3 % pour toute l'équipe jusqu'à la fin du repas"]],
  ["9.7","26/12/2026",["Tous les bâtiments se construisent dès C0 et aucun n'est obligatoire","À partir de C1, sans Générateur d'O2 ou Cantine qui fonctionnent, le minage est 20 % plus lent","Un arbre se coupe en 1 minute et donne 25 bois"]],
  ["9.6","26/12/2026",["Ménage : les images, sons et morceaux de code qui ne servaient plus sont retirés ; le jeu ne change pas"]],
