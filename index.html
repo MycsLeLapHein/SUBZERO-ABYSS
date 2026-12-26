@@ -53,16 +53,16 @@ section{position:relative}
 #surface .row{position:relative;z-index:1}
 /* la surface est plus large que l'écran : on la fait défiler de gauche à droite (au doigt, ou en la tirant à la souris) */
 #pan{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#6f6aa8 #0000;cursor:grab}
-#panin{position:relative;display:flex;align-items:flex-end;width:380%;overflow:hidden;padding-top:102px}
+#panin{position:relative;display:flex;align-items:flex-end;width:100%;aspect-ratio:1170/518;overflow:hidden}
 /* zoom voulu en surface : bâtiments, mineurs et marchand bien visibles */
 #surface .miners{scale:1.35;transform-origin:center bottom}
 #surface .trader{width:38px;height:36px} /* déjà agrandi 1,35 fois par .miners, qui le contient */
 #surface .cell.build .deco.art{inset:-52% -8% 2%}
-#panin>.row{flex:1} #panin>.row:nth-child(2){order:2}
-#scene{position:absolute;left:0;right:0;bottom:0;top:0;z-index:0;background:url(assets/sky_night_large.jpg) left bottom/100% auto repeat-x}
-#skyday{position:absolute;inset:0;background:url(assets/sky_day_large.jpg) left bottom/100% auto repeat-x}
-/* l'entrée : on est dans la grotte, le paysage (jour, nuit) se voit par l'ouverture ; une grotte par écran */
-#cave{position:absolute;inset:0;z-index:2;background:url(assets/decor_grotte.webp) left bottom/25% 100% repeat-x}
+#panin>.row{flex:1} #surface .cell.tree .deco{inset:auto auto 2% 50%;width:40px;height:48px;translate:-50% 0} /* cases étroites : les sapins gardent leur taille */ #panin>.row:nth-child(2){order:2}
+#scene{position:absolute;left:0;right:0;bottom:0;top:0;z-index:0;background:url(assets/sky_night_large.jpg) center bottom/auto 100% repeat-x}
+#skyday{position:absolute;inset:0;background:url(assets/sky_day_large.jpg) center bottom/auto 100% repeat-x}
+/* l'entrée : on est dans la grotte, le paysage (jour, nuit) se voit par l'ouverture ; un seul écran, sans défilement */
+#cave{position:absolute;inset:0;z-index:2;background:url(assets/decor_grotte.webp) center/100% 100% no-repeat}
 #surface .ground .miners,#surface .ground .deco{translate:0 -7px}
 #surface{position:relative}
 #astre{position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;transform:translate(-50%,-50%)}
@@ -1422,7 +1422,9 @@ const traderArt={}; // images facultatives : elles remplacent le dessin quand el
 const TRADER_SPEED=1.5; // cases par seconde
 /** Il débarque par la gauche, s'installe sur une case libre de la surface, puis repart par le même chemin. */
 function traderPos(){
-  const spot=[8,9,7,10,11,6].map(c=>COLS+c).find(i=>!S.b[i])??TRADER_CELL, col=spot%COLS;
+  // il s'arrête près du milieu de l'ouverture, à l'écart des sapins (le bandeau : rangée 1 puis rangée 0)
+  const bande=k=>k<COLS?COLS+k:k-COLS, libre=c=>[-2,-1,0,1,2].every(d=>KIND[bande(c+d)]!=="tree");
+  const spot=COLS+([11,10,9,8,7,6,5,4].find(libre)??11), col=spot%COLS;
   const seen=Math.min(TRADER_STAY-S.trader.left, S.trader.left)*TRADER_SPEED;
   return {cell:COLS+Math.min(col,Math.floor(seen)), walk:seen<col, leaving:S.trader.left<TRADER_STAY/2};
 }
@@ -2880,6 +2882,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["5.5","26/12/2026",["L'entrée tient sur un seul écran, centrée sur l'ouverture de la grotte"]],
  ["5.4","26/12/2026",["Le camp a son décor de camp de mineurs sur toutes ses cases"]],
  ["5.3","26/12/2026",["L'entrée est maintenant vue de l'intérieur d'une grotte, avec le dehors par l'ouverture"]],
  ["5.2","26/12/2026",["Dernières traces de l'ancien camp habité effacées"]],
