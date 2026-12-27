@@ -250,10 +250,7 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.build .bi{font-size:18px;line-height:1}
 /* bon voisinage, dans la fiche : « +25 % » en vert quand il joue, en rouge sinon */
 
-/* roches : seule la teinte change ; pièges : visibles une fois déclenchés (les nappes, tout de suite) */
-.cell.rk .deco{inset:0;box-shadow:inset .5px .5px 0 #0008;background:var(--rk) var(--rx,0) var(--ry,0)/200% 200%} /* une image de roche couvre 2×2 cases */
-.cell.rk:nth-child(even){--rx:100%} .row:nth-child(even)>.cell.rk{--ry:100%}
-.cell.rk-terre{--rk:url(assets/sol_terre.jpg)}.cell.rk-sable{--rk:url(assets/sol_sable.jpg)}.cell.rk-pierre{--rk:url(assets/sol_pierre.jpg)}.cell.rk-marbre{--rk:url(assets/sol_marbre.jpg)}.cell.rk-granit{--rk:url(assets/sol_granit.jpg)}.cell.rk-basalte{--rk:url(assets/sol_basalte.jpg)}
+/* la roche montre le sol de la couche ; pièges : visibles une fois déclenchés (les nappes, tout de suite) */
 .cell.dug.rk .deco{display:none}
 .cell.tp .deco{display:block;inset:0;border-radius:0;background:var(--tp) center/cover no-repeat}
 .cell.tp-r{--tp:url(assets/boulder_1.png)}.cell.dug.tp-r .deco{animation:rochertombe .35s ease-in}@keyframes rochertombe{from{translate:0 -100%}}.cell.tp-t{--tp:radial-gradient(ellipse at 50% 58%,#000 0 34%,#000a 46%,#0000 60%)}
@@ -365,7 +362,6 @@ const resImg = n=>PICS[n];
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
   skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris"), mineurImg("max"), mineurImg("rosa") ],   // dans l'ordre de CREW
-  layer: {2:"assets/layer_01.jpg"},  // tuiles sans raccord (couche 0)
   building: {},   // rempli plus bas, avec les images des bâtiments
 };
 
@@ -709,6 +705,16 @@ const kindAt = i=>{
 };
 let level=0; // numéro de la couche : C0, puis C1, C2…
 const KIND = Array.from({length:N},(_,i)=>kindAt(i));
+/* le sol d'une couche : un seul par couche, tiré au hasard (toujours le même pour un numéro donné), jamais le même que la couche d'avant ; les roches dures arrivent en descendant */
+const SOLS=[[0,["terre","sable","pierre"]],[6,["terre","sable","pierre","marbre"]],[11,["sable","pierre","marbre","granit"]],[16,["pierre","marbre","granit","basalte"]]];
+const solMemo=["terre"];
+function solOf(n){
+  for(let k=solMemo.length;k<=n;k++){
+    const t=SOLS.filter(z=>k>=z[0]).pop()[1].filter(x=>x!==solMemo[k-1]);
+    solMemo.push(t[(Math.imul(k,2654435761)>>>16)%t.length]);
+  }
+  return solMemo[n];
+}
 let VEINS={}, LAYER=null;
 const gemName = i=>VEINS[i];
 const cellNo = i=>i-(2+DEPTH)*COLS; // place d'une case dans les 144 de la couche
@@ -930,8 +936,8 @@ const lacksCare = ()=>S.level>=1 && careMissing().length>0;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
 const canDeck = ()=>false;
-// les anciens bâtiments montrent toujours leur stade 4 : pleine taille, comme les neufs qui n'ont qu'une image
-["o2","food","ref","power","forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","smelter"].forEach(k=>ASSETS.building[k]=[`assets/${k}_4.png`]);
+// une seule image par bâtiment : les anciens montrent leur stade 2 (choix de Mycs)
+["o2","food","ref","power","forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","smelter"].forEach(k=>ASSETS.building[k]=[`assets/${k}_2.png`]);
 // la Climatisation et la Charbonnière reprennent les images d'anciens bâtiments
 ASSETS.building.clim=ASSETS.building.cooler;
 ASSETS.building.charbo=ASSETS.building.boiler;
@@ -1457,13 +1463,13 @@ const ACHIEVEMENTS = [
  ["duo","Le camp","ach_duo","Enfin quelqu'un à qui râler","Accueillir un 2e mineur",2,()=>S.workers.length],
  ["team","Le camp","ach_team","La bande des cinq zigotos","Avoir les 5 mineurs",5,()=>S.workers.length],
  ["gear","Le camp","wardrobe_1","Relooking de chantier","Fabriquer une pièce d'équipement",1,gearCount],
- ["gearfull","Le camp","wardrobe_4","Chic comme un sou neuf","Équiper les 5 pièces sur un mineur",5,()=>Math.max(0,...S.workers.map(w=>STUFF.PIECES.filter(p=>lvl(w,p)>0).length))],
+ ["gearfull","Le camp","wardrobe_2","Chic comme un sou neuf","Équiper les 5 pièces sur un mineur",5,()=>Math.max(0,...S.workers.map(w=>STUFF.PIECES.filter(p=>lvl(w,p)>0).length))],
  ["brick","Industrie","cutter_1","Trois petits cochons approuvent","Avoir 100 briques en stock",100,()=>S.res.Brique],
  ["ingot1","Industrie","ach_ingot1","Ça coule tout seul","Produire un lingot",1,()=>st("lingot")],
  ["blevel","Industrie","warehouse_1","Gonflé à bloc","Monter un bâtiment au niveau 8",8,()=>Math.max(1,...Object.values(S.blevel))],
  ["max","Industrie","ach_max","Il a lu le mode d'emploi","Monter un bâtiment au niveau 10",10,bldTop],
  ["lvl6","Industrie","ach_lvl6","Cerveau en surchauffe","Monter un bâtiment au niveau 25",25,bldTop],
- ["talents","Industrie","lab_4","Monsieur Je-sais-tout","Avoir 9 sortes de bâtiments au niveau 10",9,()=>new Set(Object.values(S.b).filter(b=>bLevel(b.t)>=10).map(b=>b.t)).size],
+ ["talents","Industrie","lab_2","Monsieur Je-sais-tout","Avoir 9 sortes de bâtiments au niveau 10",9,()=>new Set(Object.values(S.b).filter(b=>bLevel(b.t)>=10).map(b=>b.t)).size],
  ["trip","Les lieux","well_1","Carte postale du fond","Terminer une expédition du Puits",1,()=>st("trip")],
  ["trip25","Les lieux","well_1","Il ne rentre plus à la maison","Terminer 25 expéditions",25,()=>st("trip")],
  ["quest","Les lieux","tavern_1","Tournée générale !","Réussir une quête de la Taverne",1,()=>st("quest")],
@@ -1476,7 +1482,7 @@ const ACHIEVEMENTS = [
  ["coll1","Trésors","counter_1","Bibelot numéro un","Gagner une pièce de collection au Comptoir",1,()=>S.pieces.length],
  ["coll12","Trésors","museum_1","Le grenier de mamie","Réunir les 12 pièces du Comptoir",12,()=>S.pieces.length],
  ["trap","Les dangers","stretcher_1","Aïe aïe aïe","Un mineur subit un piège",1,()=>st("hurt")+st("burn")],
- ["dry","Les dangers","pump_4","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
+ ["dry","Les dangers","pump_2","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
  ["mole","Les dangers","ach_mole","Coup de foudre poilu","Recevoir la taupe",1,()=>S.mole?1:0],
  ["meal","Les dangers","niche_1","La taupe a pris du bide","Nourrir la taupe 10 fois",10,()=>st("meal")],
  ["nap","Rigolos","ach_nap","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap")],
@@ -1874,7 +1880,7 @@ const EMO={"🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_
   "🎽":"ico_wardrobe","🦴":"res_fossiles",
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes",
   "⚡":"ui_energie","📦":"ui_stocks","🌙":"moon","☀":"sun","🐹":"mole_happy",
-  "⚒":"forge_4","➕":"infirm_4","🛏":"dorm_4","🛗":"lift_4","🧪":"lab_4","♨":"boiler_4","🌀":"fan_4","🚰":"pump_4","🏭":"smelter_4","❄":"cooler_4",
+  "⚒":"forge_2","➕":"infirm_2","🛏":"dorm_2","🛗":"lift_2","🧪":"lab_2","♨":"boiler_2","🌀":"fan_2","🚰":"pump_2","🏭":"smelter_2","❄":"cooler_2",
   "🧱":"cutter_1","🪚":"sawmill_1","🛒":"cart_1","🔭":"geo_1","🩹":"stretcher_1","🍺":"tavern_1","⚖":"market_1","🗿":"monument_1","🐾":"niche_1",
   "🤕":"ico_dizzy","📜":"ico_contrat","🌡":"ico_thermo","🔥":"res_feu",
   "👖":"ico_pants","🥾":"ico_boots","🧤":"ico_gloves","🪣":"ico_bucket","🐢":"ico_turtle","🌲":"ico_pine",
@@ -2039,11 +2045,10 @@ function render(){
       const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(gold.i===i?" gold":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
-        const camp=L===CAMP, tex=camp?"":ASSETS.layer[L], st=el.style;
-        const pas=12, rang=rowOf(i)-rowOf(cellsOf(L)[0]);
+        const tex=L===CAMP?"":`assets/sol_${solOf(S.level)}.jpg`, st=el.style; // une case = une image entière du sol de la couche
         st.backgroundImage = tex ? `url("${tex}")` : "";
-        st.backgroundSize = tex ? `${pas*100}%` : "";
-        st.backgroundPosition = tex ? `${i%COLS%pas/(pas-1)*100}% ${rang%pas/(pas-1)*100}%` : "";
+        st.backgroundSize = tex ? "100% 100%" : "";
+        st.backgroundPosition = "";
       }
       if(B){
         el.style.setProperty("--c",B.color);
@@ -2508,6 +2513,8 @@ function installHTML(){
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
  ["11.0","27/12/2026",["Le jeu passe en idle : chaque case creusée rapporte des pièces, et tout vaut plus à chaque couche","Plus de talents : les niveaux payés sont rendus en niveaux de bâtiment","Les mineurs et tous les bâtiments montent de niveau avec des pièces (Atelier), sans limite","Les arbres repoussent en 1 h au lieu de 10 h","Tous les 10 niveaux, un bâtiment demande aussi des minerais, des lingots ou des alliages","La roche durcit à chaque couche : courbe exponentielle","Vitesse x2 en C10, x3 en C25, x4 en C50","Un filon doré apparaît de temps en temps : touchez-le","Votre partie continue, avec des pièces offertes pour les couches déjà creusées"]],
+ ["10.20","27/12/2026",["Les bâtiments reprennent leur image de niveau 2, moins dorée"]],
+ ["10.19","27/12/2026",["Chaque couche a un seul sol, une image par case : terre, sable, pierre, marbre, granit ou basalte"]],
  ["10.18","27/12/2026",["Un mineur assommé remonte au camp"]],
  ["10.17","26/12/2026",["Puits d'expédition : la récompense vaut une fois et demie le minage d'un mineur en 1 h"]],
  ["10.16","26/12/2026",["La Niche fait venir la taupe, même avant la couche C10","La taupe a sa place dans l'Atelier, avec le bouton Nourrir et ses bonus"]],
