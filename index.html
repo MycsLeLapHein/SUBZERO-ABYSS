@@ -801,7 +801,14 @@ function craft(k,p,L){
 const sleepTime = ()=>built("dorm") ? (30-10*bonus("dorm"))*60 : 3600;
 /** Temps d'une case à force 1 : il monte de 30 % à chaque couche. */
 // +30 % par couche jusqu'à C40, puis +24 % ; le dernier terme compense les multiplicateurs du début
-const tileTime = n=>TILE0*Math.pow(HP_UP,Math.min(n,BEND))*Math.pow(HP_LATE,Math.max(0,n-BEND))*(1+Math.pow(Math.min(n,BEND)/KNEE,2));
+const tileTime = n=>TILE0*Math.pow(HP_UP,Math.min(n,BEND))*Math.pow(HP_LATE,Math.max(0,n-BEND))*(1+Math.pow(Math.min(n,BEND)/KNEE,2))*ramp(n);
+/** Du milieu de partie, là où l'équipe monte le plus vite : la roche y est plus dure. [couche, facteur] */
+const RAMP=[[8,1],[10,1.5],[15,3.5],[25,4],[40,4.5],[55,4.5],[70,2.5],[80,1.2],[90,1]];
+function ramp(n){
+  let [a,x]=RAMP[0]; if(n<=a) return x;
+  for(const [b,y] of RAMP){ if(n<=b) return x+(y-x)*(n-a)/(b-a||1); a=b; x=y; }
+  return x;
+}
 /** Temps d'une case pour un mineur, en secondes. */
 const digTime = w=>Math.max(MIN_DIG,tileTime(S.level)/((w?mineSpeed(w)*pickPower(w):speed())*campPower()));
 
@@ -1008,7 +1015,7 @@ function pickJob(b,d){
   const alloyGap=a=>(d[a]||0)-S.goods[a]-making(a);
   if(b.t==="ref"){
     const hold=levelDemand(); // les lingots attendus par un palier restent de côté
-    const ok=a=>recipeOf(a).every(m=>S.goods[lingot(m)]>Math.min(8,hold[lingot(m)]||0)) && free("Caillou")>=1;
+    const ok=a=>recipeOf(a).every(m=>S.goods[lingot(m)]>Math.min(2,hold[lingot(m)]||0)) && free("Caillou")>=1;
     if(b.al) return !full(b.al) && ok(b.al) ? b.al : null;
     return mostMissing(ALLOYS.map(a=>[a,alloyGap(a)])).find(ok)||null;
   }
@@ -2513,6 +2520,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["11.1","28/12/2026",["Courbe plus régulière : les couches C10 à C70 durent plus longtemps","La Raffinerie attend moins longtemps les lingots"]],
  ["11.0","27/12/2026",["Le jeu passe en idle : chaque case creusée rapporte des pièces, et tout vaut plus à chaque couche","Plus de talents : les niveaux payés sont rendus en niveaux de bâtiment","Les mineurs et tous les bâtiments montent de niveau avec des pièces (Atelier), sans limite","Les arbres repoussent en 1 h au lieu de 10 h","Plus profond, une tuile donne plus de minerai et de cailloux : +1 toutes les 10 couches","Tous les 10 niveaux, un bâtiment demande aussi des minerais, des lingots ou des alliages","La roche durcit à chaque couche : courbe exponentielle","Vitesse x2 en C10, x3 en C25, x4 en C50","Un filon doré apparaît de temps en temps : touchez-le","Votre partie continue, avec des pièces offertes pour les couches déjà creusées"]],
  ["10.20","27/12/2026",["Les bâtiments reprennent leur image de niveau 2, moins dorée"]],
  ["10.19","27/12/2026",["Chaque couche a un seul sol, une image par case : terre, sable, pierre, marbre, granit ou basalte"]],
