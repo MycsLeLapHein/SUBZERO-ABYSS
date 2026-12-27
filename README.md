@@ -2,6 +2,14 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
+## 11.0 : le jeu passe en idle
+
+- Chaque case creusée rapporte des pièces (+22 % par couche). La roche durcit de 30 % par couche jusqu'à C40, puis 27 %.
+- Mineurs et bâtiments montent de niveau avec des pièces (+15 % de prix par niveau). Tous les 10 niveaux, un bâtiment demande aussi minerais, lingots ou alliages.
+- Les talents sont supprimés : chaque niveau payé devient 5 niveaux du bâtiment.
+- Vitesse x2 en C10, x3 en C25, x4 en C50. Filon doré à toucher. Arbres : repousse en 1 h.
+- Les anciennes parties continuent, avec des pièces pour les couches déjà creusées.
+
 ## 10.0 : nouveau fichier « bâtiments » (docs/fichier-batiments-v2.pdf), en 5 étapes
 
 Étape 1 faite : briques (Taillerie, 1 brique en 20 s sans réserve de cailloux, stop à 100), 28 bâtiments avec maximums, Scierie, Wagonnet, Géologue, Niche.

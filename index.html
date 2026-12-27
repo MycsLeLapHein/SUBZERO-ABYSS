@@ -307,7 +307,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.gold{outline:2px solid #ffd54a;outline-offset:-2px;animation:orfilon .5s infinite alternate}
 .cell.gold::after{content:"✨";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:20px;z-index:4;pointer-events:none}
 @keyframes orfilon{from{box-shadow:inset 0 0 4px #ffd54a}to{box-shadow:inset 0 0 18px #ffd54a}}
-.uprow{display:flex;gap:6px;align-items:stretch}.uprow>.opt{flex:1;min-width:0}.uprow>.opt.max{flex:none;width:64px;text-align:center}
+#sheet .uprow{display:flex;gap:6px;align-items:stretch}#sheet .uprow>.opt{flex:1 1 0;width:auto;min-width:0}#sheet .uprow>.opt.max{flex:0 0 64px;text-align:center}
 </style>
 </head>
 <body>
@@ -807,7 +807,7 @@ const digTime = w=>Math.max(MIN_DIG,tileTime(S.level)/((w?mineSpeed(w)*pickPower
 
 /* ============ IDLE : des pièces, des niveaux et une courbe exponentielle ============
    La roche durcit et rapporte plus à chaque couche ; chaque niveau coûte 15 % de plus que le précédent. */
-const COST0=4, TILE0=2.5, HP_UP=1.30, KNEE=6, BEND=40, HP_LATE=1.24, EXTRA=.01, VAL_UP=1.22, COST_UP=1.15, MIN_DIG=.05;
+const COST0=4, TILE0=2.5, HP_UP=1.30, KNEE=6, BEND=40, HP_LATE=1.27, EXTRA=.01, VAL_UP=1.22, COST_UP=1.15, MIN_DIG=.05;
 const SPEEDS=[[1,0],[2,10],[3,25],[4,50]]; // vitesse, couche qui la débloque
 const GOLD_EVERY=60, GOLD_LIFE=25;
 const milestone = L=>Math.pow(2,Math.floor(L/25)); // tous les 25 niveaux, la force double
@@ -1352,9 +1352,10 @@ function complete(i,w){
   const qty=trapAt(i)>=0 ? 0 : lucky ? 2 : 1;
   if(!S.g[i]) earn(tileCoins(name)*(qty||1));
   delete S.prog[i];
-  let got=qty;
+  const haul=qty*(1+Math.floor(S.level/10)); // plus on descend, plus une tuile rapporte de matière
+  let got=haul;
   if(qty && name==="Caillou" && built("cart")){ // +10 % par Wagonnet, les fractions se cumulent
-    S.cartPart+=qty*CART_BONUS*count_("cart")*(1+levelBonus("cart")); const more=Math.floor(S.cartPart+1e-9); S.cartPart-=more; got+=more;
+    S.cartPart+=haul*CART_BONUS*count_("cart")*(1+levelBonus("cart")); const more=Math.floor(S.cartPart+1e-9); S.cartPart-=more; got+=more;
   }
   if(qty){ logLoot(name,addRes(name,got)); if(name!=="Caillou") count("vein"); }
   S.uses[i]=1;
@@ -1578,7 +1579,7 @@ function wikiHTML(tab){
     h+=`<h3>UNIQUES</h3>`+Object.entries(BUILD).filter(([,B])=>!B.multi).map(card).join("");
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
     h+=`<h3>CHARBON</h3><p>La Fonderie brûle 1 charbon par fournée, la Raffinerie 1 pour 3 alliages. Générateur, Climatisation, Station de pompage, Ventilation, Monte-charge, Géologue et chaque Cantine brûlent 1 charbon toutes les 2 h de minage, par la Centrale (6 machines par Centrale). Sans charbon, les fours s'arrêtent et les machines ne protègent plus. Le Géologue brûle aussi du charbon.</p>`;
-    h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, 22 % de plus à chaque couche, et la roche durcit à chaque couche. Avec les pièces (Atelier), les mineurs et tous les bâtiments montent de niveau sans limite, chaque niveau coûtant 15 % de plus. Forge et mineurs : la force double tous les 25 niveaux. Autres bâtiments : +1 % de minage par niveau, plus leur effet propre. Tous les 10 niveaux d'un bâtiment, un palier demande en plus des minerais, des lingots ou des alliages. Vitesse x2 en C10, x3 en C25, x4 en C50.</p>`;
+    h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, 22 % de plus à chaque couche, et la roche durcit à chaque couche. Avec les pièces (Atelier), les mineurs et tous les bâtiments montent de niveau sans limite, chaque niveau coûtant 15 % de plus. Une tuile donne 1 minerai ou caillou de plus toutes les 10 couches. Forge et mineurs : la force double tous les 25 niveaux. Autres bâtiments : +1 % de minage par niveau, plus leur effet propre. Tous les 10 niveaux d'un bâtiment, un palier demande en plus des minerais, des lingots ou des alliages. Vitesse x2 en C10, x3 en C25, x4 en C50.</p>`;
     h+=`<h3>DÉBUT DE PARTIE</h3><p>Tout se construit dès C0 : seul le prix compte. Aucun bâtiment n'est obligatoire. À partir de C1, sans Générateur d'O2 ou sans Cantine qui fonctionnent (Centrale et charbon), le minage est 20 % plus lent. Un arbre se coupe en 1 min et donne 25 bois. Les fours s'allument à partir de C1.</p><h3>STUFFS</h3><p>Au Vestiaire, 5 pièces par mineur : casque (minerai double), combinaison (travail avant de dormir), pantalon (cailloux doubles), bottes (bois), gants (minage). Un rang par alliage, aux couches C8, C16, C25, C50, C80, C120, C200, C400 et C800, puis un renfort toutes les 100 couches dès C900. Les stuffs ne protègent pas des pièges.</p><h3>MINEURS</h3><p>1 au départ, puis aux couches C3, C10, C50 et C200. Une Cantine nourrit 3 mineurs. Après 4 h de travail, un mineur dort 1 h ; 30 min avec le Dortoir ; jusqu'à 20 min avec ses niveaux.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6 et ne se voient qu'une fois découverts. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; l'Infirmerie, le Vestiaire (rocher), le Monte-charge (trou) et le Brancard raccourcissent, sans descendre sous 30 s. 💧 Eau (C8) et 🌋 lave (C13) inondent leurs cases puis coulent d'une case toutes les 2 min jusqu'au double : personne ne traverse, et un mineur touché est assommé 5 min. La Station de pompage assèche, ou un mineur le fait à la main. ☁️ Gaz (C11) : il se répand sur 8 cases et ralentit de 25 à 50 % les mineurs dedans ou à côté, jusqu'à la fin de la couche ou jusqu'à la Ventilation.</p><h3>CINQ LIEUX À VISITER</h3><p>🧭 Puits : un mineur part 1 h pour 5 charbons et rapporte une fois et demie ce qu'il aurait miné en 1 h à votre couche. 🍺 Taverne : miner 50 tuiles dans la journée donne +10 % de minage pendant 30 min. 📜 Comptoir : une fois par jour, 10 lingots contre une des 12 pièces de collection, exposées au Musée. ⚖ Marché : 3 minerais contre 1 autre déjà découvert. 🗿 Monument : étages sans fin, décoratifs, payés en minerais et en briques.</p><h3>TEMPÉRATURE</h3><p>Dès C6, chaque couche est froide, tempérée ou chaude. Chaude : les mineurs dorment après 3 h de travail au lieu de 4. Froide : chaque Cantine brûle 2 fois plus de charbon. La Climatisation alimentée annule les deux.</p>`;
   } else if(tab==="team"){
@@ -2512,7 +2513,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
- ["11.0","27/12/2026",["Le jeu passe en idle : chaque case creusée rapporte des pièces, et tout vaut plus à chaque couche","Plus de talents : les niveaux payés sont rendus en niveaux de bâtiment","Les mineurs et tous les bâtiments montent de niveau avec des pièces (Atelier), sans limite","Les arbres repoussent en 1 h au lieu de 10 h","Tous les 10 niveaux, un bâtiment demande aussi des minerais, des lingots ou des alliages","La roche durcit à chaque couche : courbe exponentielle","Vitesse x2 en C10, x3 en C25, x4 en C50","Un filon doré apparaît de temps en temps : touchez-le","Votre partie continue, avec des pièces offertes pour les couches déjà creusées"]],
+ ["11.0","27/12/2026",["Le jeu passe en idle : chaque case creusée rapporte des pièces, et tout vaut plus à chaque couche","Plus de talents : les niveaux payés sont rendus en niveaux de bâtiment","Les mineurs et tous les bâtiments montent de niveau avec des pièces (Atelier), sans limite","Les arbres repoussent en 1 h au lieu de 10 h","Plus profond, une tuile donne plus de minerai et de cailloux : +1 toutes les 10 couches","Tous les 10 niveaux, un bâtiment demande aussi des minerais, des lingots ou des alliages","La roche durcit à chaque couche : courbe exponentielle","Vitesse x2 en C10, x3 en C25, x4 en C50","Un filon doré apparaît de temps en temps : touchez-le","Votre partie continue, avec des pièces offertes pour les couches déjà creusées"]],
  ["10.20","27/12/2026",["Les bâtiments reprennent leur image de niveau 2, moins dorée"]],
  ["10.19","27/12/2026",["Chaque couche a un seul sol, une image par case : terre, sable, pierre, marbre, granit ou basalte"]],
  ["10.18","27/12/2026",["Un mineur assommé remonte au camp"]],
