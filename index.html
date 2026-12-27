@@ -250,10 +250,7 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .cell.build .bi{font-size:18px;line-height:1}
 /* bon voisinage, dans la fiche : « +25 % » en vert quand il joue, en rouge sinon */
 
-/* roches : seule la teinte change ; pièges : visibles une fois déclenchés (les nappes, tout de suite) */
-.cell.rk .deco{inset:0;box-shadow:inset .5px .5px 0 #0008;background:var(--rk) var(--rx,0) var(--ry,0)/200% 200%} /* une image de roche couvre 2×2 cases */
-.cell.rk:nth-child(even){--rx:100%} .row:nth-child(even)>.cell.rk{--ry:100%}
-.cell.rk-terre{--rk:url(assets/sol_terre.jpg)}.cell.rk-sable{--rk:url(assets/sol_sable.jpg)}.cell.rk-pierre{--rk:url(assets/sol_pierre.jpg)}.cell.rk-marbre{--rk:url(assets/sol_marbre.jpg)}.cell.rk-granit{--rk:url(assets/sol_granit.jpg)}.cell.rk-basalte{--rk:url(assets/sol_basalte.jpg)}
+/* la roche montre le sol de la couche ; pièges : visibles une fois déclenchés (les nappes, tout de suite) */
 .cell.dug.rk .deco{display:none}
 .cell.tp .deco{display:block;inset:0;border-radius:0;background:var(--tp) center/cover no-repeat}
 .cell.tp-r{--tp:url(assets/boulder_1.png)}.cell.dug.tp-r .deco{animation:rochertombe .35s ease-in}@keyframes rochertombe{from{translate:0 -100%}}.cell.tp-t{--tp:radial-gradient(ellipse at 50% 58%,#000 0 34%,#000a 46%,#0000 60%)}
@@ -359,7 +356,6 @@ const resImg = n=>PICS[n];
 const ASSETS = {
   miner: { dig:null, walk:null, sleep:null },   // 3 états du mineur
   skin: [ mineurImg("nova"), mineurImg("brick"), mineurImg("iris"), mineurImg("max"), mineurImg("rosa") ],   // dans l'ordre de CREW
-  layer: {2:"assets/layer_01.jpg"},  // tuiles sans raccord (couche 0)
   building: {},   // rempli plus bas, avec les images des bâtiments
 };
 
@@ -713,6 +709,16 @@ const kindAt = i=>{
 };
 let level=0; // numéro de la couche : C0, puis C1, C2…
 const KIND = Array.from({length:N},(_,i)=>kindAt(i));
+/* le sol d'une couche : un seul par couche, tiré au hasard (toujours le même pour un numéro donné), jamais le même que la couche d'avant ; les roches dures arrivent en descendant */
+const SOLS=[[0,["terre","sable","pierre"]],[6,["terre","sable","pierre","marbre"]],[11,["sable","pierre","marbre","granit"]],[16,["pierre","marbre","granit","basalte"]]];
+const solMemo=["terre"];
+function solOf(n){
+  for(let k=solMemo.length;k<=n;k++){
+    const t=SOLS.filter(z=>k>=z[0]).pop()[1].filter(x=>x!==solMemo[k-1]);
+    solMemo.push(t[(Math.imul(k,2654435761)>>>16)%t.length]);
+  }
+  return solMemo[n];
+}
 let VEINS={}, LAYER=null;
 const gemName = i=>VEINS[i];
 const cellNo = i=>i-(2+DEPTH)*COLS; // place d'une case dans les 144 de la couche
@@ -1970,11 +1976,10 @@ function render(){
       const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
-        const camp=L===CAMP, tex=camp?"":ASSETS.layer[L], st=el.style;
-        const pas=12, rang=rowOf(i)-rowOf(cellsOf(L)[0]);
+        const tex=L===CAMP?"":`assets/sol_${solOf(S.level)}.jpg`, st=el.style; // une case = une image entière du sol de la couche
         st.backgroundImage = tex ? `url("${tex}")` : "";
-        st.backgroundSize = tex ? `${pas*100}%` : "";
-        st.backgroundPosition = tex ? `${i%COLS%pas/(pas-1)*100}% ${rang%pas/(pas-1)*100}%` : "";
+        st.backgroundSize = tex ? "100% 100%" : "";
+        st.backgroundPosition = "";
       }
       if(B){
         el.style.setProperty("--c",B.color);
@@ -2439,6 +2444,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.19","27/12/2026",["Chaque couche a un seul sol, une image par case : terre, sable, pierre, marbre, granit ou basalte"]],
  ["10.18","27/12/2026",["Un mineur assommé remonte au camp"]],
  ["10.17","26/12/2026",["Puits d'expédition : la récompense vaut une fois et demie le minage d'un mineur en 1 h"]],
  ["10.16","26/12/2026",["La Niche fait venir la taupe, même avant la couche C10","La taupe a sa place dans l'Atelier, avec le bouton Nourrir et ses bonus"]],
