@@ -872,8 +872,8 @@ const lacksCare = ()=>S.level>=1 && careMissing().length>0;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
 const canDeck = ()=>false;
-// les anciens bâtiments montrent toujours leur stade 4 : pleine taille, comme les neufs qui n'ont qu'une image
-["o2","food","ref","power","forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","smelter"].forEach(k=>ASSETS.building[k]=[`assets/${k}_4.png`]);
+// une seule image par bâtiment : les anciens montrent leur stade 2 (choix de Mycs)
+["o2","food","ref","power","forge","infirm","dorm","lift","lab","boiler","fan","pump","cooler","wardrobe","smelter"].forEach(k=>ASSETS.building[k]=[`assets/${k}_2.png`]);
 // la Climatisation et la Charbonnière reprennent les images d'anciens bâtiments
 ASSETS.building.clim=ASSETS.building.cooler;
 ASSETS.building.charbo=ASSETS.building.boiler;
@@ -1401,13 +1401,13 @@ const ACHIEVEMENTS = [
  ["duo","Le camp","ach_duo","Enfin quelqu'un à qui râler","Accueillir un 2e mineur",2,()=>S.workers.length],
  ["team","Le camp","ach_team","La bande des cinq zigotos","Avoir les 5 mineurs",5,()=>S.workers.length],
  ["gear","Le camp","wardrobe_1","Relooking de chantier","Fabriquer une pièce d'équipement",1,gearCount],
- ["gearfull","Le camp","wardrobe_4","Chic comme un sou neuf","Équiper les 5 pièces sur un mineur",5,()=>Math.max(0,...S.workers.map(w=>STUFF.PIECES.filter(p=>lvl(w,p)>0).length))],
+ ["gearfull","Le camp","wardrobe_2","Chic comme un sou neuf","Équiper les 5 pièces sur un mineur",5,()=>Math.max(0,...S.workers.map(w=>STUFF.PIECES.filter(p=>lvl(w,p)>0).length))],
  ["brick","Industrie","cutter_1","Trois petits cochons approuvent","Avoir 100 briques en stock",100,()=>S.res.Brique],
  ["ingot1","Industrie","ach_ingot1","Ça coule tout seul","Produire un lingot",1,()=>st("lingot")],
  ["blevel","Industrie","warehouse_1","Gonflé à bloc","Monter un bâtiment multiple au niveau 8",8,()=>Math.max(1,...Object.values(S.blevel))],
  ["max","Industrie","ach_max","Il a lu le mode d'emploi","Monter un talent au niveau 3",3,talentTop],
  ["lvl6","Industrie","ach_lvl6","Cerveau en surchauffe","Monter un talent au niveau 6",6,talentTop],
- ["talents","Industrie","lab_4","Monsieur Je-sais-tout","Avoir les 9 talents",9,()=>TALENTS.filter(k=>talent(k)>0).length],
+ ["talents","Industrie","lab_2","Monsieur Je-sais-tout","Avoir les 9 talents",9,()=>TALENTS.filter(k=>talent(k)>0).length],
  ["trip","Les lieux","well_1","Carte postale du fond","Terminer une expédition du Puits",1,()=>st("trip")],
  ["trip25","Les lieux","well_1","Il ne rentre plus à la maison","Terminer 25 expéditions",25,()=>st("trip")],
  ["quest","Les lieux","tavern_1","Tournée générale !","Réussir une quête de la Taverne",1,()=>st("quest")],
@@ -1420,7 +1420,7 @@ const ACHIEVEMENTS = [
  ["coll1","Trésors","counter_1","Bibelot numéro un","Gagner une pièce de collection au Comptoir",1,()=>S.pieces.length],
  ["coll12","Trésors","museum_1","Le grenier de mamie","Réunir les 12 pièces du Comptoir",12,()=>S.pieces.length],
  ["trap","Les dangers","stretcher_1","Aïe aïe aïe","Un mineur subit un piège",1,()=>st("hurt")+st("burn")],
- ["dry","Les dangers","pump_4","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
+ ["dry","Les dangers","pump_2","Serpillière en chef","Assécher 10 cases à la main",10,()=>st("dry")],
  ["mole","Les dangers","ach_mole","Coup de foudre poilu","Recevoir la taupe",1,()=>S.mole?1:0],
  ["meal","Les dangers","niche_1","La taupe a pris du bide","Nourrir la taupe 10 fois",10,()=>st("meal")],
  ["nap","Rigolos","ach_nap","Sieste syndicale","Un mineur s'endort d'épuisement",1,()=>st("nap")],
@@ -1813,7 +1813,7 @@ const EMO={"💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_hourglass","🚚":
   "🎽":"ico_wardrobe","🦴":"res_fossiles",
   "🍲":"ui_mange","💤":"ui_dort","⚠":"ui_epuise","🔒":"ui_lock","⛏":"ui_front","📖":"ui_encyclo","🏛":"ui_musee","🏆":"ui_succes",
   "⚡":"ui_energie","📦":"ui_stocks","🌙":"moon","☀":"sun","🐹":"mole_happy",
-  "⚒":"forge_4","➕":"infirm_4","🛏":"dorm_4","🛗":"lift_4","🧪":"lab_4","♨":"boiler_4","🌀":"fan_4","🚰":"pump_4","🏭":"smelter_4","❄":"cooler_4",
+  "⚒":"forge_2","➕":"infirm_2","🛏":"dorm_2","🛗":"lift_2","🧪":"lab_2","♨":"boiler_2","🌀":"fan_2","🚰":"pump_2","🏭":"smelter_2","❄":"cooler_2",
   "🧱":"cutter_1","🪚":"sawmill_1","🛒":"cart_1","🔭":"geo_1","🩹":"stretcher_1","🍺":"tavern_1","⚖":"market_1","🗿":"monument_1","🐾":"niche_1",
   "🤕":"ico_dizzy","📜":"ico_contrat","🌡":"ico_thermo","🔥":"res_feu",
   "👖":"ico_pants","🥾":"ico_boots","🧤":"ico_gloves","🪣":"ico_bucket","🐢":"ico_turtle","🌲":"ico_pine",
@@ -2444,6 +2444,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.20","27/12/2026",["Les bâtiments reprennent leur image de niveau 2, moins dorée"]],
  ["10.19","27/12/2026",["Chaque couche a un seul sol, une image par case : terre, sable, pierre, marbre, granit ou basalte"]],
  ["10.18","27/12/2026",["Un mineur assommé remonte au camp"]],
  ["10.17","26/12/2026",["Puits d'expédition : la récompense vaut une fois et demie le minage d'un mineur en 1 h"]],
