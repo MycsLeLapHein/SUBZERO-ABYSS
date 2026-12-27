@@ -1090,8 +1090,10 @@ function trapMalus(t){
   if(built("stretcher") && S.workers.length>=2) m-=60+60*bonus("stretcher");
   return Math.round(Math.max(TRAP_MIN,m));
 }
-/** Le mineur ne fait plus rien pendant ce temps. */
+/** Le mineur remonte au bas du camp et ne fait plus rien pendant ce temps. */
 function stun(w,time){
+  if(layerOf(w.pos)===MINE) w.pos=firstCell(MINE)-COLS+w.pos%COLS;
+  w.step=0; w.chop=0;
   w.malus=Math.max(w.malus||0,time); w.goal=null; w.dry=null; w.state="stun"; S.log.hurt++;
 }
 function springTrap(i,w){
@@ -1118,7 +1120,7 @@ function springTrap(i,w){
   if(t==="w"||t==="l") evacuate(w);
   const icon={r:"💥",t:"🕳",w:"💧",l:"🌋"}[t];
   const what={r:`Un rocher tombe sur ${esc(w.name)}`,t:`${esc(w.name)} tombe dans un trou`,w:`${esc(w.name)} manque de se noyer`,l:`${esc(w.name)} est brûlé`}[t];
-  return `${icon} ${name} ! ${what}.<br><small>Assommé pendant ${fmt(time)}.</small>`;
+  return `${icon} ${name} ! ${what}.<br><small>Assommé pendant ${fmt(time)}, au camp.</small>`;
 }
 /* ---------- eau et lave : elles coulent d'une case toutes les 2 min, jusqu'au double ---------- */
 /** Sort un mineur du liquide : la case sèche la plus proche. */
@@ -2437,6 +2439,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["10.18","27/12/2026",["Un mineur assommé remonte au camp"]],
  ["10.17","26/12/2026",["Puits d'expédition : la récompense vaut une fois et demie le minage d'un mineur en 1 h"]],
  ["10.16","26/12/2026",["La Niche fait venir la taupe, même avant la couche C10","La taupe a sa place dans l'Atelier, avec le bouton Nourrir et ses bonus"]],
  ["10.15","26/12/2026",["L'heure réelle passe tout en haut à droite, à côté du logo"]],
