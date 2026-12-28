@@ -25,3 +25,6 @@ Au fond, des pièges, des nappes d'eau ou de lave, des poches de gaz, le froid e
 ## Aller plus loin
 
 Le jeu continue fermé, à vitesse réduite et pour une durée limitée. Les vitesses x2 et x3 se débloquent. Avec le Monument et la couche C120, l'Ascension permet de recommencer contre des Éclats d'Abysse, qui donnent un bonus permanent.
+
+## 12.22 : rythme long (publiée le 28/12)
+Valeurs de Mycs : bonus des bâtiments en additif, tileHP 25 / 1,145, MIN_DIG 0,30, niveaux de mineurs ×1,24 et ×1,8 tous les 10, stuff 1,08, Forge 1,15 / 0,05. Simulé (joueur actif) : C160 en 13 à 18 h, sous la cible de 30 h.
