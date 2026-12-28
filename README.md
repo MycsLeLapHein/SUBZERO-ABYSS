@@ -2,6 +2,10 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
+## 11.3 : tout va 3 fois plus vite
+
+Constante `PACE` dans `index.html` : elle multiplie le temps du jeu (mineurs, fours, ateliers, arbres, sommeil, malus). Les durées des règles ci-dessous sont en temps de jeu.
+
 ## 11.0 : le jeu passe en idle
 
 - Chaque case creusée rapporte des pièces (+22 % par couche). La roche durcit de 30 % par couche jusqu'à C40, puis 27 %.
