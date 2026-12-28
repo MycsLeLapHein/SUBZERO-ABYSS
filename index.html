@@ -621,7 +621,7 @@ function genLayer(n,seed){
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
   // multiples : max = nombre d'exemplaires
-  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"Change les cailloux en briques : de 4 à 2 cailloux par brique. Laisse 50 cailloux de côté" },
+  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"Change les cailloux en briques : de 4 à 2 cailloux par brique. Laisse 20 cailloux de côté" },
   sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Bois en continu, production doublée tous les 25 niveaux" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:3, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
@@ -706,7 +706,7 @@ const PIECE={
 };
 const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
 const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=3600, CHOP_TIME=60;
-const CUT_KEEP=50; // cailloux que la Taillerie laisse toujours, pour construire et les fours
+const CUT_KEEP=20; // cailloux que la Taillerie laisse toujours, pour construire et les fours
 const STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
 const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
@@ -877,7 +877,7 @@ function campPower(){ return forgeMult()*globalMult()*prestigeMult(); }
 function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult(); }
 const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
-const tileYield = name=>name==="Caillou"?1:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
+const tileYield = name=>name==="Caillou"?2:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
 const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
 function earn(c){ S.coins+=c; }
 /** Pièces par seconde de l'équipe au travail, pour les primes. */
@@ -2694,6 +2694,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.12","28/12/2026",["Une tuile de roche donne 2 cailloux","La Taillerie ne garde plus que 20 cailloux de côté"]],
  ["12.11","28/12/2026",["Descriptions des bâtiments sans formules de calcul"]],
  ["12.10","28/12/2026",["Nouvelle image pour les briques"]],
  ["12.9","28/12/2026",["Chaque succès a son image ; nouvelles images pour les éclats, le filon doré, les vitesses et l'Ascension"]],
