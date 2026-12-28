@@ -71,3 +71,6 @@ PV des tuiles 1,135 ; la tuile repaie 100 % de la valeur du minerai (le 30 % de 
 
 ## 12.4 : correctifs de Mycs après 18 h de test (publiée le 28/12)
 tierCostScale 12, tierProdScale 9, PV 1,135. Vitesses x2 = 15 000 + 15 Fer blanc, x3 = 120 M + 30 Stellarium (la Raffinerie les fabrique). Brancard : assommage divisé par 2 ; eau/lave passent par trapMalus. Boussole : or d'une couche au départ. Simulé : C160 en 2,7 à 3,5 h.
+
+## 12.5 : équipe équilibrée (publiée le 28/12)
+Même prix de montée (15 × 1,15^n) et même force P(n) × 2^floor(n/10) pour les 5 mineurs ; recrutement toujours par paliers. tierProdScale n'est plus utilisé. Simulé : C160 en 2,2 à 3,2 h.

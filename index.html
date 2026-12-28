@@ -862,9 +862,8 @@ const PACE=1; // rythme de base du jeu à vitesse x1
 /** Durée réelle d'un compte à rebours du jeu, au rythme et à la vitesse choisis. */
 const dur = s=>fmt(s/(PACE*gameSpeed()));
 const pickLvl = w=>w.lvl||1;
-/** Force de base : Nova 1, Brick 14, Iris 2 744, Max 537 824, Rosa 105 M, puis × P(n). */
-const baseForce = k=>Math.pow(SPEC.tierProdScale,MINER_TIER[k]-1); // k = m − 1
-const pickPower = w=>baseForce(Math.max(0,S.workers.indexOf(w)))*prod(pickLvl(w));
+/** Les 5 mineurs sont égaux (Mycs) : P(n), doublé en plus tous les 10 niveaux. */
+const pickPower = w=>prod(pickLvl(w))*Math.pow(2,Math.floor(pickLvl(w)/10));
 const bCount = (t,n=bLevel(t))=>built(t)?n:0; // niveau du bâtiment, 0 s'il n'est pas posé
 const sq = k=>bCount(k);
 /** Forge : 1,22^(palier de pioche) × (1 + 0,10 n) ; un palier de pioche tous les 10 niveaux. */
@@ -909,7 +908,7 @@ function payBuild(key){
   if(S.coins<c || !pay(buildCost(key))) return false;
   S.coins-=c; return true;
 }
-const minerBase = k=>tierPrice(MINER_TIER[k]); // Coût(n) = C0 × 1,15^n
+const minerBase = ()=>SPEC.baseCost; // même prix de montée pour les 5 : 15 × 1,15^n
 const nextPrice = (base,L,t)=>base*Math.pow(t?growth(t):SPEC.costGrowth,L);
 /* ---------- Ascension du Monument (spécification de Mycs, 12.1) ---------- */
 const ASC_MIN_LAYER=120;
@@ -966,7 +965,7 @@ function ascHTML(){
   return h;
 }
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
-/** Les 5 mineurs (table de Mycs) : paliers T1, T2, T4, T6, T8. Prix C0 = 15 × 38^(T−1), force de base 14^(T−1). */
+/** Recrutement des 5 mineurs : paliers T1, T2, T4, T6, T8. */
 const MINER_TIER=[1,2,4,6,8];
 const recruitBase = m=>m<=1?0:tierPrice(MINER_TIER[m-1]);
 const recruitPrice = m=>recruitBase(m)*echoMult(upLvl("echo")); // Écho des mineurs
@@ -1721,7 +1720,7 @@ function wikiHTML(tab){
     h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 11,5 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C160 ; au-delà, 100 couches par niveau de Générateur.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard le divise par 2.</p>`;
   } else if(tab==="team"){
-    h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus et creuse bien plus fort.</p>`+CREW.slice(0,5).map(([n],k)=>{
+    h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus, puis monte au même prix que les autres. Force ×2 tous les 10 niveaux.</p>`+CREW.slice(0,5).map(([n],k)=>{
       const key=look(k), [tag,story]=STORIES[key];
       const when=S.workers[k]?"Dans l'équipe":`À recruter dans l'Atelier : ${coins(recruitPrice(k+1))}`;
       return entry(pic(`assets/portrait_${key}.png`),S.workers[k]?esc(S.workers[k].name):n,when,`<em>${tag} ${story}</em>`);
@@ -2415,7 +2414,7 @@ const recruitHTML = ()=>{
   if(m>CREW.length) return "";
   return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m})`:coins(recruitPrice(m)),m>places()||S.coins<recruitPrice(m));
 };
-const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · une case en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
+const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · ×2 au niv. ${10*(Math.floor(pickLvl(w)/10)+1)} · une case en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(t){
   if(!built(t) || t==="monument") return "";
@@ -2669,6 +2668,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.5","28/12/2026",["Les 5 mineurs sont égaux : même force et même prix par niveau","Force doublée en plus tous les 10 niveaux"]],
  ["12.4","28/12/2026",["Prix des bâtiments et des mineurs très réduits, forces des mineurs ajustées","Vitesses x2 et x3 bien moins chères ; la Raffinerie fabrique leurs alliages","Brancard : mineurs assommés 2 fois moins longtemps ; eau et lave profitent de l’Infirmerie","Boussole abyssale : on repart avec un coffre d’or"]],
  ["12.3","28/12/2026",["5 mineurs au plus, chacun bien plus fort et plus cher que le précédent","La Cantine donne 1 place par niveau","Les mineurs au-delà de 5 sont remboursés"]],
  ["12.2","28/12/2026",["Chaque nouveau mineur est plus fort que le précédent (×3,74) : ses niveaux valent enfin leur prix","Pour garder le rythme : tuiles un peu plus dures et moins de pièces par tuile de minerai"]],
