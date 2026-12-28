@@ -577,7 +577,7 @@ function genLayer(n,seed){
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
   // multiples : max = nombre d'exemplaires
-  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"4 cailloux donnent 1 brique, en 7 s, sans charbon" },
+  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"4 cailloux donnent 1 brique, en 7 s. Laisse 50 cailloux de côté" },
   sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Coupe seule 1 arbre toutes les 3 min 20" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"1 bois donne 1 charbon, en 20 s" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:3, cost:{Cuivre:6,Brique:5}, desc:"6 minerais identiques, 3 cailloux et 1 charbon donnent 3 lingots, en 1 min" },
@@ -663,6 +663,7 @@ const PIECE={
 };
 const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
 const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=3600, CHOP_TIME=60;
+const CUT_KEEP=50; // cailloux que la Taillerie laisse toujours, pour construire et les fours
 const CHARBO_TIME=60, CART_BONUS=.1, CUT_TIME=20, SAW_TIME=600, CUT_STONE=4, BRICK_CAP=100, BATCH_TIME=180, FUEL_EACH=7200, PLANT_SIZE=6, STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
 const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
@@ -816,7 +817,7 @@ const digTime = w=>Math.max(MIN_DIG,tileTime(S.level)/((w?mineSpeed(w)*pickPower
    La roche durcit et rapporte plus à chaque couche ; chaque niveau coûte 15 % de plus que le précédent. */
 const COST0=4, TILE0=2.5, HP_UP=1.30, KNEE=6, BEND=40, HP_LATE=1.27, EXTRA=.01, VAL_UP=1.22, COST_UP=1.15, MIN_DIG=.05;
 const SPEEDS=[[1,0],[2,10],[3,25],[4,50]]; // vitesse, couche qui la débloque
-const GOLD_EVERY=30, GOLD_LIFE=25;
+const GOLD_EVERY=30, GOLD_LIFE=25, MOLE_FETCH=6; // secondes que met la taupe à rapporter un filon
 const PACE=3; // tout le jeu tourne 3 fois plus vite : mineurs, fours, ateliers, arbres, sommeil, malus
 /** Durée réelle d'un compte à rebours du jeu, au rythme et à la vitesse choisis. */
 const dur = s=>fmt(s/(PACE*gameSpeed()));
@@ -895,16 +896,21 @@ let gold={i:null,t:GOLD_EVERY};
 function goldTick(dt){
   if(quiet) return;
   gold.t-=dt;
+  // la taupe nourrie file sur le filon doré et le rapporte
+  if(gold.i!==null && S.mole && moleAwake() && !S.g[gold.i]){
+    S.mole.at=gold.i; S.mole.t=0;
+    if(gold.t<=GOLD_LIFE-MOLE_FETCH) return takeGold(true);
+  }
   if(gold.i!==null && (gold.t<=0 || S.g[gold.i])){ gold.i=null; gold.t=GOLD_EVERY; return; }
   if(gold.i===null && gold.t<=0){
     const list=cellsOf(MINE).filter(i=>!S.g[i]);
     if(list.length){ gold.i=list[Math.floor(Math.random()*list.length)]; gold.t=GOLD_LIFE; }
   }
 }
-function takeGold(){
+function takeGold(mole){
   const c=income()*45+20*Math.pow(VAL_UP,S.level)*coinMult();
   earn(c); gold.i=null; gold.t=GOLD_EVERY; count("gold"); sfx("coffre",.4);
-  toast(`✨ Filon doré !<br><small>+ ${coins(c)}</small>`,2500);
+  toast(`${mole?"🐹 La taupe rapporte le filon doré !":"✨ Filon doré !"}<br><small>+ ${coins(c)}</small>`,2500);
 }
 
 /* ---------- mineurs ---------- */
@@ -1039,7 +1045,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t==="cutter"){ // la Taillerie s'arrête à 100 briques
-      if(S.res.Caillou<CUT_STONE || S.res.Brique>=BRICK_CAP || full("Brique")) continue;
+      if(S.res.Caillou<CUT_KEEP+CUT_STONE || S.res.Brique>=BRICK_CAP || full("Brique")) continue;
       if((b.p=(b.p||0)+dt/CUT_TIME)>=1){ // les fractions de caillou économisées se cumulent
         b.p-=1; S.cutPart+=CUT_STONE*(1-levelBonus("cutter"));
         const q=Math.floor(S.cutPart+1e-9); S.cutPart-=q; S.res.Caillou-=q; S.res.Brique++;
@@ -1408,7 +1414,7 @@ function jobsHTML(i){
   if(b.t==="charbo") now=b.paused?"En pause.":full("Charbon")?"Réserve de charbon pleine.":S.res.Bois<1?"Attend du bois : envoyez un mineur couper.":"Fait du charbon.";
   else now=b.paused?"En pause.":b.job?`En cours : ${b.t==="smelter"?"3 × ":""}${b.job}, encore ${dur((1-b.p)*BATCH_TIME/(1+levelBonus(b.t)))}.`
     :S.res.Charbon<1&&!(b.c>0)?"Arrêté : plus de charbon.":"Attend : rien à produire, ou il manque des ingrédients.";
-  if(b.t==="cutter") now=b.paused?"En pause.":S.res.Brique>=BRICK_CAP?`Assez de briques (${BRICK_CAP}).`:S.res.Caillou<CUT_STONE?`Attend des cailloux (${CUT_STONE} par brique).`:"Taille des briques.";
+  if(b.t==="cutter") now=b.paused?"En pause.":S.res.Brique>=BRICK_CAP?`Assez de briques (${BRICK_CAP}).`:S.res.Caillou<CUT_KEEP+CUT_STONE?`Laisse ${CUT_KEEP} cailloux de côté pour construire : attend d'en avoir plus.`:"Taille des briques.";
   if(b.t==="sawmill") now=b.paused?"En pause.":full("Bois")?"Stock de bois plein.":!standing()?"Attend qu'un arbre repousse.":`Prochain arbre coupé dans ${dur((1-(b.p||0))*SAW_TIME)}.`;
   if(S.level===0 && (b.t==="smelter"||b.t==="ref")) now="Les fours s'allument à partir de la couche C1.";
   let h=`<p>${now}</p>`+opt("pause",b.paused?"▶ Remettre en route":"⏸ Mettre en pause","Aucune ressource perdue");
@@ -1653,7 +1659,7 @@ function moleHTML(){
   return `<p>${fed?`🐹 La taupe est nourrie : encore <b>${fmt(S.mole.food)}</b>.`:"💤 La taupe a faim : elle dort, sans boost ni pénalité."}</p>`+
     opt("molefeed","🍲 Nourrir",`${MOLE_FOOD} cailloux (vous : ${S.res.Caillou}) · repas de 8 h, sans cumul`,S.res.Caillou<MOLE_FOOD);
 }
-function moleSheet(){ return head("🐹 La taupe")+moleHTML()+"<p>Nourrie, elle se promène dans la couche et fait semblant de creuser. Un mineur à 4 cases ou moins d'elle mine 10 % plus vite, 15 % avec la Niche. Jeu fermé, toute l'équipe mine 3 % plus vite jusqu'à la fin du repas.</p>"; }
+function moleSheet(){ return head("🐹 La taupe")+moleHTML()+"<p>Nourrie, elle se promène dans la couche, fait semblant de creuser et va chercher les filons dorés pour vous. Un mineur à 4 cases ou moins d'elle mine 10 % plus vite, 15 % avec la Niche. Jeu fermé, toute l'équipe mine 3 % plus vite jusqu'à la fin du repas.</p>"; }
 const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
 const moleArt={};
@@ -2098,7 +2104,7 @@ function render(){
     const card=$("#crew").children[k];
     const label="● "+w.name; if(card.children[0]._t!==label) card.children[0].textContent=card.children[0]._t=label;
     const help=boosted(w);
-    setHTML(card.children[1], icons(stateTxt(w))+(help?` <b class="boost">+${Math.round(nearBoost()*100)}%</b>`:""));
+    setHTML(card.children[1], (feltTemp()==="hot"&&S.level>=6?"🔥 ":"")+icons(stateTxt(w))+(help?` <b class="boost">+${Math.round(nearBoost()*100)}%</b>`:""));
     m.classList.toggle("boost",help); if(help) m.dataset.boost=`+${Math.round(nearBoost()*100)}%`;
     const left=clamp(100-100*w.up/awake(w));
     card.children[3].firstChild.style.width=left+"%";
@@ -2524,6 +2530,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["11.4","28/12/2026",["La Taillerie laisse toujours 50 cailloux de côté","La chaleur se voit : 🔥 sur la carte du mineur, et le détail du malus sur sa fiche","La taupe nourrie va chercher les filons dorés et vous rapporte les pièces"]],
  ["11.3","28/12/2026",["Tout le jeu va 3 fois plus vite : mineurs, fours, ateliers, arbres, sommeil et temps assommé","Le filon doré apparaît deux fois plus souvent","Coups de pioche plus vifs"]],
  ["11.2","28/12/2026",["La bande de roche sous l'entrée est retirée"]],
  ["11.1","28/12/2026",["Courbe plus régulière : les couches C10 à C70 durent plus longtemps","La Raffinerie attend moins longtemps les lingots"]],
@@ -2771,7 +2778,7 @@ function renderMiner(k){
     el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
       `<img class="portrait" src="assets/portrait_${LOOK[k]}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
-      `<p id="mdo"></p><p id="mtime"></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
+      `<p id="mdo"></p><p id="mtime"></p><p id="mtemp" class="warn" hidden></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
       opt("gear","🎽 Équipement","Les 5 pièces de ce mineur",false,`data-k="${k}"`)+
       opt("wood","🪓 Bois / mine","",false,`data-k="${k}" id="mwood"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
@@ -2790,6 +2797,10 @@ function renderMiner(k){
   else if(w.state==="dig") time=`⏱ Temps restant sur la case : ${dur(remaining(w.goal))}`;
   else time=`Sommeil dans ${dur(Math.max(0,awake(w)-w.up))} de travail.`;
   set("mtime",time);
+  const felt=feltTemp(), th=$("#mtemp"); th.hidden=S.level<6;
+  set("mtemp",felt==="hot"?`🔥 Il a chaud : il se fatigue plus vite et dort après ${dur(awake(w))} de travail au lieu de ${dur(awake(w)+HOT_TIRED)}.`
+    :felt==="cold"?"❄ Couche froide : les Cantines brûlent 2 fois plus de charbon."
+    :layerTemp()!=="mild"?`❄ Climatisation : la couche ${layerTemp()==="hot"?"chaude":"froide"} ne gêne pas.`:"🌡 Température confortable.");
   const wb=$("#mwood"), txt=w.job==="wood"?"⛏ Renvoyer creuser":"🪓 Envoyer couper du bois";
   if(wb._t!==txt){ wb._t=txt; wb.innerHTML=`${txt}<small>${w.job==="wood"?"Il est au bois":`${TREE_WOOD} bois par arbre, ${dur(chopTime(w))}`}</small>`; }
   set("met",Math.round(e)+" %"); $("#meb").style.width=e+"%";
