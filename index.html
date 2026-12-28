@@ -29,7 +29,8 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 
 .reslist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
 .reslist button{display:flex;align-items:center;gap:6px;text-align:left}.reslist span{flex:1;min-width:0}
-#crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+#crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:104px;overflow-y:auto}
+body.wide #crew{max-height:60dvh}
 .card{background:#1d1b38;border-radius:10px;padding:5px 7px;font-size:11px;min-width:0;text-align:left;border:1px solid transparent}
 .card b{font-size:12px}
 .card .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
@@ -586,7 +587,7 @@ const GAPS={
   gearIngots:2, gearAlloys:1,      // quantité du palier 1 de stuff, ×1,55 par palier
   monumentBricks:20, monumentAlloys:2,
   medicCost:{Brique:50,"Lingot de cuivre":20},
-  depthNoO2:21,                    // sans Générateur d'O2 : jusqu'à C21 (avant le palier T4)
+  depthNoO2:160,                    // sans Générateur d'O2 : jusqu'à C160 (Orichalque)
   moleStay:20, rested:3600, labAutoSell:5
 };
 const COST_UP=SPEC.costGrowth;
@@ -631,7 +632,7 @@ const BUILD = {
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, cost:{Cuivre:10,Brique:8}, desc:"Pioche : ×1,22 tous les 10 niveaux et +10 % par niveau" },
-  o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:0, power:true, cost:{Cuivre:8,Brique:8}, desc:"Permet de descendre jusqu’à 100 couches par niveau ; +5 % de vitesse au fond par niveau" },
+  o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:0, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C160, permet de descendre jusqu’à 100 couches par niveau ; +5 % de vitesse au fond par niveau" },
   geo: { name:"Géologue", icon:"🔭", color:"#8fe0c0", util:2, power:true, cost:{Cuivre:5,"Étain":3,Brique:6}, desc:"Filons riches (×3) : 3 % par niveau ; +6 % de minage par niveau. Montre la couche suivante" },
   lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:6, power:true, cost:{Cuivre:4,"Étain":3,Fer:2,Argent:1,Brique:6}, desc:"Trajets plus rapides : +25 % par niveau" },
   pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:8, power:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Assèche eau et lave ; géothermie : +12 % de MW par niveau" },
@@ -709,8 +710,12 @@ const CUT_KEEP=50; // cailloux que la Taillerie laisse toujours, pour construire
 const STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
 const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
-const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
-const LOOK = ["nova","brick","iris","max","rosa"];
+const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"],
+  ["Gaston","#ff9a52"],["Odette","#7dffd9"],["Fernand","#9fd8ff"],["Simone","#ff7d8e"],["Marcel","#d9d28a"],
+  ["Yvette","#b7a6ff"],["Lucien","#8fe0c0"],["Paulette","#f0c4a0"],["Raymond","#a8d672"],["Josette","#4db8ff"],
+  ["Gustave","#e0b04a"],["Ginette","#e58fc0"],["Armand","#c9c9d9"],["Huguette","#d9b36c"],["Alphonse","#33f0ff"]];
+const LOOK = ["nova","brick","iris","max","rosa"]; // cinq dessins, repris à tour de rôle
+const look = k=>LOOK[k%LOOK.length];
 const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,goal:null,step:0,state:"idle"});
 const SAVE_KEY = "subzero-abyss-v8";
 const OLD_KEY = "subzero-abyss-v2base"; // parties d'avant ces règles : laissées intactes
@@ -874,8 +879,8 @@ function campPower(){ return forgeMult()*globalMult(); }
 function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length); }
 const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
-const tileYield = name=>(1+Math.floor(S.level/10))*(name==="Caillou"?1:wagonMult());
-const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)]*tileYield(name))*coinMult();
+const tileYield = name=>name==="Caillou"?1:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
+const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
 function earn(c){ S.coins+=c; }
 /** Pièces par seconde de l'équipe au travail, pour les primes. */
 function income(){
@@ -891,12 +896,30 @@ const short = n=>{
   return (n>=100?String(Math.floor(n)):n.toFixed(n>=10?1:2).replace(".",","))+" "+u[k];
 };
 const coins = n=>`🪙 ${short(n)}`;
-/** Palier de coût d'un bâtiment : celui du dernier minerai disponible à la couche où il sert. */
-const buildTier = t=>Math.max(0,SPEC.unlock.filter(u=>u<=Math.max(1,BUILD[t].util)).length-1);
-const minerBase = k=>SPEC.baseCost;
-const buildBase = t=>SPEC.baseCost*Math.pow(SPEC.tierCostScale,buildTier(t));
-/** Prix du niveau suivant depuis le niveau L (la Niche a sa propre courbe). */
-const nextPrice = (base,L,t)=>t==="niche"?SPEC.mole.cost(L):costAt(base,L);
+/** Paliers de prix (Mycs, 28/12) : C0(T) = 15 × 38^(T−1). */
+const PRICE_TIER={cutter:1,sawmill:1,warehouse:1,food:1, charbo:2,smelter:2,cart:2,dorm:2, ref:3,forge:3,wardrobe:3,power:3,infirm:3,
+  geo:4,lift:4,pump:4,tavern:4,niche:4, market:5,counter:5,museum:5,well:5, fan:6,o2:6,lab:6, clim:7, monument:8};
+const tierPrice = T=>SPEC.baseCost*Math.pow(SPEC.tierCostScale,T-1);
+const buildBase = t=>tierPrice(PRICE_TIER[t]);
+/** Hausse par niveau : 1,15 ; Laboratoire 1,45 (face à son 1,08^n) ; Niche 2,15. */
+const growth = t=>({lab:1.45,niche:2.15})[t]||SPEC.costGrowth;
+/** Prix en or pour poser un exemplaire : C0, × son numéro pour les multiples. Le Monument se paie à l'étage. */
+const buildPrice = key=>key==="monument"?0:buildBase(key)*(count_(key)+1);
+function payBuild(key){
+  const c=buildPrice(key);
+  if(S.coins<c || !pay(buildCost(key))) return false;
+  S.coins-=c; return true;
+}
+const minerBase = k=>Math.max(SPEC.baseCost,recruitPrice(k+1)); // les niveaux d'un mineur partent de son prix de recrutement
+const nextPrice = (base,L,t)=>base*Math.pow(t?growth(t):SPEC.costGrowth,L);
+/** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
+const recruitPrice = m=>m<=1?0:SPEC.baseCost*Math.pow(SPEC.tierCostScale,(m-1)/2);
+function recruit(){
+  const m=S.workers.length+1;
+  if(m>CREW.length || m>places() || S.coins<recruitPrice(m)) return false;
+  S.coins-=recruitPrice(m); S.workers.push(newWorker(m-1));
+  toast(`👷 ${esc(S.workers[m-1].name)} rejoint l'équipe !`,5000); return true;
+}
 /** n niveaux d'un coup à partir du niveau L ; "max" : tout ce que les pièces permettent. */
 function bulk(base,L,n){
   if(n==="max") n=Math.max(1,Math.floor(Math.log(1+S.coins*(COST_UP-1)/costAt(base,L))/Math.log(COST_UP)));
@@ -958,16 +981,6 @@ function takeGold(mole){
 
 /* ---------- mineurs ---------- */
 const places = ()=>Math.max(1,3*sq("food")); // Cantine : 3 n ; le premier mineur creuse même sans elle
-const wanted = ()=>Math.min(CREW.length,GEN.nbMineurs(S.level),places());
-/** Les mineurs débloqués par la couche arrivent dès qu'une Cantine a de la place. */
-function arrive(){
-  while(S.workers.length<wanted()){
-    const n=newWorker(S.workers.length); S.workers.push(n);
-    toast(`👷 ${esc(n.name)} rejoint l'équipe !`,5000);
-  }
-}
-const nextUnlock = k=>[0,3,10,50,200][k];
-
 /* ---------- bâtiments ---------- */
 
 /* ---------- niveaux des bâtiments : un niveau vaut pour tous les exemplaires ---------- */
@@ -980,7 +993,7 @@ const EFFECT={
   charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>`${(.5*Math.pow(n,1.05)).toFixed(1)} brique/s`,
   smelter:n=>`${(GAPS.ingotRate*Math.pow(n,1.05)).toFixed(2)} lingot/s par Fonderie`, ref:n=>`double coulée ${Math.min(80,2*n)} %`,
   power:n=>`${short(25*n*Math.pow(1.15,Math.floor(n/10)))} MW par Centrale, charbon +${8*n} %`,
-  o2:n=>`jusqu'à C${100*n}, +${5*n} % au fond`, pump:n=>`géothermie +${12*n} %`, fan:n=>`fours +${8*n} %`,
+  o2:n=>`jusqu'à C${Math.max(GAPS.depthNoO2,100*n)}, +${5*n} % au fond`, pump:n=>`géothermie +${12*n} %`, fan:n=>`fours +${8*n} %`,
   clim:n=>`MW −${Math.min(50,5*n)} %`, lift:n=>`trajets ×${(1+.25*n).toFixed(2)}`, geo:n=>`filons riches ${Math.min(50,3*n)} %, minage +${6*n} %`,
   infirm:n=>`assommé ${dur(MALUS*Math.pow(.85,n))}, vitesse +${4*n} %`, dorm:n=>`sommeil ${dur(3600/(1+.2*n))}, hors-ligne +${10*n} %`,
   wardrobe:n=>`${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages −${Math.round(100-100*Math.max(.6,1-.04*n))} %`,
@@ -997,10 +1010,11 @@ const buildLock = key=>!BUILD[key].multi && built(key) ? "Déjà construit : un 
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
 /** Au repos (sommeil, piège) : au milieu du camp, une case sur deux pour ne pas se superposer.
     La rangée la plus centrale sans bâtiment sous eux ; à défaut, celle du milieu. */
-const REST_COLS=[5,7,3,9,1], REST_ROWS=[7,8,6,9,5,10,4,11];
+const REST_COLS=[5,7,3,9,1], REST_ROWS=[7,8,6,9,5,10,4,11,3,2,1,0];
 function restSpot(k){
-  const row=REST_ROWS.find(r=>REST_COLS.every(c=>!S.b[r*COLS+c]))??REST_ROWS[0];
-  return row*COLS+REST_COLS[k];
+  const free=REST_ROWS.filter(r=>REST_COLS.every(c=>!S.b[r*COLS+c]));
+  const rows=free.length>=4?free:REST_ROWS;
+  return rows[Math.floor(k/5)%rows.length]*COLS+REST_COLS[k%5];
 }
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
 const canDeck = ()=>false;
@@ -1403,6 +1417,7 @@ function swap(give,get,times){
   return n;
 }
 /** Monument : coût C0 × 10^e, bonus ×2^e (e : étages payés depuis la 12.0). */
+const floorPrice = (e=S.prest+1)=>tierPrice(PRICE_TIER.monument)*Math.pow(10,e-1);
 const floorCost = (e=S.prest+1)=>({Brique:GAPS.monumentBricks*Math.pow(10,e-1), [ALLOYS[Math.min(9,e)-1]]:GAPS.monumentAlloys*Math.pow(10,e-1)});
 
 /* ---------- température de la couche, dès C6 ---------- */
@@ -1434,7 +1449,7 @@ function complete(i,w,factor=1){
 /* ---------- couche entièrement cassée : la suivante la remplace ---------- */
 function nextLevel(){
   const done=S.level;
-  const max=built("o2")?100*bLevel("o2"):GAPS.depthNoO2, stuck=done>=max;
+  const max=Math.max(GAPS.depthNoO2,built("o2")?100*bLevel("o2"):0), stuck=done>=max;
   earn(40*tileCoins("Caillou"));
   if(!stuck) S.level++;
   setLevel(S.level,S.seed);
@@ -1647,12 +1662,12 @@ function wikiHTML(tab){
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
     h+=`<h3>ÉNERGIE</h3><p>Seuls les fours qui travaillent demandent des MW (de 1,2 à 8,2 selon le minerai). La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les fours ralentissent, jamais sous 15 %.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force double tous les 25 niveaux. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
-    h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 11,5 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C21 ; ensuite 100 couches par niveau.</p>`;
+    h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 11,5 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C160 ; au-delà, 100 couches par niveau de Générateur.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard l'annule.</p>`;
   } else if(tab==="team"){
-    h+=`<h3>LES MINEURS</h3>`+CREW.map(([n],k)=>{
-      const key=LOOK[k], [tag,story]=STORIES[key];
-      const when=S.workers[k]?"Dans l'équipe":S.level<nextUnlock(k)?`Arrive à la couche C${nextUnlock(k)}`:"Attend une place à la Cantine";
+    h+=`<h3>LES MINEURS</h3><p>Jusqu'à ${CREW.length} : la Cantine donne 3 places par niveau, chaque recrue coûte 6,16 fois la précédente.</p>`+CREW.slice(0,5).map(([n],k)=>{
+      const key=look(k), [tag,story]=STORIES[key];
+      const when=S.workers[k]?"Dans l'équipe":`À recruter dans l'Atelier : ${coins(recruitPrice(k+1))}`;
       return entry(pic(`assets/portrait_${key}.png`),S.workers[k]?esc(S.workers[k].name):n,when,`<em>${tag} ${story}</em>`);
     }).join("");
   } else {
@@ -1750,7 +1765,6 @@ function renderMole(){
 /* ============ SIMULATION ============ */
 function tick(dt){
   dt*=PACE;
-  arrive();
   moleArrives();
   growTrees(dt);
   furnaces(dt);
@@ -1837,7 +1851,8 @@ function catchUp(){
   const T=Math.min(away,offlineMax()), from=S.level, rate=OFFLINE_SPEED*(1+.1*sq("dorm"));
   if(away>=60) S.log=newLog();
   quiet=true;
-  for(let t=0;t<T;t+=1) tick(Math.min(1,T-t)*rate);
+  const step=Math.max(1,Math.ceil(S.workers.length/4));
+  for(let t=0;t<T;t+=step) tick(Math.min(step,T-t)*rate);
   quiet=false;
   growTrees(Math.max(0,away-T*rate)*PACE); // les arbres repoussent même au-delà du temps compté
   if(away>=60){
@@ -2028,7 +2043,7 @@ function buildMine(){
     m.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>'; return m;
   });
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
-    `<button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
+    `<button class="card" data-crew="${k}" style="--face:url(assets/portrait_${look(k)}.png)"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
 }
 /** Tirer la surface à la souris (au doigt, le défilement est natif). Au départ, on montre le milieu du camp. */
 function dragPan(pan){
@@ -2145,7 +2160,7 @@ function render(){
     if(!locked) return;
     minerEls[k].remove(); card.title="";
     card.children[0].textContent="● "+name; card.children[0]._t=null;
-    setHTML(card.children[1], ui("lock")+(S.level<nextUnlock(k)?"C"+nextUnlock(k):"Cantine"));
+    setHTML(card.children[1], ui("lock")+(k<places()?short(recruitPrice(k+1))+" or":"Cantine"));
   });
   S.workers.forEach((w,k)=>{
     const m=minerEls[k];
@@ -2153,7 +2168,7 @@ function render(){
     if(m.parentNode!==box) box.appendChild(m);
     m.hidden=w.away>0;
     const pose=w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
-    const skin = ASSETS.skin[k], img = (skin && (skin[pose]||skin.walk)) || ASSETS.miner[pose];
+    const skin = ASSETS.skin[k%5], img = (skin && (skin[pose]||skin.walk)) || ASSETS.miner[pose];
     const col=w.pos%COLS; if(m._col!==undefined && col!==m._col) m._left=col<m._col; m._col=col;
     const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; }
@@ -2303,7 +2318,7 @@ function monumentHTML(){
   const c=floorCost(), n=S.floors+S.prest+1;
   const tower=Array.from({length:Math.min(n-1,30)},(_,k)=>`<i style="width:${Math.max(34,160-k*4)}px"></i>`).join("");
   return `<p>Étages : <b>${n-1}</b>. Toute la production : <b>×${short(Math.pow(2,S.prest))}</b>.</p>${n>1?`<div class="floors">${tower}</div>`:""}`+
-    opt("floor",`🗿 Construire l'étage ${n}`,costTxt(c),!affordable(c));
+    opt("floor",`🗿 Construire l'étage ${n}`,coins(floorPrice())+" · "+costTxt(c),S.coins<floorPrice()||!affordable(c));
 }
 const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
@@ -2328,10 +2343,15 @@ function upRow(act,key,title,sub,base,L){
   return `<div class="uprow">`+opt(act,title,`${sub}<br>${coins(price)}${extra}`,!ok,data)+
     `<button class="opt max" data-act="${act}" ${data} data-n="max" ${ok?"":"disabled"}>max<small>+${many}</small></button></div>`;
 }
+const recruitHTML = ()=>{
+  const m=S.workers.length+1;
+  if(m>CREW.length) return "";
+  return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${Math.ceil(m/3)})`:coins(recruitPrice(m)),m>places()||S.coins<recruitPrice(m));
+};
 const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · une case en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(t){
-  if(!built(t)) return "";
+  if(!built(t) || t==="monument") return "";
   const L=bLevel(t), B=BUILD[t], next=10*(Math.floor(L/10)+1);
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next)).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}`:"";
   const does=EFFECT[t]?`${EFFECT[t](L)} → ${EFFECT[t](L+1)}`:"";
@@ -2343,7 +2363,7 @@ const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
   return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${coins(u.coins)} · ${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
 const levelsHTML = ()=>{
   const list=[...new Set(Object.values(S.b).map(b=>b.t))].sort((a,b)=>(a==="forge"?-1:b==="forge"?1:buildBase(a)-buildBase(b)));
-  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p>`+speedHTML()+``+S.workers.map(minerRow).join("")+
+  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p>`+speedHTML()+recruitHTML()+``+S.workers.map(minerRow).join("")+
     list.map(levelOpt).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>");
 };
 function treeHTML(){
@@ -2402,7 +2422,7 @@ function cellHTML(i){
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
       const n=count_(key);
-      h+=opt("build",B.name+(n?` <b class="nb">x${n}</b>`:""), lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c), `data-b="${key}"`);
+      h+=opt("build",B.name+(n?` <b class="nb">x${n}</b>`:""), lock?ui("lock")+lock:`${buildPrice(key)?coins(buildPrice(key))+" · ":""}${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c)||S.coins<buildPrice(key), `data-b="${key}"`);
     }
   }
   return h;
@@ -2582,7 +2602,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
- ["12.0","28/12/2026",["Nouvelle économie : prix, force et dureté des tuiles suivent vos formules","Les minerais arrivent de C1 (cuivre) à C160 (orichalque) ; 9 alliages, lingots et alliages à vendre","Tous les bâtiments ont un nouveau rôle ; les fours demandent de l'énergie (MW)","Stuff sur 19 paliers et 5 qualités ; la taupe passe, on la touche","La vitesse x2 puis x3 se débloque avec des pièces et des alliages"]],
+ ["12.0","28/12/2026",["Nouvelle économie : prix, force et dureté des tuiles suivent vos formules","Les minerais arrivent de C1 (cuivre) à C160 (orichalque) ; 9 alliages, lingots et alliages à vendre","Tous les bâtiments ont un nouveau rôle et un nouveau prix en or ; les fours demandent de l'énergie (MW)","Jusqu'à 20 mineurs, à recruter avec de l'or","Stuff sur 19 paliers et 5 qualités ; la taupe passe, on la touche","La vitesse x2 puis x3 se débloque avec des pièces et des alliages"]],
  ["11.7","28/12/2026",["La liste de construction montre combien d'exemplaires sont déjà posés (x1, x2, x3)"]],
  ["11.6","28/12/2026",["Les mineurs qui dorment ou sont assommés se reposent au milieu du camp, côte à côte"]],
  ["11.5","28/12/2026",["Vitesse de base revenue à x1","Boutons x1, x2 et x3 en haut de l'écran, disponibles dès le début (le x4 disparaît)"]],
@@ -2832,7 +2852,7 @@ function renderMiner(k){
   if(el._h!=="miner"+k){ // construit une seule fois : la saisie du nom n'est jamais interrompue
     el._h="miner"+k;
     el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
-      `<img class="portrait" src="assets/portrait_${LOOK[k]}.png" alt="">`+
+      `<img class="portrait" src="assets/portrait_${look(k)}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p id="mdo"></p><p id="mtime"></p><p id="mtemp" class="warn" hidden></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
       opt("gear","🎽 Équipement","Les 5 pièces de ce mineur",false,`data-k="${k}"`)+
@@ -2892,6 +2912,7 @@ function act(btn){
   }
   if(a==="buyspeed"){ if(buySpeed(+btn.dataset.v)){ sfx("batiment"); save(); } return render(); }
   if(a==="sell"){ if(sell(btn.dataset.n,+btn.dataset.q)){ sfx("coffre",.2); save(); } return render(); }
+  if(a==="recruit"){ if(recruit()){ sfx("batiment"); save(); } return render(); }
   if(a==="medic"){ if(!S.medic && built("infirm") && pay(GAPS.medicCost)){ S.medic=true; sfx("batiment"); save(); } return render(); }
   if(a==="upminer"){ if(upMiner(+btn.dataset.k,btn.dataset.n==="max"?"max":1)){ sfx("batiment"); save(); } return render(); }
   if(a==="upb"){ if(upBuilding(btn.dataset.r,btn.dataset.n==="max"?"max":1)){ sfx("batiment"); save(); } return render(); }
@@ -2904,7 +2925,7 @@ function act(btn){
   if(a==="mget"){ panel.get=btn.dataset.m; return render(); }
   if(a==="swap"){ if(swap(panel.give,panel.get,+btn.dataset.n)){ sfx("ressource"); save(); } return render(); }
   if(a==="mm"){ S.mm=btn.dataset.m; save(); return render(); }
-  if(a==="floor"){ if(built("monument") && pay(floorCost())){ S.prest++; sfx("batiment"); save(); } return render(); }
+  if(a==="floor"){ if(built("monument") && S.coins>=floorPrice() && pay(floorCost())){ S.coins-=floorPrice(S.prest+1); S.prest++; sfx("batiment"); save(); } return render(); }
   if(a==="goto") return gotoBuilding(+btn.dataset.i);
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
@@ -2944,8 +2965,8 @@ function act(btn){
   else if(a==="all"){ S.workers.forEach((_,k)=>assign(k,i)); if(S.workers.length>=3) S.stats.pile=1; }
   else if(a==="build"){
     const key=btn.dataset.b;
-    if(canBuild(i) && !buildLock(key) && pay(buildCost(key))){
-      S.b[i]={t:key}; delete S.prog[i]; sfx("batiment"); arrive();
+    if(canBuild(i) && !buildLock(key) && payBuild(key)){
+      S.b[i]={t:key}; delete S.prog[i]; sfx("batiment");
     }
   }
   else if(a==="pause"){ if(b){ b.paused=!b.paused; if(b.paused) count("pause"); } }

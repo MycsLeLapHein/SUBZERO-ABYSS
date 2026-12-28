@@ -4,6 +4,8 @@ MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fic
 
 ## 12.0 : économie de la spécification « idle_economy_math » (pas encore publiée)
 
+Réglage du 28/12 : paliers de prix et recrutement de Mycs (20 mineurs) ; C160 vers 10 h en simulation.
+
 Les constantes de Mycs sont dans `SPEC`, les valeurs que la spécification ne donne pas dans `GAPS` (début de la section « ÉCONOMIE » de `index.html`). Une ancienne partie est copiée sous `subzero-abyss-v8-avant-12` avant d'être convertie.
 
 ## 11.5 : vitesse au choix (x1, x2, x3)
