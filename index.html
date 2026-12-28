@@ -793,7 +793,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, daily:null, pieces:[], floors:0, mm:null,
+    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, daily:null, pieces:[], floors:0, mm:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -835,7 +835,7 @@ function gearMultiplier(w){
 }
 function pieceCost(t){
   const alloy=t>=3&&t%2, base=(alloy?GAPS.gearAlloys:GAPS.gearIngots)*Math.pow(SPEC.gearCostGrowth,t-1);
-  return {[gearMat(t)]:Math.ceil(base*(alloy?Math.max(.6,1-.04*sq("wardrobe")):1))};
+  return {[gearMat(t)]:Math.ceil(base*(alloy?Math.max(.6,1-.04*sq("wardrobe")):1)*trempeMult(upLvl("trempe")))};
 }
 /** Le palier suivant, si le Vestiaire l'ouvre (alliage k : Vestiaire niveau k). */
 function craftable(w,p){
@@ -875,8 +875,8 @@ function globalMult(){
   const sets=(S.fossils.length>=FOSSILS.length?1:0)+(S.pieces.length>=PIECES12.length?1:0);
   return Math.pow(2,S.prest)*(built("museum")?(1+.12*S.fossils.length)*Math.pow(2,sets):1)*Math.pow(1.05,S.pieces.length);
 }
-function campPower(){ return forgeMult()*globalMult(); }
-function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length); }
+function campPower(){ return forgeMult()*globalMult()*prestigeMult(); }
+function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult(); }
 const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
 const tileYield = name=>name==="Caillou"?1:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
@@ -910,10 +910,63 @@ function payBuild(key){
   if(S.coins<c || !pay(buildCost(key))) return false;
   S.coins-=c; return true;
 }
-const minerBase = k=>Math.max(SPEC.baseCost,recruitPrice(k+1)); // les niveaux d'un mineur partent de son prix de recrutement
+const minerBase = k=>Math.max(SPEC.baseCost,recruitBase(k+1)); // les niveaux d'un mineur partent de son prix de recrutement
 const nextPrice = (base,L,t)=>base*Math.pow(t?growth(t):SPEC.costGrowth,L);
+/* ---------- Ascension du Monument (spécification de Mycs, 12.1) ---------- */
+const ASC_MIN_LAYER=120;
+// [id, nom, coût de base, croissance, niveau maximum, effet au niveau k]
+const ASC_UPS=[
+  ["memoire","Mémoire des galeries",5,2,10,k=>`+${5*k} niveaux au départ : Taillerie, Scierie, Entrepôt, Cantine`],
+  ["echo","Écho des mineurs",8,2,10,k=>`recrutement −${Math.round(100-100*echoMult(k))} %`],
+  ["trempe","Trempe ancestrale",10,2.2,8,k=>`fours +${15*k} %, matériaux du stuff −${Math.round(100-100*trempeMult(k))} %`],
+  ["boussole","Boussole abyssale",12,2.2,10,k=>`départ à la couche C${1+5*k}`],
+  ["resonance","Résonance du Monument",15,2.5,10,k=>`+${15*k} % d'Éclats aux prochaines Ascensions`]];
+const upLvl = id=>S.up[id]||0;
+const echoMult = k=>Math.max(.45,Math.pow(.92,k));
+const trempeMult = k=>Math.max(.6,1-.05*k);
+const upCost = id=>{ const u=ASC_UPS.find(x=>x[0]===id); return Math.ceil(u[2]*Math.pow(u[3],upLvl(id))-1e-9); };
+/** M = 1 + 0,15 × (Éclats gagnés à vie)^0,85 : sur le minage et sur les pièces. */
+const prestigeMult = (n=S.lifetime)=>1+.15*Math.pow(n,.85);
+const canAscend = ()=>built("monument") && S.prest>=1 && S.level>=ASC_MIN_LAYER;
+/** Éclats que donnerait l'Ascension maintenant (couche la plus profonde de cette partie). */
+const shardGain = ()=>Math.max(1,Math.floor(Math.pow(Math.max(0,(S.level-95)/15),1.65)*(1+.6*S.prest)*(1+.15*upLvl("resonance"))));
+function ascend(){
+  if(!canAscend()) return false;
+  const old=S, gain=shardGain();
+  const autoMole=old.autoMole || sq("niche")>=SPEC.mole.auto;
+  try{ localStorage.setItem(SAVE_KEY+"-avant-ascension",JSON.stringify(old)); }catch(e){}
+  const n=newState(1+5*upLvl("boussole"),old.seed); // setLevel prépare la couche de départ
+  // ce qui est gardé à vie
+  for(const k of ["speed","speedMax","fossils","pieces","daily","ach","unread","stats","up","mm"]) n[k]=old[k];
+  n.shards=old.shards+gain; n.lifetime=old.lifetime+gain; n.asc=old.asc+1; n.record=Math.max(old.record,old.level); n.autoMole=autoMole;
+  // les bâtiments restent posés, mais repartent au niveau 1
+  for(const [i,b] of Object.entries(old.b)) n.b[i]={t:b.t, ...(b.al?{al:b.al}:{}), ...(b.paused?{paused:true}:{})};
+  if(upLvl("memoire")) for(const t of ["cutter","sawmill","warehouse","food"]) n.blevel[t]=1+5*(old.up.memoire||0);
+  n.workers[0].name=old.workers[0].name;
+  if(old.mole) n.mole=newMole();
+  S=n; gold={i:null,t:GOLD_EVERY}; picking=null; moving=null;
+  return gain;
+}
+function buyUp(id){
+  const u=ASC_UPS.find(x=>x[0]===id);
+  if(!u || upLvl(id)>=u[4] || S.shards<upCost(id)) return false;
+  S.shards-=upCost(id); S.up={...S.up,[id]:upLvl(id)+1}; return true;
+}
+/** Le bloc Ascension, dans la fiche du Monument et dans l'Atelier. */
+function ascHTML(){
+  const gain=shardGain();
+  let h=`<h3>ASCENSION</h3><p>💠 Éclats d'Abysse : <b>${short(S.shards)}</b> à dépenser, ${short(S.lifetime)} gagnés à vie. Bonus permanent : minage et pièces <b>×${prestigeMult().toFixed(2)}</b>.<br><small>Ascensions : ${S.asc} · record : C${Math.max(S.record,S.level)}</small></p>`;
+  if(canAscend()) h+=opt("ascend",armed==="ascend"?"Confirmer l'Ascension":`🌀 Faire l'Ascension : +${short(gain)} Éclats`,
+    armed==="ascend"?"On recommence : or, ressources, niveaux, étages, mineurs et stuff sont perdus":`Bonus ensuite ×${prestigeMult(S.lifetime+gain).toFixed(2)}`);
+  else h+=`<p><small>Il faut au moins un étage du Monument (${S.prest}) et la couche C${ASC_MIN_LAYER} (vous : C${S.level}).</small></p>`;
+  h+=`<p><small>Gardé : vitesses, Musée et collections, taupe automatique, Éclats, améliorations. Les bâtiments restent posés au niveau 1.</small></p>`;
+  if(S.asc) h+=ASC_UPS.map(([id,name,,,max,effect])=>{ const k=upLvl(id);
+    return opt("ascup",`${name} · ${k}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
+  return h;
+}
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
-const recruitPrice = m=>m<=1?0:SPEC.baseCost*Math.pow(SPEC.tierCostScale,(m-1)/2);
+const recruitBase = m=>m<=1?0:SPEC.baseCost*Math.pow(SPEC.tierCostScale,(m-1)/2);
+const recruitPrice = m=>recruitBase(m)*echoMult(upLvl("echo")); // Écho des mineurs
 function recruit(){
   const m=S.workers.length+1;
   if(m>CREW.length || m>places() || S.coins<recruitPrice(m)) return false;
@@ -1126,7 +1179,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t!=="smelter" && b.t!=="ref") continue;
-    let left=dt*eta*air*global;
+    let left=dt*eta*air*global*(1+.15*upLvl("trempe"));
     for(let n=0;n<50 && left>0;n++){
       if(!b.job){
         const out=pickJob(b); if(!out) break;
@@ -1452,6 +1505,7 @@ function nextLevel(){
   const max=Math.max(GAPS.depthNoO2,built("o2")?100*bLevel("o2"):0), stuck=done>=max;
   earn(40*tileCoins("Caillou"));
   if(!stuck) S.level++;
+  S.record=Math.max(S.record,S.level);
   setLevel(S.level,S.seed);
   for(const i of cellsOf(MINE)){ S.g[i]=0; delete S.prog[i]; delete S.uses[i]; }
   S.secrets=placeSecrets(); S.sprung={};
@@ -1710,7 +1764,7 @@ function moleTick(dt){
   const m=S.mole;
   if(!m) return;
   m.frenzy=Math.max(0,m.frenzy-dt);
-  const auto=sq("niche")>=SPEC.mole.auto;
+  const auto=S.autoMole||sq("niche")>=SPEC.mole.auto;
   if(m.here>0){ if((m.here-=dt)<=0){ m.here=0; m.wait=SPEC.mole.cooldown(moleN()); } return; }
   if(quiet && !auto) return;
   if((m.wait-=dt)>0) return;
@@ -1883,6 +1937,8 @@ function restore(d){
   o.boost=Math.min(TAVERN_BOOST,n(d.boost)); o.floors=int(d.floors,99999); o.prest=int(d.prest,300);
   const old=d.eco!==2; // partie d'avant la 12.0
   o.speedMax=old?1:clamp(int(d.speedMax,3),1,3);
+  o.shards=int(d.shards,1e12); o.lifetime=Math.max(o.shards,int(d.lifetime,1e12)); o.asc=int(d.asc,1e6); o.record=Math.max(o.level,int(d.record,9999)); o.autoMole=!!d.autoMole;
+  ASC_UPS.forEach(([id,,,,max])=>{ const v=int(d.up&&d.up[id],max); if(v) o.up[id]=v; });
   o.medic=!!d.medic || Object.values(d.b||{}).some(b=>b&&b.t==="stretcher");
   if(METALS.includes(d.mm)) o.mm=d.mm;
   o.pieces=[...new Set((Array.isArray(d.pieces)?d.pieces:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<PIECES12.length))];
@@ -2318,7 +2374,7 @@ function monumentHTML(){
   const c=floorCost(), n=S.floors+S.prest+1;
   const tower=Array.from({length:Math.min(n-1,30)},(_,k)=>`<i style="width:${Math.max(34,160-k*4)}px"></i>`).join("");
   return `<p>Étages : <b>${n-1}</b>. Toute la production : <b>×${short(Math.pow(2,S.prest))}</b>.</p>${n>1?`<div class="floors">${tower}</div>`:""}`+
-    opt("floor",`🗿 Construire l'étage ${n}`,coins(floorPrice())+" · "+costTxt(c),S.coins<floorPrice()||!affordable(c));
+    opt("floor",`🗿 Construire l'étage ${n}`,coins(floorPrice())+" · "+costTxt(c),S.coins<floorPrice()||!affordable(c))+ascHTML();
 }
 const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
@@ -2363,7 +2419,7 @@ const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
   return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${coins(u.coins)} · ${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
 const levelsHTML = ()=>{
   const list=[...new Set(Object.values(S.b).map(b=>b.t))].sort((a,b)=>(a==="forge"?-1:b==="forge"?1:buildBase(a)-buildBase(b)));
-  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p>`+speedHTML()+recruitHTML()+``+S.workers.map(minerRow).join("")+
+  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p>`+speedHTML()+recruitHTML()+(S.asc||canAscend()?ascHTML():"")+``+S.workers.map(minerRow).join("")+
     list.map(levelOpt).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>");
 };
 function treeHTML(){
@@ -2602,6 +2658,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.1","28/12/2026",["Ascension du Monument : dès le 1er étage et la couche C120, recommencez contre des Éclats d'Abysse","Les Éclats multiplient pour toujours le minage et les pièces","5 améliorations permanentes à acheter avec les Éclats"]],
  ["12.0","28/12/2026",["Nouvelle économie : prix, force et dureté des tuiles suivent vos formules","Les minerais arrivent de C1 (cuivre) à C160 (orichalque) ; 9 alliages, lingots et alliages à vendre","Tous les bâtiments ont un nouveau rôle et un nouveau prix en or ; les fours demandent de l'énergie (MW)","Jusqu'à 20 mineurs, à recruter avec de l'or","Stuff sur 19 paliers et 5 qualités ; la taupe passe, on la touche","La vitesse x2 puis x3 se débloque avec des pièces et des alliages"]],
  ["11.7","28/12/2026",["La liste de construction montre combien d'exemplaires sont déjà posés (x1, x2, x3)"]],
  ["11.6","28/12/2026",["Les mineurs qui dorment ou sont assommés se reposent au milieu du camp, côte à côte"]],
@@ -2912,6 +2969,13 @@ function act(btn){
   }
   if(a==="buyspeed"){ if(buySpeed(+btn.dataset.v)){ sfx("batiment"); save(); } return render(); }
   if(a==="sell"){ if(sell(btn.dataset.n,+btn.dataset.q)){ sfx("coffre",.2); save(); } return render(); }
+  if(a==="ascend"){
+    if(armed!=="ascend"){ armed="ascend"; return render(); }
+    armed=null; const gain=ascend();
+    if(gain){ closePanel(); save(); toast(`🌀 Ascension !<br><small>+${short(gain)} Éclats d'Abysse · minage et pièces ×${prestigeMult().toFixed(2)}.</small>`,8000); }
+    return render();
+  }
+  if(a==="ascup"){ if(buyUp(btn.dataset.u)){ sfx("batiment"); save(); } return render(); }
   if(a==="recruit"){ if(recruit()){ sfx("batiment"); save(); } return render(); }
   if(a==="medic"){ if(!S.medic && built("infirm") && pay(GAPS.medicCost)){ S.medic=true; sfx("batiment"); save(); } return render(); }
   if(a==="upminer"){ if(upMiner(+btn.dataset.k,btn.dataset.n==="max"?"max":1)){ sfx("batiment"); save(); } return render(); }

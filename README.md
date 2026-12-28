@@ -2,6 +2,10 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
+## 12.1 : Ascension du Monument (pas encore publiée)
+
+Étage 1 du Monument et couche C120. Éclats = `floor(((L−95)/15)^1,65 × (1+0,6×étages) × (1+0,15×résonance))`, L = couche atteinte dans la partie en cours. Les bâtiments restent posés au niveau 1.
+
 ## 12.0 : économie de la spécification « idle_economy_math » (publiée le 28/12)
 
 Réglage du 28/12 : paliers de prix et recrutement de Mycs (20 mineurs) ; C160 vers 10 h en simulation.
