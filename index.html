@@ -274,6 +274,11 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 /* trouvaille (bulle) : les deux images bras levés, 1 et 8 */
 .mole.dig.found{animation:molejoie .5s steps(2,jump-none) infinite}
 @keyframes molejoie{from{background-position:0 100%}to{background-position:100% 100%}}
+/* filon doré : debout, bras levés, qui sautille, le filon en tête */
+.mole.filon{width:28px;height:28px;animation:molesaut .5s ease-in-out infinite alternate}
+@keyframes molesaut{from{transform:translateY(0)}to{transform:translateY(-3px)}}
+.mole.filon::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_goldvein.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
+.cell.gold:has(.mole.filon)::after{display:none} /* le filon passe dans la bulle : on voit la taupe */
 /* au repos : 4 images qui respirent (sommeil) ou qui flânent (éveillée, debout) */
 .mole.sleep,.mole.idle{width:22px;height:26px;background-size:400% 100%;background-position:0 100%;animation:molerepos 3.2s steps(4,jump-none) infinite}
 .mole.idle{animation-duration:2.4s}
@@ -1031,7 +1036,9 @@ function goldTick(dt){
     if(list.length){ gold.i=list[Math.floor(Math.random()*list.length)]; gold.t=GOLD_LIFE; }
   }
 }
+let moleTrouve=false; // la taupe a un filon à fêter
 function takeGold(mole){
+  if(mole) moleTrouve=true;
   const c=income()*45+20*coinMult();
   earn(c); gold.i=null; gold.t=GOLD_EVERY; count("gold"); sfx("coffre",.4);
   toast(`${mole?"🐹 La taupe rapporte le filon doré !":"✨ Filon doré !"}<br><small>+ ${coins(c)}</small>`,2500);
@@ -1807,6 +1814,7 @@ const moleEl=document.createElement("div");
 moleEl.className="mole"; moleEl.textContent="🐹";
 const moleArt={};
 let moleArrive=0; // jusqu'à quand elle marche vers son nouveau coin
+let moleJoie=0; // jusqu'à quand elle lève les bras devant son filon
 ["walk","dig","sleep","happy","pas"].forEach(k=>{ const img=new Image(); img.onload=()=>moleArt[k]=img.src; img.src=`assets/mole_${{dig:"dig_anim",sleep:"sleep_anim",walk:"idle_anim",happy:"happy",pas:"walk_anim"}[k]}.png`; });
 function renderMole(){
   const at=moleCell();
@@ -1828,12 +1836,16 @@ function renderMole(){
   const marche=performance.now()<moleArrive;
   if(!marche) moleEl.classList.remove("gauche");
   moleEl.classList.toggle("marche",marche);
-  moleEl.classList.toggle("found",!marche&&S.mole.here>0);
-  const pose=marche?"walk":S.mole.here<=0&&S.mole.frenzy<=0?"sleep":S.mole.at!==null?"dig":"walk", art=marche&&moleArt.pas||moleArt[pose];
+  if(moleTrouve && !marche){ moleTrouve=false; moleJoie=performance.now()+3000; }
+  // filon doré trouvé : bras levés (mole_happy) et le filon dans sa bulle
+  const filon=!marche && (performance.now()<moleJoie || (gold.i!==null&&S.mole.at===gold.i&&!S.g[gold.i]));
+  moleEl.classList.toggle("filon",filon);
+  moleEl.classList.toggle("found",!marche&&!filon&&S.mole.here>0);
+  const pose=filon?"happy":marche?"walk":S.mole.here<=0&&S.mole.frenzy<=0?"sleep":S.mole.at!==null?"dig":"walk", art=marche&&moleArt.pas||moleArt[pose];
   moleEl.classList.toggle("dig",pose==="dig"&&!!art);
   moleEl.classList.toggle("sleep",pose==="sleep"&&!!art);
   moleEl.classList.toggle("idle",pose==="walk"&&!!art);
-  moleEl.textContent=art?"":(S.mole.here>0||S.mole.frenzy>0?"🐹":"💤");
+  moleEl.textContent=art?"":(filon||S.mole.here>0||S.mole.frenzy>0?"🐹":"💤");
   moleEl.style.backgroundImage=art?`url("${art}")`:"";
 }
 // images des dangers, quand elles existent ; sinon les couleurs en CSS restent
@@ -2698,6 +2710,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.16","28/12/2026",["Quand la taupe trouve un filon doré, elle lève les bras et le montre dans sa bulle"]],
  ["12.15","28/12/2026",["Le compteur d’arbres à côté de Jour/Nuit est retiré"]],
  ["12.14","28/12/2026",["Chaque piège assomme plus ou moins longtemps : trou 2 min, rocher 5 min, eau 6 min, lave 8 min"]],
  ["12.13","28/12/2026",["Touchez la carte d’un mineur verrouillé pour le recruter"]],
