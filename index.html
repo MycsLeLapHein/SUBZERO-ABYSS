@@ -2053,7 +2053,7 @@ function render(){
       const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(gold.i===i?" gold":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
-        const tex=L===CAMP?"":`assets/sol_${solOf(S.level)}.jpg`, st=el.style; // une case = une image entière du sol de la couche
+        const tex=L!==MINE?"":`assets/sol_${solOf(S.level)}.jpg`, st=el.style; // une case = une image entière du sol de la couche
         st.backgroundImage = tex ? `url("${tex}")` : "";
         st.backgroundSize = tex ? "100% 100%" : "";
         st.backgroundPosition = "";
@@ -2520,6 +2520,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["11.2","28/12/2026",["La bande de roche sous l'entrée est retirée"]],
  ["11.1","28/12/2026",["Courbe plus régulière : les couches C10 à C70 durent plus longtemps","La Raffinerie attend moins longtemps les lingots"]],
  ["11.0","27/12/2026",["Le jeu passe en idle : chaque case creusée rapporte des pièces, et tout vaut plus à chaque couche","Plus de talents : les niveaux payés sont rendus en niveaux de bâtiment","Les mineurs et tous les bâtiments montent de niveau avec des pièces (Atelier), sans limite","Les arbres repoussent en 1 h au lieu de 10 h","Plus profond, une tuile donne plus de minerai et de cailloux : +1 toutes les 10 couches","Tous les 10 niveaux, un bâtiment demande aussi des minerais, des lingots ou des alliages","La roche durcit à chaque couche : courbe exponentielle","Vitesse x2 en C10, x3 en C25, x4 en C50","Un filon doré apparaît de temps en temps : touchez-le","Votre partie continue, avec des pièces offertes pour les couches déjà creusées"]],
  ["10.20","27/12/2026",["Les bâtiments reprennent leur image de niveau 2, moins dorée"]],
