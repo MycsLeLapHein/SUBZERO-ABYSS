@@ -2,7 +2,7 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 12.0 : économie de la spécification « idle_economy_math » (pas encore publiée)
+## 12.0 : économie de la spécification « idle_economy_math » (publiée le 28/12)
 
 Réglage du 28/12 : paliers de prix et recrutement de Mycs (20 mineurs) ; C160 vers 10 h en simulation.
 
