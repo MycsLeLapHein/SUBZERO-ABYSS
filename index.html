@@ -146,6 +146,7 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet .warn{color:#ff9aa8;opacity:1}
 #sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}
 #sheet .opt small{display:block;opacity:.75}
+#sheet .opt .nb{float:right;color:#ffd54a}
 #sheet .opt.bld{display:flex;align-items:center;gap:10px}
 #sheet .bld img{width:40px;height:40px;object-fit:contain}
 #sheet .bld i{width:40px;font-size:24px;font-style:normal;text-align:center}
@@ -2353,7 +2354,8 @@ function cellHTML(i){
     const list=Object.entries(BUILD).filter(([k,B])=>B.multi||!built(k)).sort((a,b)=>rank(a)-rank(b));
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
-      h+=opt("build",B.name, lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c), `data-b="${key}"`);
+      const n=count_(key);
+      h+=opt("build",B.name+(n?` <b class="nb">x${n}</b>`:""), lock?ui("lock")+lock:`${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c), `data-b="${key}"`);
     }
   }
   return h;
@@ -2534,6 +2536,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["11.7","28/12/2026",["La liste de construction montre combien d'exemplaires sont déjà posés (x1, x2, x3)"]],
  ["11.6","28/12/2026",["Les mineurs qui dorment ou sont assommés se reposent au milieu du camp, côte à côte"]],
  ["11.5","28/12/2026",["Vitesse de base revenue à x1","Boutons x1, x2 et x3 en haut de l'écran, disponibles dès le début (le x4 disparaît)"]],
  ["11.4","28/12/2026",["La Taillerie laisse toujours 50 cailloux de côté","La chaleur se voit : 🔥 sur la carte du mineur, et le détail du malus sur sa fiche","La taupe nourrie va chercher les filons dorés et vous rapporte les pièces"]],
