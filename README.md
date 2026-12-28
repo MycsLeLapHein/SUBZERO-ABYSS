@@ -2,7 +2,7 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 12.2 : force de base des mineurs (pas encore publiée)
+## 12.2 : force de base des mineurs (publiée le 28/12)
 
 `14^((m−1)/2)` par mineur, PV des tuiles 1,13, une tuile de minerai paie 30 % de sa valeur. Simulé : C160 en 8,7 à 10,5 h.
 
