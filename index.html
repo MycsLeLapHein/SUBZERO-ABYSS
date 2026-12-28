@@ -2217,7 +2217,7 @@ function render(){
       sec._level=S.level; sec.firstChild.firstChild.textContent=LAYERS[L].name;
       cellsOf(L).forEach(i=>{ const el=cellEls[i]; if(KIND[i]==="gem") el.style.setProperty("--res",`url("${resImg(gemName(i))}")`); else el.style.removeProperty("--res"); el.className=""; });
     }
-    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour")+` · 🌲 ${standing()}/${TREE_COUNT}` : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(S.mole.here>0?"🐹 Touchez la taupe ! · ":S.mole.frenzy>0?`🐹 ×${moleFrenzy().toFixed(1)} · `:""):"")+`${mineDug()}/${MINE_CELLS}`;
+    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(S.mole.here>0?"🐹 Touchez la taupe ! · ":S.mole.frenzy>0?`🐹 ×${moleFrenzy().toFixed(1)} · `:""):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
@@ -2698,6 +2698,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.15","28/12/2026",["Le compteur d’arbres à côté de Jour/Nuit est retiré"]],
  ["12.14","28/12/2026",["Chaque piège assomme plus ou moins longtemps : trou 2 min, rocher 5 min, eau 6 min, lave 8 min"]],
  ["12.13","28/12/2026",["Touchez la carte d’un mineur verrouillé pour le recruter"]],
  ["12.12","28/12/2026",["Une tuile de roche donne 2 cailloux","La Taillerie ne garde plus que 20 cailloux de côté"]],
