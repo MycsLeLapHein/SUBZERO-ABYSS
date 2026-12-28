@@ -2,9 +2,9 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 11.3 : tout va 3 fois plus vite
+## 11.5 : vitesse au choix (x1, x2, x3)
 
-Constante `PACE` dans `index.html` : elle multiplie le temps du jeu (mineurs, fours, ateliers, arbres, sommeil, malus). Les durées des règles ci-dessous sont en temps de jeu.
+Base à x1 (`PACE=1`), boutons x1, x2, x3 en haut de l'écran. Le x4 et les déblocages par couche sont supprimés.
 
 ## 11.0 : le jeu passe en idle
 
