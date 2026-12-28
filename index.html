@@ -2044,6 +2044,7 @@ const EMO={"🪙":"ico_coin","💥":"ico_boulder","⛑":"ico_helmet","⏱":"ico_
   "🧱":"cutter_1","🪚":"sawmill_1","🛒":"cart_1","🔭":"geo_1","🩹":"stretcher_1","🍺":"tavern_1","⚖":"market_1","🗿":"monument_1","🐾":"niche_1",
   "🤕":"ico_dizzy","📜":"ico_contrat","🌡":"ico_thermo","🔥":"res_feu",
   "👖":"ico_pants","🥾":"ico_boots","🧤":"ico_gloves","🪣":"ico_bucket","🐢":"ico_turtle","🌲":"ico_pine",
+  "🫁":"ico_lungs","🧭":"piece_3",
   "👷":"ach_team","⬇":"ach_deep3","⭐":"ach_max","🏗":"ach_build10","🕳":"ach_deep20",
   };
 const EMO_RE=new RegExp(`(${Object.keys(EMO).join("|")})\uFE0F?`,"u");
@@ -2669,6 +2670,8 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.7","28/12/2026",["Ménage : des images inutilisées retirées, le jeu se télécharge plus vite. Rien ne change dans la partie"]],
+ ["12.6","28/12/2026",["Images pour les messages d'air et d'expédition"]],
  ["12.5","28/12/2026",["Les 5 mineurs sont égaux : même force et même prix par niveau","Force doublée en plus tous les 10 niveaux"]],
  ["12.4","28/12/2026",["Prix des bâtiments et des mineurs très réduits, forces des mineurs ajustées","Vitesses x2 et x3 bien moins chères ; la Raffinerie fabrique leurs alliages","Brancard : mineurs assommés 2 fois moins longtemps ; eau et lave profitent de l’Infirmerie","Boussole abyssale : on repart avec un coffre d’or"]],
  ["12.3","28/12/2026",["5 mineurs au plus, chacun bien plus fort et plus cher que le précédent","La Cantine donne 1 place par niveau","Les mineurs au-delà de 5 sont remboursés"]],
