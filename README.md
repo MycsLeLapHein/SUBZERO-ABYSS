@@ -2,6 +2,10 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
+## 12.0 : économie de la spécification « idle_economy_math » (pas encore publiée)
+
+Les constantes de Mycs sont dans `SPEC`, les valeurs que la spécification ne donne pas dans `GAPS` (début de la section « ÉCONOMIE » de `index.html`). Une ancienne partie est copiée sous `subzero-abyss-v8-avant-12` avant d'être convertie.
+
 ## 11.5 : vitesse au choix (x1, x2, x3)
 
 Base à x1 (`PACE=1`), boutons x1, x2, x3 en haut de l'écran. Le x4 et les déblocages par couche sont supprimés.
