@@ -567,7 +567,8 @@ const ROCK_NAMES=["terre","sable","pierre"];
    SPEC : valeurs de Mycs, reprises telles quelles. GAPS : ce que la spécification ne dit pas (à confirmer). */
 const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, milestoneStep:25, milestoneMultiplier:2,
   tierCostScale:38, tierProdScale:14, woodEnergyMW:1, coalEnergyMW:5, efficiencyFloor:.15, gearGrowthPerTier:1.16, gearCostGrowth:1.55,
-  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:10, tileHPGrowth:1.115, oreFloor:.04,
+  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:10, tileHPGrowth:1.13, // 1,115 → 1,13 (Mycs, 28/12 : jusqu'à 1,135 pour tenir 6 à 12 h)
+  oreFloor:.04,
   unlock:[1,5,12,22,35,50,70,95,125,160],
   value:[1,5.5,30.25,166.38,915.06,5032.84,27680.64,152243.52,837339.38,4605366.58],
   energyMW:[1.2,1.98,2.76,3.54,4.32,5.1,5.88,6.66,7.44,8.22],
@@ -580,6 +581,7 @@ const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, 
     duration:n=>Math.min(75,20+1.5*n), burst:n=>Math.min(48,12+2*Math.floor(n/3)), loot:3, auto:10} };
 const GAPS={
   peakAfter:15, sigma:15,          // courbe des minerais : L_pic = couche d'arrivée + 15, sigma = 15
+  coinShare:.3,                    // une tuile de minerai paie 30 % de sa valeur (jamais moins d'1 pièce)
   rockCoins:1,                     // pièces d'une tuile de roche (comme une tuile de cuivre)
   ingotRate:.2,                    // V0 : lingots par seconde d'une Fonderie niveau 1
   oresPerIngot:1,
@@ -865,7 +867,9 @@ const PACE=1; // rythme de base du jeu à vitesse x1
 /** Durée réelle d'un compte à rebours du jeu, au rythme et à la vitesse choisis. */
 const dur = s=>fmt(s/(PACE*gameSpeed()));
 const pickLvl = w=>w.lvl||1;
-const pickPower = w=>prod(pickLvl(w));
+/** Force de base du mineur m = 14^((m−1)/2) : Nova 1, Brick 3,74, Iris 14… puis P(n). */
+const baseForce = k=>Math.pow(SPEC.tierProdScale,k/2); // k = m − 1
+const pickPower = w=>baseForce(Math.max(0,S.workers.indexOf(w)))*prod(pickLvl(w));
 const bCount = (t,n=bLevel(t))=>built(t)?n:0; // niveau du bâtiment, 0 s'il n'est pas posé
 const sq = k=>bCount(k);
 /** Forge : 1,22^(palier de pioche) × (1 + 0,10 n) ; un palier de pioche tous les 10 niveaux. */
@@ -880,7 +884,7 @@ function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).l
 const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
 const tileYield = name=>name==="Caillou"?1:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
-const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
+const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:Math.max(1,SPEC.value[METALS.indexOf(name)]*GAPS.coinShare))*coinMult();
 function earn(c){ S.coins+=c; }
 /** Pièces par seconde de l'équipe au travail, pour les primes. */
 function income(){
@@ -2658,6 +2662,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.2","28/12/2026",["Chaque nouveau mineur est plus fort que le précédent (×3,74) : ses niveaux valent enfin leur prix","Pour garder le rythme : tuiles un peu plus dures et moins de pièces par tuile de minerai"]],
  ["12.1","28/12/2026",["Ascension du Monument : dès le 1er étage et la couche C120, recommencez contre des Éclats d'Abysse","Les Éclats multiplient pour toujours le minage et les pièces","5 améliorations permanentes à acheter avec les Éclats"]],
  ["12.0","28/12/2026",["Nouvelle économie : prix, force et dureté des tuiles suivent vos formules","Les minerais arrivent de C1 (cuivre) à C160 (orichalque) ; 9 alliages, lingots et alliages à vendre","Tous les bâtiments ont un nouveau rôle et un nouveau prix en or ; les fours demandent de l'énergie (MW)","Jusqu'à 20 mineurs, à recruter avec de l'or","Stuff sur 19 paliers et 5 qualités ; la taupe passe, on la touche","La vitesse x2 puis x3 se débloque avec des pièces et des alliages"]],
  ["11.7","28/12/2026",["La liste de construction montre combien d'exemplaires sont déjà posés (x1, x2, x3)"]],
