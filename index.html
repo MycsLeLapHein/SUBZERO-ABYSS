@@ -29,8 +29,7 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 
 .reslist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
 .reslist button{display:flex;align-items:center;gap:6px;text-align:left}.reslist span{flex:1;min-width:0}
-#crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;max-height:104px;overflow-y:auto}
-body.wide #crew{max-height:60dvh}
+#crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .card{background:#1d1b38;border-radius:10px;padding:5px 7px;font-size:11px;min-width:0;text-align:left;border:1px solid transparent}
 .card b{font-size:12px}
 .card .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
@@ -567,7 +566,7 @@ const ROCK_NAMES=["terre","sable","pierre"];
    SPEC : valeurs de Mycs, reprises telles quelles. GAPS : ce que la spécification ne dit pas (à confirmer). */
 const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, milestoneStep:25, milestoneMultiplier:2,
   tierCostScale:38, tierProdScale:14, woodEnergyMW:1, coalEnergyMW:5, efficiencyFloor:.15, gearGrowthPerTier:1.16, gearCostGrowth:1.55,
-  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:10, tileHPGrowth:1.13, // 1,115 → 1,13 (Mycs, 28/12 : jusqu'à 1,135 pour tenir 6 à 12 h)
+  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:10, tileHPGrowth:1.135, // 1,115 → 1,135 (maximum permis par Mycs) depuis la table des 5 mineurs
   oreFloor:.04,
   unlock:[1,5,12,22,35,50,70,95,125,160],
   value:[1,5.5,30.25,166.38,915.06,5032.84,27680.64,152243.52,837339.38,4605366.58],
@@ -581,7 +580,6 @@ const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, 
     duration:n=>Math.min(75,20+1.5*n), burst:n=>Math.min(48,12+2*Math.floor(n/3)), loot:3, auto:10} };
 const GAPS={
   peakAfter:15, sigma:15,          // courbe des minerais : L_pic = couche d'arrivée + 15, sigma = 15
-  coinShare:.3,                    // une tuile de minerai paie 30 % de sa valeur (jamais moins d'1 pièce)
   rockCoins:1,                     // pièces d'une tuile de roche (comme une tuile de cuivre)
   ingotRate:.2,                    // V0 : lingots par seconde d'une Fonderie niveau 1
   oresPerIngot:1,
@@ -629,7 +627,7 @@ const BUILD = {
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:3, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:2, multi:true, max:2, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
-  food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, multi:true, power:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"3 mineurs par niveau, +8 % de vitesse par niveau" },
+  food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, multi:true, power:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +8 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 1 000 × 2,2 par niveau ; +30 min de gains hors-ligne par niveau" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
   // uniques
@@ -712,11 +710,8 @@ const CUT_KEEP=50; // cailloux que la Taillerie laisse toujours, pour construire
 const STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
 const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
-const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"],
-  ["Gaston","#ff9a52"],["Odette","#7dffd9"],["Fernand","#9fd8ff"],["Simone","#ff7d8e"],["Marcel","#d9d28a"],
-  ["Yvette","#b7a6ff"],["Lucien","#8fe0c0"],["Paulette","#f0c4a0"],["Raymond","#a8d672"],["Josette","#4db8ff"],
-  ["Gustave","#e0b04a"],["Ginette","#e58fc0"],["Armand","#c9c9d9"],["Huguette","#d9b36c"],["Alphonse","#33f0ff"]];
-const LOOK = ["nova","brick","iris","max","rosa"]; // cinq dessins, repris à tour de rôle
+const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
+const LOOK = ["nova","brick","iris","max","rosa"];
 const look = k=>LOOK[k%LOOK.length];
 const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,goal:null,step:0,state:"idle"});
 const SAVE_KEY = "subzero-abyss-v8";
@@ -867,8 +862,8 @@ const PACE=1; // rythme de base du jeu à vitesse x1
 /** Durée réelle d'un compte à rebours du jeu, au rythme et à la vitesse choisis. */
 const dur = s=>fmt(s/(PACE*gameSpeed()));
 const pickLvl = w=>w.lvl||1;
-/** Force de base du mineur m = 14^((m−1)/2) : Nova 1, Brick 3,74, Iris 14… puis P(n). */
-const baseForce = k=>Math.pow(SPEC.tierProdScale,k/2); // k = m − 1
+/** Force de base : Nova 1, Brick 14, Iris 2 744, Max 537 824, Rosa 105 M, puis × P(n). */
+const baseForce = k=>Math.pow(SPEC.tierProdScale,MINER_TIER[k]-1); // k = m − 1
 const pickPower = w=>baseForce(Math.max(0,S.workers.indexOf(w)))*prod(pickLvl(w));
 const bCount = (t,n=bLevel(t))=>built(t)?n:0; // niveau du bâtiment, 0 s'il n'est pas posé
 const sq = k=>bCount(k);
@@ -884,7 +879,7 @@ function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).l
 const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
 const tileYield = name=>name==="Caillou"?1:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
-const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:Math.max(1,SPEC.value[METALS.indexOf(name)]*GAPS.coinShare))*coinMult();
+const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
 function earn(c){ S.coins+=c; }
 /** Pièces par seconde de l'équipe au travail, pour les primes. */
 function income(){
@@ -914,7 +909,7 @@ function payBuild(key){
   if(S.coins<c || !pay(buildCost(key))) return false;
   S.coins-=c; return true;
 }
-const minerBase = k=>Math.max(SPEC.baseCost,recruitBase(k+1)); // les niveaux d'un mineur partent de son prix de recrutement
+const minerBase = k=>tierPrice(MINER_TIER[k]); // Coût(n) = C0 × 1,15^n
 const nextPrice = (base,L,t)=>base*Math.pow(t?growth(t):SPEC.costGrowth,L);
 /* ---------- Ascension du Monument (spécification de Mycs, 12.1) ---------- */
 const ASC_MIN_LAYER=120;
@@ -969,7 +964,9 @@ function ascHTML(){
   return h;
 }
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
-const recruitBase = m=>m<=1?0:SPEC.baseCost*Math.pow(SPEC.tierCostScale,(m-1)/2);
+/** Les 5 mineurs (table de Mycs) : paliers T1, T2, T4, T6, T8. Prix C0 = 15 × 38^(T−1), force de base 14^(T−1). */
+const MINER_TIER=[1,2,4,6,8];
+const recruitBase = m=>m<=1?0:tierPrice(MINER_TIER[m-1]);
 const recruitPrice = m=>recruitBase(m)*echoMult(upLvl("echo")); // Écho des mineurs
 function recruit(){
   const m=S.workers.length+1;
@@ -1037,7 +1034,7 @@ function takeGold(mole){
 }
 
 /* ---------- mineurs ---------- */
-const places = ()=>Math.max(1,3*sq("food")); // Cantine : 3 n ; le premier mineur creuse même sans elle
+const places = ()=>Math.min(CREW.length,Math.max(1,sq("food"))); // Cantine : 1 place par niveau, 5 au plus
 /* ---------- bâtiments ---------- */
 
 /* ---------- niveaux des bâtiments : un niveau vaut pour tous les exemplaires ---------- */
@@ -1045,7 +1042,7 @@ const bLevel = t=>S.blevel[t]||1;
 /** Ce que donne un bâtiment à un niveau donné (fiches). */
 const EFFECT={
   forge:n=>`pioche ×${short(forgeMult(n))}`, cart:n=>`minerai ×${(1+.10*S.level*(1+.15*(n-1))).toFixed(1)} à cette couche`,
-  food:n=>`${3*n} places, vitesse +${8*n} %`, warehouse:n=>`stock ${short(1000*Math.pow(2.2,n+count_("warehouse")-1))}, hors-ligne ${2+.5*(n+count_("warehouse")-1)} h`,
+  food:n=>`${Math.min(5,n)} place(s), vitesse +${8*n} %`, warehouse:n=>`stock ${short(1000*Math.pow(2.2,n+count_("warehouse")-1))}, hors-ligne ${2+.5*(n+count_("warehouse")-1)} h`,
   lab:n=>`pièces ×${short(Math.pow(1.08,n))}`, sawmill:n=>`${short(prod(n))} bois/s par Scierie`,
   charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>`${(.5*Math.pow(n,1.05)).toFixed(1)} brique/s`,
   smelter:n=>`${(GAPS.ingotRate*Math.pow(n,1.05)).toFixed(2)} lingot/s par Fonderie`, ref:n=>`double coulée ${Math.min(80,2*n)} %`,
@@ -1723,7 +1720,7 @@ function wikiHTML(tab){
     h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 11,5 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C160 ; au-delà, 100 couches par niveau de Générateur.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard l'annule.</p>`;
   } else if(tab==="team"){
-    h+=`<h3>LES MINEURS</h3><p>Jusqu'à ${CREW.length} : la Cantine donne 3 places par niveau, chaque recrue coûte 6,16 fois la précédente.</p>`+CREW.slice(0,5).map(([n],k)=>{
+    h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus et creuse bien plus fort.</p>`+CREW.slice(0,5).map(([n],k)=>{
       const key=look(k), [tag,story]=STORIES[key];
       const when=S.workers[k]?"Dans l'équipe":`À recruter dans l'Atelier : ${coins(recruitPrice(k+1))}`;
       return entry(pic(`assets/portrait_${key}.png`),S.workers[k]?esc(S.workers[k].name):n,when,`<em>${tag} ${story}</em>`);
@@ -1984,6 +1981,15 @@ function restore(d){
   o.fossils=[...new Set((Array.isArray(d.fossils)?d.fossils:[]).filter(k=>Number.isInteger(k)&&k>=0&&k<FOSSILS.length))];
   ACHIEVEMENTS.forEach(a=>{ if(d.ach && d.ach[a.id]) o.ach[a.id]=1; if(d.unread && d.unread[a.id] && o.ach[a.id]) o.unread[a.id]=1; });
   STATS.forEach(k=>{ if(d.stats && n(d.stats[k])) o.stats[k]=Math.floor(d.stats[k]); });
+  const extra=(Array.isArray(d.workers)?d.workers:[]).slice(CREW.length);
+  let refund=0;
+  extra.forEach((x,i)=>{ // plus de 5 mineurs (12.0 à 12.2) : recrutement, niveaux et stuff rendus
+    const m=CREW.length+i+1, base=SPEC.baseCost*Math.pow(SPEC.tierCostScale,(m-1)/2), L=Math.max(1,int(x&&x.lvl,99999));
+    refund+=base*echoMult(int(d.up&&d.up.echo,10))+bulkCost(base,1,L-1);
+    for(const p of STUFF.PIECES) for(let t=1;t<=int(x&&x.stuff&&x.stuff[p],GEAR_MAX);t++){
+      const alloy=t>=3&&t%2; o.goods[gearMat(t)]+=Math.ceil((alloy?GAPS.gearAlloys:GAPS.gearIngots)*Math.pow(SPEC.gearCostGrowth,t-1)); }
+  });
+  if(refund){ o.coins+=refund; setTimeout(()=>toast(`👷 L'équipe passe à 5 mineurs : les ${extra.length} autres sont remboursés (${coins(refund)}).`,9000),6000); }
   const team=clamp(Array.isArray(d.workers)?d.workers.length:1,1,CREW.length);
   o.workers=Array.from({length:team},(_,k)=>newWorker(k));
   o.workers.forEach((w,k)=>{
@@ -2406,7 +2412,7 @@ function upRow(act,key,title,sub,base,L){
 const recruitHTML = ()=>{
   const m=S.workers.length+1;
   if(m>CREW.length) return "";
-  return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${Math.ceil(m/3)})`:coins(recruitPrice(m)),m>places()||S.coins<recruitPrice(m));
+  return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m})`:coins(recruitPrice(m)),m>places()||S.coins<recruitPrice(m));
 };
 const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · une case en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
@@ -2662,6 +2668,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.3","28/12/2026",["5 mineurs au plus, chacun bien plus fort et plus cher que le précédent","La Cantine donne 1 place par niveau","Les mineurs au-delà de 5 sont remboursés"]],
  ["12.2","28/12/2026",["Chaque nouveau mineur est plus fort que le précédent (×3,74) : ses niveaux valent enfin leur prix","Pour garder le rythme : tuiles un peu plus dures et moins de pièces par tuile de minerai"]],
  ["12.1","28/12/2026",["Ascension du Monument : dès le 1er étage et la couche C120, recommencez contre des Éclats d'Abysse","Les Éclats multiplient pour toujours le minage et les pièces","5 améliorations permanentes à acheter avec les Éclats"]],
  ["12.0","28/12/2026",["Nouvelle économie : prix, force et dureté des tuiles suivent vos formules","Les minerais arrivent de C1 (cuivre) à C160 (orichalque) ; 9 alliages, lingots et alliages à vendre","Tous les bâtiments ont un nouveau rôle et un nouveau prix en or ; les fours demandent de l'énergie (MW)","Jusqu'à 20 mineurs, à recruter avec de l'or","Stuff sur 19 paliers et 5 qualités ; la taupe passe, on la touche","La vitesse x2 puis x3 se débloque avec des pièces et des alliages"]],
