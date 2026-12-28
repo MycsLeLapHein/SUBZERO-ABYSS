@@ -2,7 +2,7 @@
 
 MVP jouable : tout le jeu est dans `index.html` (HTML/CSS/JS pur). Ouvrez le fichier dans un navigateur.
 
-## 12.1 : Ascension du Monument (pas encore publiée)
+## 12.1 : Ascension du Monument (publiée le 28/12)
 
 Étage 1 du Monument et couche C120. Éclats = `floor(((L−95)/15)^1,65 × (1+0,6×étages) × (1+0,15×résonance))`, L = couche atteinte dans la partie en cours. Les bâtiments restent posés au niveau 1.
 
