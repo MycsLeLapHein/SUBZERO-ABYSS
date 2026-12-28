@@ -32,6 +32,8 @@ h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
 #crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .card{background:#1d1b38;border-radius:10px;padding:5px 7px;font-size:11px;min-width:0;text-align:left;border:1px solid transparent}
 .card b{font-size:12px}
+.card.locked{opacity:.4}
+.card.buy{border-color:#ffcf4a}
 .card .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
 .bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0}
@@ -2240,13 +2242,14 @@ function render(){
   CREW.forEach(([name],k)=>{ // le prochain mineur, pas encore arrivé
     const card=$("#crew").children[k], locked=!S.workers[k];
     card.hidden=locked && k>S.workers.length;
-    card.disabled=locked;
+    const buy=locked && k<places() && S.coins>=recruitPrice(k+1);
+    card.classList.toggle("locked",locked && !buy); card.classList.toggle("buy",buy);
     card.children[2].hidden=true;
     card.children[3].hidden=locked;
     if(!locked) return;
     minerEls[k].remove(); card.title="";
     card.children[0].textContent="● "+name; card.children[0]._t=null;
-    setHTML(card.children[1], ui("lock")+(k<places()?short(recruitPrice(k+1))+" or":"Cantine"));
+    setHTML(card.children[1], ui("lock")+(k<places()?short(recruitPrice(k+1))+" or"+(buy?" · Recruter":""):"Cantine"));
   });
   S.workers.forEach((w,k)=>{
     const m=minerEls[k];
@@ -2694,6 +2697,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.13","28/12/2026",["Touchez la carte d’un mineur verrouillé pour le recruter"]],
  ["12.12","28/12/2026",["Une tuile de roche donne 2 cailloux","La Taillerie ne garde plus que 20 cailloux de côté"]],
  ["12.11","28/12/2026",["Descriptions des bâtiments sans formules de calcul"]],
  ["12.10","28/12/2026",["Nouvelle image pour les briques"]],
@@ -3143,7 +3147,13 @@ document.addEventListener("click",e=>{
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
   if(b.dataset.nav) return openPanel({type:b.dataset.nav});
-  if(b.dataset.crew!==undefined) return openPanel({type:"miner",k:+b.dataset.crew});
+  if(b.dataset.crew!==undefined){
+    const k=+b.dataset.crew; if(S.workers[k]) return openPanel({type:"miner",k});
+    // carte verrouillée : un toucher recrute, sinon on dit ce qui manque
+    if(recruit()) save();
+    else toast(k>=places()?`Il faut une Cantine niveau ${k+1} pour recruter ${CREW[k][0]}.`:`Il vous manque ${coins(Math.ceil(recruitPrice(k+1)-S.coins))} pour recruter ${CREW[k][0]}.`,4000);
+    return render();
+  }
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="vol"){ OPTS.vol=+e.target.value; if(master) master.gain.value=OPTS.vol; showVolumes(); return saveOpts(); }
