@@ -377,7 +377,7 @@ const oreOfLingot = l=>METALS[LINGOTS.indexOf(l)];
 const RES = Object.fromEntries([["Bois",{cat:"bois"}],["Charbon",{cat:"charbon"}],["Caillou",{cat:"roche"}],["Brique",{cat:"brique"}],...METALS.map(m=>[m,{cat:"minerai"}])]);
 const GOODS=[...LINGOTS,...ALLOYS];
 PICS.Charbon="assets/res_charbon.png";
-PICS.Brique="data:image/svg+xml,"+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><g fill="#c8583a" stroke="#5e2416" stroke-width="1.5" stroke-linejoin="round"><path d="M2 12h10v7H2z"/><path d="M12 12h10v7H12z"/><path d="M7 5h10v7H7z"/></g></svg>');
+PICS.Brique="assets/res_brique.png";
 ["cuivre","etain","fer","argent","or","platine","titane","mithril","adamantite","orichalque"].forEach((f,k)=>PICS[LINGOTS[k]]=`assets/lingot_${f}.png`);
 /* trois zones : l'entrée (surface), le camp (bâtiments), la couche (la seule à miner) */
 const CAMP=1, MINE=2;
@@ -2694,6 +2694,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.10","28/12/2026",["Nouvelle image pour les briques"]],
  ["12.9","28/12/2026",["Chaque succès a son image ; nouvelles images pour les éclats, le filon doré, les vitesses et l'Ascension"]],
  ["12.8","28/12/2026",["Succès revus : de nouveaux pour les profondeurs, les filons dorés, les mineurs, les pièces, les alliages, la vitesse et l'Ascension","Deux succès retirés (un doublon et les 10 étages du Monument, hors d'atteinte)","Couper du bois et les ronflements sont plus faciles à obtenir"]],
  ["12.7","28/12/2026",["Ménage : des images inutilisées retirées, le jeu se télécharge plus vite. Rien ne change dans la partie"]],
