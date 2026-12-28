@@ -973,7 +973,7 @@ function recruit(){
   const m=S.workers.length+1;
   if(m>CREW.length || m>places() || S.coins<recruitPrice(m)) return false;
   S.coins-=recruitPrice(m); S.workers.push(newWorker(m-1));
-  toast(`👷 ${esc(S.workers[m-1].name)} rejoint l'équipe !`,5000); return true;
+  toast(`👷 ${esc(S.workers[m-1].name)} rejoint l'équipe !`,5000); sfx("colon"); return true;
 }
 /** n niveaux d'un coup à partir du niveau L ; "max" : tout ce que les pièces permettent. */
 function bulk(base,L,n){
@@ -1288,7 +1288,7 @@ function trapMalus(t){
 function stun(w,time){
   w.pos=restSpot(S.workers.indexOf(w));
   w.step=0; w.chop=0;
-  w.malus=Math.max(w.malus||0,time); w.goal=null; w.dry=null; w.state="stun"; S.log.hurt++;
+  w.malus=Math.max(w.malus||0,time); w.goal=null; w.dry=null; w.state="stun"; S.log.hurt++; sfx("mineur_assomme",.25);
 }
 function springTrap(i,w){
   const k=trapAt(i);
@@ -1427,7 +1427,7 @@ function questDig(){
   if(d.qd || ++d.q<QUEST_TILES) return;
   d.qd=true; S.boost=TAVERN_BOOST; count("quest");
   const a=ALLOYS[Math.max(0,SPEC.unlock.filter(u=>u<=S.level).length-2)]; S.goods[a]+=3;
-  toast(`🍺 Quête du jour réussie !<br><small>Minage ×${(1.75+.25*sq("tavern")).toFixed(2)} pendant ${dur(TAVERN_BOOST)}, et 3 ${a}.</small>`,6000);
+  sfx("contrat"); toast(`🍺 Quête du jour réussie !<br><small>Minage ×${(1.75+.25*sq("tavern")).toFixed(2)} pendant ${dur(TAVERN_BOOST)}, et 3 ${a}.</small>`,6000);
 }
 const canLeave = w=>w.sleep<=0 && !(w.malus>0) && !(w.away>0);
 function expedition(k,time=3600){
@@ -1449,7 +1449,7 @@ function comeBack(w){
   earn(h.coins); got.unshift(coins(h.coins));
   const left=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k));
   if(left.length && Math.random()<.02*time/3600){ const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k); got.push("🦴 "+FOSSILS[k]); }
-  toast(`🧭 ${esc(w.name)} revient d'expédition<br><small>${got.join(" · ")}</small>`,6000);
+  sfx("colon"); toast(`🧭 ${esc(w.name)} revient d'expédition<br><small>${got.join(" · ")}</small>`,6000);
 }
 /** Le Comptoir : 10 lingots contre une pièce de collection, une fois par jour. */
 function deliver(){
@@ -1519,7 +1519,7 @@ function nextLevel(){
   picking=null;
   sfx("nouvelle_couche",.4);
   const fresh=Object.values(BUILD).filter(B=>B.util===S.level).map(B=>B.name);
-  if(stuck) toast(`🫁 Pas assez d'air pour descendre sous C${max}.<br><small>La couche se referme : ${built("o2")?"montez":"construisez"} le Générateur d'O2.</small>`,6000);
+  if(stuck){ sfx("alerte"); toast(`🫁 Pas assez d'air pour descendre sous C${max}.<br><small>La couche se referme : ${built("o2")?"montez":"construisez"} le Générateur d'O2.</small>`,6000); }
   else toast(`⬇ Couche C${done} terminée !<br><small>Place à la couche C${S.level}.${fresh.length?" Désormais utile : "+fresh.join(", ")+".":""}</small>`,6000);
   save();
 }
@@ -2607,7 +2607,8 @@ document.addEventListener("visibilitychange",syncMusic);
 // volume propre à chaque son (les fichiers sont tous au même niveau)
 const SFX={pioche_terre:.3, pioche_pierre:.22, bloc_casse:.6, rocher_tremble:.6, rocher_tombe:.8, 
   ressource:.4, coffre:.8, fossile:.8, nouvelle_couche:.9, bouton:.3, aube:.6, crepuscule:.6,
-  lingot:.2, batiment:.7};
+  lingot:.2, batiment:.7,
+  mineur_assomme:.8, colon:.8, contrat:.7, alerte:.8, victoire:1};
 const SFX_GAP={lingot:4}; // secondes minimum entre deux fois le même son (0,15 par défaut)
 let fx=null, fxOut=null, lastDig=0, wasNight=null;
 const sounds={}, lastPlay={};
@@ -2986,11 +2987,11 @@ function act(btn){
   if(a==="ascend"){
     if(armed!=="ascend"){ armed="ascend"; return render(); }
     armed=null; const gain=ascend();
-    if(gain){ closePanel(); save(); toast(`🌀 Ascension !<br><small>+${short(gain)} Éclats d'Abysse · minage et pièces ×${prestigeMult().toFixed(2)}.</small>`,8000); }
+    if(gain){ closePanel(); save(); sfx("victoire"); toast(`🌀 Ascension !<br><small>+${short(gain)} Éclats d'Abysse · minage et pièces ×${prestigeMult().toFixed(2)}.</small>`,8000); }
     return render();
   }
   if(a==="ascup"){ if(buyUp(btn.dataset.u)){ sfx("batiment"); save(); } return render(); }
-  if(a==="recruit"){ if(recruit()){ sfx("batiment"); save(); } return render(); }
+  if(a==="recruit"){ if(recruit()) save(); return render(); }
   if(a==="medic"){ if(!S.medic && built("infirm") && pay(GAPS.medicCost)){ S.medic=true; sfx("batiment"); save(); } return render(); }
   if(a==="upminer"){ if(upMiner(+btn.dataset.k,btn.dataset.n==="max"?"max":1)){ sfx("batiment"); save(); } return render(); }
   if(a==="upb"){ if(upBuilding(btn.dataset.r,btn.dataset.n==="max"?"max":1)){ sfx("batiment"); save(); } return render(); }
