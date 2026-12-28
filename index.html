@@ -69,6 +69,7 @@ section{position:relative}
 
 #goal{background:#2a2450;border:1px solid #a66bff;border-radius:10px;padding:5px 9px;margin-bottom:6px;font-size:12px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
+#sheet .retour{margin-bottom:8px;padding:6px 14px}
 #sheet h3{font-size:13px;margin-top:14px;color:#7fe7ff;letter-spacing:1px}
 #sheet input[type=range]{padding:0;margin-top:10px;accent-color:#a66bff}
 #sheet .help{background:#23213f;border-radius:10px;padding:8px 10px;margin-top:8px}
@@ -2465,7 +2466,7 @@ const gearSummary = w=>STUFF.PIECES.map(p=>`${PIECE[p].icon} ${lvl(w,p)||"–"}`
 function gearList(){ return `<h3>ÉQUIPEMENT</h3>`+S.workers.map((w,k)=>opt("gear",`🎽 ${esc(w.name)}`,gearSummary(w),false,`data-k="${k}"`)).join(""); }
 function gearHTML(k,tab="mains"){
   const w=S.workers[k], P=PIECE[tab], L=lvl(w,tab), list=craftable(w,tab);
-  let h=head(`🎽 Équipement de ${esc(w.name)}`)+`<div class="wtabs">${STUFF.PIECES.map(p=>`<button data-act="wtab" data-t="${p}" class="${tab===p?"on":""}">${PIECE[p].icon} ${PIECE[p].part}</button>`).join("")}</div>`+
+  let h=(built("wardrobe")?`<button class="retour" data-act="wardrobe">← Vestiaire</button>`:"")+head(`🎽 Équipement de ${esc(w.name)}`)+`<div class="wtabs">${STUFF.PIECES.map(p=>`<button data-act="wtab" data-t="${p}" class="${tab===p?"on":""}">${PIECE[p].icon} ${PIECE[p].part}</button>`).join("")}</div>`+
     `<p><b>${P.name}</b> : ${L?gearName(L):"pas encore fabriqué"}.</p><p>Stuff : minage ×<b>${short(gearMultiplier(w))}</b> · qualité ${quality()[0]}.</p>`;
   if(!built("wardrobe")) return h+`<p class="warn">Il faut le Vestiaire.</p>`;
   h+=list.map(n=>opt("craft",`Fabriquer : ${gearName(n)}`,costTxt(pieceCost(n)),!affordable(pieceCost(n)),`data-k="${k}" data-p="${tab}" data-l="${n}"`)).join("");
@@ -2747,6 +2748,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.19","28/12/2026",["Une flèche « Vestiaire » sur l’équipement d’un mineur pour passer vite au suivant"]],
  ["12.18","28/12/2026",["La fiche de chaque bâtiment dit ce qu’il fait à son niveau actuel"]],
  ["12.17","28/12/2026",["Les notifications s’affichent en haut de l’écran","Un clic n’est plus perdu quand la liste se met à jour","Plus de fausse alerte d’énergie à 100 %"]],
  ["12.16","28/12/2026",["Quand la taupe trouve un filon doré, elle lève les bras et le montre dans sa bulle"]],
@@ -3093,6 +3095,10 @@ function act(btn){
   if(a==="upb"){ if(upBuilding(btn.dataset.r,btn.dataset.n==="max"?"max":1)){ sfx("amelioration"); save(); } return render(); }
 
   if(a==="gear") return openPanel({type:"gear",k:+btn.dataset.k});
+  if(a==="wardrobe"){ // retour au Vestiaire, sur la liste des mineurs
+    openPanel({type:"cell",i:+Object.keys(S.b).find(i=>S.b[i].t==="wardrobe")});
+    return [...$("#sheet").querySelectorAll('[data-act="gear"]')].pop()?.scrollIntoView({block:"nearest"});
+  }
   if(a==="craft"){ craft(+btn.dataset.k,btn.dataset.p,+btn.dataset.l); save(); return render(); }
   if(a==="well"){ if(expedition(+btn.dataset.k,+btn.dataset.t)) save(); return render(); }
   if(a==="order"){ if(deliver()) save(); return render(); }
