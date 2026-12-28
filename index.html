@@ -565,7 +565,7 @@ const ROCK_NAMES=["terre","sable","pierre"];
 /* ============ ÉCONOMIE (spécification idle_economy_math, 12.0) ============
    SPEC : valeurs de Mycs, reprises telles quelles. GAPS : ce que la spécification ne dit pas (à confirmer). */
 const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, milestoneStep:25, milestoneMultiplier:2,
-  tierCostScale:38, tierProdScale:14, woodEnergyMW:1, coalEnergyMW:5, efficiencyFloor:.15, gearGrowthPerTier:1.16, gearCostGrowth:1.55,
+  tierCostScale:12, tierProdScale:9, woodEnergyMW:1, coalEnergyMW:5, efficiencyFloor:.15, gearGrowthPerTier:1.16, gearCostGrowth:1.55,
   setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:10, tileHPGrowth:1.135, // 1,115 → 1,135 (maximum permis par Mycs) depuis la table des 5 mineurs
   oreFloor:.04,
   unlock:[1,5,12,22,35,50,70,95,125,160],
@@ -575,7 +575,7 @@ const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, 
   alloyValue:[36.4,200.2,1101.1,6056.05,33308.28,183195.51,1007575.32,5541664.25,30479153.39],
   smelt:[2.5,3.1,3.9,4.9,6.1,7.6,9.5,11.9,14.9],
   qualities:[["Standard",1,1],["Raffiné",1.08,5],["Supérieur",1.16,12],["Maître",1.26,20],["Légendaire",1.38,30]],
-  speed:{2:{coins:64980, alloy:"Fer blanc", qty:15}, 3:{coins:158074160160, alloy:"Stellarium", qty:30}},
+  speed:{2:{coins:15000, alloy:"Fer blanc", qty:15}, 3:{coins:120e6, alloy:"Stellarium", qty:30}},
   mole:{cost:n=>250*Math.pow(2.15,n-1), cooldown:n=>Math.max(45,240/(1+.12*(n-1))), mult:n=>1.5+.18*n,
     duration:n=>Math.min(75,20+1.5*n), burst:n=>Math.min(48,12+2*Math.floor(n/3)), loot:3, auto:10} };
 const GAPS={
@@ -944,6 +944,8 @@ function ascend(){
   n.workers[0].name=old.workers[0].name;
   if(old.mole) n.mole=newMole();
   S=n; gold={i:null,t:GOLD_EVERY}; picking=null; moving=null;
+  // départ plus bas (Boussole) : l'or d'une couche complète de ce niveau
+  if(S.level>1) S.coins=LAYER.cells.reduce((a,m)=>a+tileCoins(m),0);
   return gain;
 }
 function buyUp(id){
@@ -1158,6 +1160,7 @@ function pickJob(b){
   const ok=x=>!full(x) && (b.t==="ref" ? alloyOres(x).every(([m,q])=>free(m)>=q) : free(oreOfLingot(x))>=GAPS.oresPerIngot);
   if(b.al) return ok(b.al)?b.al:null;
   const need=levelDemand(); for(const [r,q] of Object.entries(stuffDemand())) need[r]=(need[r]||0)+q;
+  const next=SPEC.speed[S.speedMax+1]; if(next) need[next.alloy]=(need[next.alloy]||0)+next.qty;
   const list=b.t==="ref"?ALLOYS:LINGOTS, stock=b.t==="ref"?10:20;
   const gap=x=>(need[x]||0)-S.goods[x]-making(x);
   return mostMissing(list.map(x=>[x,gap(x)])).find(ok) || mostMissing(list.map(x=>[x,stock-S.goods[x]])).find(ok) || null;
@@ -1280,12 +1283,10 @@ function discover(i){
 /* ---------- pièges : cachés dans la roche, les mineurs les subissent toujours ---------- */
 /** Rocher et trou : secondes où le mineur reste assommé. L'Infirmerie d'abord, puis les minutes des autres. 30 s au moins. */
 function trapMalus(t){
-  if(S.medic) return 0; // Brancard intégré à l'Infirmerie : plus personne n'est immobilisé
-  return Math.round(MALUS*Math.pow(.85,sq("infirm")));
+  return Math.round(MALUS*Math.pow(.85,sq("infirm"))*(S.medic?.5:1)); // Brancard : moitié moins longtemps
 }
 /** Le mineur remonte au bas du camp et ne fait plus rien pendant ce temps. */
 function stun(w,time){
-  if(S.medic) return; // Brancard : personne n'est immobilisé
   w.pos=restSpot(S.workers.indexOf(w));
   w.step=0; w.chop=0;
   w.malus=Math.max(w.malus||0,time); w.goal=null; w.dry=null; w.state="stun"; S.log.hurt++;
@@ -1336,7 +1337,7 @@ function spread(k){
   if(!pick) return false;
   const j=pick[Math.floor(Math.random()*pick.length)];
   S.water[j]=t;
-  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ stun(w,MALUS); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${dur(MALUS)}.`); } });
+  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ const time=trapMalus(t); stun(w,time); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${dur(time)}.`); } });
   return true;
 }
 function dryTile(i){ delete S.water[i]; delete S.wetProg[i]; if(S.dryAim===i) S.dryAim=null; }
@@ -1718,7 +1719,7 @@ function wikiHTML(tab){
     h+=`<h3>ÉNERGIE</h3><p>Seuls les fours qui travaillent demandent des MW (de 1,2 à 8,2 selon le minerai). La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les fours ralentissent, jamais sous 15 %.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force double tous les 25 niveaux. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
     h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 11,5 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C160 ; au-delà, 100 couches par niveau de Générateur.</p>`;
-    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard l'annule.</p>`;
+    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. 💥 Rocher et 🕳 trou assomment le mineur 5 min ; chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard le divise par 2.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus et creuse bien plus fort.</p>`+CREW.slice(0,5).map(([n],k)=>{
       const key=look(k), [tag,story]=STORIES[key];
@@ -1984,7 +1985,7 @@ function restore(d){
   const extra=(Array.isArray(d.workers)?d.workers:[]).slice(CREW.length);
   let refund=0;
   extra.forEach((x,i)=>{ // plus de 5 mineurs (12.0 à 12.2) : recrutement, niveaux et stuff rendus
-    const m=CREW.length+i+1, base=SPEC.baseCost*Math.pow(SPEC.tierCostScale,(m-1)/2), L=Math.max(1,int(x&&x.lvl,99999));
+    const m=CREW.length+i+1, base=SPEC.baseCost*Math.pow(38,(m-1)/2), L=Math.max(1,int(x&&x.lvl,99999)); // 38 : prix payé avant la 12.3
     refund+=base*echoMult(int(d.up&&d.up.echo,10))+bulkCost(base,1,L-1);
     for(const p of STUFF.PIECES) for(let t=1;t<=int(x&&x.stuff&&x.stuff[p],GEAR_MAX);t++){
       const alloy=t>=3&&t%2; o.goods[gearMat(t)]+=Math.ceil((alloy?GAPS.gearAlloys:GAPS.gearIngots)*Math.pow(SPEC.gearCostGrowth,t-1)); }
@@ -2422,7 +2423,7 @@ function levelOpt(t){
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next)).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}`:"";
   const does=EFFECT[t]?`${EFFECT[t](L)} → ${EFFECT[t](L+1)}`:"";
   let h=upRow("upb",t,`${B.name} · niv. ${L}`,does+palier,buildBase(t),L);
-  if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : plus aucun mineur immobilisé.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Plus aucun mineur immobilisé · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
+  if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : mineurs assommés 2 fois moins longtemps.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Assommage 2 fois plus court · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
 const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
@@ -2668,6 +2669,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.4","28/12/2026",["Prix des bâtiments et des mineurs très réduits, forces des mineurs ajustées","Vitesses x2 et x3 bien moins chères ; la Raffinerie fabrique leurs alliages","Brancard : mineurs assommés 2 fois moins longtemps ; eau et lave profitent de l’Infirmerie","Boussole abyssale : on repart avec un coffre d’or"]],
  ["12.3","28/12/2026",["5 mineurs au plus, chacun bien plus fort et plus cher que le précédent","La Cantine donne 1 place par niveau","Les mineurs au-delà de 5 sont remboursés"]],
  ["12.2","28/12/2026",["Chaque nouveau mineur est plus fort que le précédent (×3,74) : ses niveaux valent enfin leur prix","Pour garder le rythme : tuiles un peu plus dures et moins de pièces par tuile de minerai"]],
  ["12.1","28/12/2026",["Ascension du Monument : dès le 1er étage et la couche C120, recommencez contre des Éclats d'Abysse","Les Éclats multiplient pour toujours le minage et les pièces","5 améliorations permanentes à acheter avec les Éclats"]],

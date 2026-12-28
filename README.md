@@ -68,3 +68,6 @@ Choix faits là où les fichiers ne disent rien :
 ## 12.3 : table des 5 mineurs (publiée le 28/12)
 Paliers T1, T2, T4, T6, T8 : prix 15 × 38^(T−1), force de base 14^(T−1). Cantine : 1 place par niveau, 5 au plus. Mineurs au-delà de 5 remboursés.
 PV des tuiles 1,135 ; la tuile repaie 100 % de la valeur du minerai (le 30 % de la 12.2 est retiré). Simulé : C160 en 5,7 à 6,7 h (trois parties).
+
+## 12.4 : correctifs de Mycs après 18 h de test (publiée le 28/12)
+tierCostScale 12, tierProdScale 9, PV 1,135. Vitesses x2 = 15 000 + 15 Fer blanc, x3 = 120 M + 30 Stellarium (la Raffinerie les fabrique). Brancard : assommage divisé par 2 ; eau/lave passent par trapMalus. Boussole : or d'une couche au départ. Simulé : C160 en 2,7 à 3,5 h.
