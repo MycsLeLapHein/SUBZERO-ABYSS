@@ -155,7 +155,7 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet.low{max-height:46dvh}
 #sheet .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
 textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #4a4680;border-radius:8px;padding:6px;font:11px monospace;margin-top:6px}
-#toast{pointer-events:none;position:fixed;left:50%;top:40%;transform:translateX(-50%);width:min(90%,420px);background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9;display:none}
+#toast{pointer-events:none;position:fixed;left:50%;top:calc(6px + env(safe-area-inset-top));transform:translateX(-50%);width:min(90%,420px);background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:10px 14px;text-align:center;z-index:9;display:none}
 .ri{vertical-align:-4px}
 .ni{width:26px;height:26px;vertical-align:-8px;margin-right:4px}
 nav button{font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px}
@@ -210,6 +210,7 @@ nav button em:empty{display:none}
 #banner div{position:absolute;top:14px;bottom:13px;left:-20px;right:-18px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;overflow:hidden;color:#4a2b0c;line-height:1.2;opacity:0;transition:opacity .15s}
 #banner.open div{opacity:1;transition:opacity .3s .35s}
 #banner b{font-size:14px}
+body:has(#banner.show) #toast{top:calc(118px + env(safe-area-inset-top))}
 #banner small{font-size:11px;margin-top:2px}
 body.wide #banner{zoom:var(--ui)}
 .ach{position:relative;max-width:400px;margin:8px auto 0;aspect-ratio:932/365;background:url(assets/ui_succes_lock.webp) center/100% 100% no-repeat;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -1135,7 +1136,8 @@ function powerStep(dt){
   const perCoal=SPEC.coalEnergyMW*(1+.08*n), coal=Math.min(want/perCoal,S.res.Charbon);
   S.res.Charbon-=coal; got+=coal*perCoal;
   const wood=Math.min((want-got)/SPEC.woodEnergyMW,S.res.Bois); if(wood>0){ S.res.Bois-=wood; got+=wood*SPEC.woodEnergyMW; }
-  return S.eta=clamp(dt>0?got*geo/dt/need:0,SPEC.efficiencyFloor,1);
+  const eta=clamp(dt>0?got*geo/dt/need:0,SPEC.efficiencyFloor,1);
+  return S.eta=eta>.9999?1:eta; // 0,99999… vaut 100 % (arrondi des flottants)
 }
 /** Ce qu'il faut garder pour les bâtiments débloqués et pas encore posés : les fours n'y touchent pas. */
 function reserve(){
@@ -2200,7 +2202,7 @@ function renderGoal(){
   const el=$("#goal");
   let t="";
   if(S.level===0) t=`🎯 Minez toute la couche C0 (${mineDug()}/${MINE_CELLS}). Vous pouvez déjà construire (avec les briques d'une Taillerie) et couper du bois.`;
-  else if((S.eta??1)<1) t=`⚡ Les fours manquent d'énergie (${Math.round(S.eta*100)} %) : ${built("power")?"il faut du charbon ou du bois, ou monter la Centrale.":"construisez une Centrale énergétique."}`;
+  else if((S.eta??1)<.995) t=`⚡ Les fours manquent d'énergie (${Math.round(S.eta*100)} %) : ${built("power")?"il faut du charbon ou du bois, ou monter la Centrale.":"construisez une Centrale énergétique."}`;
   else if(!built("cutter") && !S.res.Brique) t="🎯 Construisez une Taillerie (20 cailloux) : elle fait les briques des autres bâtiments.";
   else if(S.level===1 && !built("smelter")) t="🎯 Construisez une Fonderie : elle fait les lingots.";
   el.hidden=!t;
@@ -2710,6 +2712,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.17","28/12/2026",["Les notifications s’affichent en haut de l’écran","Un clic n’est plus perdu quand la liste se met à jour","Plus de fausse alerte d’énergie à 100 %"]],
  ["12.16","28/12/2026",["Quand la taupe trouve un filon doré, elle lève les bras et le montre dans sa bulle"]],
  ["12.15","28/12/2026",["Le compteur d’arbres à côté de Jour/Nuit est retiré"]],
  ["12.14","28/12/2026",["Chaque piège assomme plus ou moins longtemps : trou 2 min, rocher 5 min, eau 6 min, lave 8 min"]],
@@ -3008,8 +3011,13 @@ function renderMiner(k){
 }
 const pct = v=>Math.round(v*100)+" %";
 function showVolumes(){ $("#volpct").textContent=pct(OPTS.vol); $("#sfxvolpct").textContent=pct(OPTS.sfxVol); }
+/* Un doigt ou la souris posés sur la fiche : la reconstruire maintenant ferait disparaître le bouton et perdrait le clic. */
+let pressing=false, pressT;
+document.addEventListener("pointerdown",e=>{ clearTimeout(pressT); pressing=!!e.target.closest?.("#sheet"); },true);
+for(const ev of ["pointerup","pointercancel"]) document.addEventListener(ev,()=>{ pressT=setTimeout(()=>pressing=false,300); },true);
+document.addEventListener("click",()=>{ pressing=false; },true); // avant le traitement du clic, qui redessine
 function renderSheet(){
-  if(!panel) return;
+  if(!panel || (pressing && $("#sheet")._h)) return;
   if(panel.type==="miner") return renderMiner(panel.k);
   const t=panel.type;
   const h = t==="builds"?buildsHTML() : t==="mole"?moleSheet() : t==="cell"?cellHTML(panel.i) : t==="up"?upHTML() : t==="stock"?stockHTML() : t==="back"?backHTML(panel)
