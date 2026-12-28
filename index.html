@@ -621,8 +621,8 @@ function genLayer(n,seed){
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
   // multiples : max = nombre d'exemplaires
-  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"0,5 brique/s × n^1,05 ; une brique coûte de 4 à 2 cailloux. Laisse 50 cailloux de côté" },
-  sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Bois en continu : n^1,02 par seconde, doublé tous les 25 niveaux" },
+  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"Change les cailloux en briques : de 4 à 2 cailloux par brique. Laisse 50 cailloux de côté" },
+  sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Bois en continu, production doublée tous les 25 niveaux" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:3, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:2, multi:true, max:2, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
@@ -2694,6 +2694,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.11","28/12/2026",["Descriptions des bâtiments sans formules de calcul"]],
  ["12.10","28/12/2026",["Nouvelle image pour les briques"]],
  ["12.9","28/12/2026",["Chaque succès a son image ; nouvelles images pour les éclats, le filon doré, les vitesses et l'Ascension"]],
  ["12.8","28/12/2026",["Succès revus : de nouveaux pour les profondeurs, les filons dorés, les mineurs, les pièces, les alliages, la vitesse et l'Ascension","Deux succès retirés (un doublon et les 10 étages du Monument, hors d'atteinte)","Couper du bois et les ronflements sont plus faciles à obtenir"]],
