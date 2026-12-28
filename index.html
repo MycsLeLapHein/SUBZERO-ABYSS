@@ -1065,6 +1065,40 @@ const EFFECT={
   wardrobe:n=>`${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages −${Math.round(100-100*Math.max(.6,1-.04*n))} %`,
   well:n=>`gains +${12*n} %`, tavern:n=>`quête : ×${(1.75+.25*n).toFixed(2)}`,
   niche:n=>`toutes les ${dur(SPEC.mole.cooldown(n))} : ×${SPEC.mole.mult(n).toFixed(2)} pendant ${dur(SPEC.mole.duration(n))}, ${SPEC.mole.burst(n)} tuiles${n>=10?", automatique":""}` };
+/* La ligne « Au niveau N » des fiches : ce que le bâtiment fait vraiment, maintenant (durées à la vitesse choisie). */
+const dec = x=>x<10?String(Math.round(x*10)/10).replace(".",","):short(x);
+const plus = x=>`+${Math.round(100*x)} %`;
+/** r = quantité par seconde de jeu. */
+const cadence = (r,u)=>{ const v=r*PACE*gameSpeed(); return v>=1?`${dec(v)} ${u}${v>=2&&!u.endsWith("s")?"s":""} par seconde`:`1 ${u} toutes les ${fmt(1/v)}`; };
+const NOW={
+  cutter:n=>{ const c=count_("cutter"); return `taille environ ${cadence(c*.5*Math.pow(n,1.05)*globalMult(),"brique")}${c>1?` (${c} Tailleries)`:""}, à ${dec(Math.max(2,4-.1*n))} cailloux la brique.`; },
+  sawmill:n=>{ const c=count_("sawmill"); return `donne environ ${cadence(c*prod(n)*globalMult(),"bois")}${c>1?` (${c} Scieries)`:""}.`; },
+  charbo:n=>{ const c=count_("charbo"), w=c*prod(n)*globalMult(); return `change environ ${cadence(w,"bois")} en charbon : ${cadence(w/woodRatio(n),"charbon")} (au-delà de ${WOOD_KEEP} bois en stock).`; },
+  smelter:n=>`coule environ ${cadence(GAPS.ingotRate*Math.pow(n,1.05)*(1+.08*sq("fan"))*globalMult()*(1+.15*upLvl("trempe"))*(S.eta??1),"lingot")} par Fonderie.`,
+  ref:n=>`${Math.min(80,2*n)} % de chances de couler 2 alliages au lieu d'un.`,
+  power:n=>`fournit jusqu'à ${short(count_("power")*25*n*Math.pow(1.15,Math.floor(n/10))*(1+.12*sq("pump")))} MW ; 1 charbon vaut ${dec(SPEC.coalEnergyMW*(1+.08*n))} MW pendant 1 s.`,
+  food:n=>`${places()} place(s) de mineur, minage ${plus(.08*n)}.`,
+  warehouse:()=>`garde jusqu'à ${short(storage())} de chaque matière ; gains hors-ligne pendant ${dec(offlineMax()/3600)} h au plus.`,
+  cart:()=>`à la couche C${S.level}, chaque tuile de minerai donne de la matière ×${dec(wagonMult())}.`,
+  forge:n=>`minage ×${dec(forgeMult(n))}.`,
+  o2:n=>`on peut descendre jusqu'à C${Math.max(GAPS.depthNoO2,100*n)} ; minage ${plus(.05*n)} à partir de C${SPEC.unlock[3]}.`,
+  geo:n=>`${Math.min(50,3*n)} % des tuiles de minerai sont riches (×3) ; minage ${plus(.06*n)}.`,
+  lift:n=>`les mineurs marchent ${dec(1+.25*n)} fois plus vite.`,
+  pump:n=>`assèche environ 1 case toutes les ${dur(DRY_TIME/((1+bonus("pump"))*(S.eta||1)))} ; MW des Centrales ${plus(.12*n)}.`,
+  fan:n=>`chasse une poche de gaz en ${dur(MALUS-180*bonus("fan"))} ; fours ${plus(.08*n)} plus rapides.`,
+  clim:n=>`annule le froid et la chaleur ; les fours demandent ${Math.min(50,5*n)} % de MW en moins.`,
+  well:n=>`un mineur en expédition rapporte ${dec(WELL_GAIN*(1+.12*n))} fois ce qu'il aurait miné.`,
+  dorm:n=>`sommeil de ${dur(sleepTime())} ; jeu fermé, tout avance à ${Math.round(100*OFFLINE_SPEED*(1+.1*n))} % de la vitesse.`,
+  infirm:n=>`assommé : trou ${dur(trapMalus("t"))}, rocher ${dur(trapMalus("r"))}, eau ${dur(trapMalus("w"))}, lave ${dur(trapMalus("l"))} ; minage ${plus(.04*n)}.`,
+  wardrobe:n=>`stuff jusqu'à l'alliage ${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages demandés −${Math.round(100-100*Math.max(.6,1-.04*n))} %.`,
+  niche:n=>`la taupe revient toutes les ${dur(SPEC.mole.cooldown(n))} : minage ×${dec(SPEC.mole.mult(n))} pendant ${dur(SPEC.mole.duration(n))}, ${SPEC.mole.burst(n)} tuiles creusées.`,
+  tavern:n=>`la quête du jour donne un minage ×${dec(1.75+.25*n)} pendant ${dur(TAVERN_BOOST)}.`,
+  lab:n=>`pièces gagnées ×${dec(Math.pow(1.08,n))}${n>=GAPS.labAutoSell?" ; vente automatique active":` ; vente automatique au niveau ${GAPS.labAutoSell}`}.`,
+  counter:()=>`${S.pieces.length} pièce(s) de collection : toute la production ×${dec(Math.pow(1.05,S.pieces.length))}.`,
+  market:()=>`${ADJ} minerais contre 1 du palier suivant ; bois, charbon et cailloux à ${SWAP} contre 1.`,
+  museum:()=>{ const sets=(S.fossils.length>=FOSSILS.length?1:0)+(S.pieces.length>=PIECES12.length?1:0); return `${S.fossils.length} fossile(s) exposés : toute la production ×${dec((1+.12*S.fossils.length)*Math.pow(2,sets))}.`; },
+  monument:()=>`${S.prest} étage(s) : toute la production ×${short(Math.pow(2,S.prest))}.`
+};
 /** Le prochain exemplaire d'un bâtiment multiple coûte (10 cuivre + 2 briques) × son numéro. */
 const buildCost = key=>{
   const n=count_(key)+1;
@@ -2492,6 +2526,7 @@ function cellHTML(i){
   if(b){
     const B=BUILD[b.t];
     h=head(`${B.name} · Niv.${bLevel(b.t)}`)+h+`<p>${B.desc}.</p>`;
+    if(NOW[b.t]) h+=`<p class="help">📌 <b>Au niveau ${bLevel(b.t)}</b> : ${NOW[b.t](bLevel(b.t))}</p>`;
     h+=levelOpt(b.t);
     if(b.t==="food") h+=`<p>${S.workers.length} mineur(s) pour ${places()} place(s).</p>`;
     if(b.t==="power") h+=`<p>Les fours demandent ${requiredMW().toFixed(1)} MW. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</p>`;
@@ -2712,6 +2747,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.18","28/12/2026",["La fiche de chaque bâtiment dit ce qu’il fait à son niveau actuel"]],
  ["12.17","28/12/2026",["Les notifications s’affichent en haut de l’écran","Un clic n’est plus perdu quand la liste se met à jour","Plus de fausse alerte d’énergie à 100 %"]],
  ["12.16","28/12/2026",["Quand la taupe trouve un filon doré, elle lève les bras et le montre dans sa bulle"]],
  ["12.15","28/12/2026",["Le compteur d’arbres à côté de Jour/Nuit est retiré"]],
