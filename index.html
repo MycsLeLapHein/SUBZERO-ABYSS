@@ -949,6 +949,13 @@ const SLOW_NO_CARE=.8;
 const careMissing = ()=>["o2","food"].filter(k=>!powered(k));
 const lacksCare = ()=>S.level>=1 && careMissing().length>0;
 const canBuild = i=>layerOf(i)===CAMP && !S.b[i] && !!S.g[i];
+/** Au repos (sommeil, piège) : au milieu du camp, une case sur deux pour ne pas se superposer.
+    La rangée la plus centrale sans bâtiment sous eux ; à défaut, celle du milieu. */
+const REST_COLS=[5,7,3,9,1], REST_ROWS=[7,8,6,9,5,10,4,11];
+function restSpot(k){
+  const row=REST_ROWS.find(r=>REST_COLS.every(c=>!S.b[r*COLS+c]))??REST_ROWS[0];
+  return row*COLS+REST_COLS[k];
+}
 const DECK = { p:{name:"Plateforme"}, b:{name:"Bloc"} };
 const canDeck = ()=>false;
 // une seule image par bâtiment : les anciens montrent leur stade 2 (choix de Mycs)
@@ -1172,7 +1179,7 @@ function trapMalus(t){
 }
 /** Le mineur remonte au bas du camp et ne fait plus rien pendant ce temps. */
 function stun(w,time){
-  if(layerOf(w.pos)===MINE) w.pos=firstCell(MINE)-COLS+w.pos%COLS;
+  w.pos=restSpot(S.workers.indexOf(w));
   w.step=0; w.chop=0;
   w.malus=Math.max(w.malus||0,time); w.goal=null; w.dry=null; w.state="stun"; S.log.hurt++;
 }
@@ -1707,9 +1714,9 @@ function tick(dt){
   let mining=false, chopping=0;
   S.workers.forEach(w=>{
     if(w.away>0){ w.state="away"; if((w.away-=dt)<=0) comeBack(w); return; }
-    if(w.sleep>0){ w.state="sleep"; w.sleep-=dt; if(w.sleep<=0){ w.sleep=0; w.up=0; w.state="idle"; } return; }
-    if(w.malus>0){ w.malus=Math.max(0,w.malus-dt); w.state="stun"; return; }
-    if(w.up>=awake(w)){ count("nap"); w.sleep=sleepTime(); w.state="sleep"; w.pos=START; w.goal=null; return; }
+    if(w.sleep>0){ w.state="sleep"; w.pos=restSpot(S.workers.indexOf(w)); w.sleep-=dt; if(w.sleep<=0){ w.sleep=0; w.up=0; w.state="idle"; } return; }
+    if(w.malus>0){ w.malus=Math.max(0,w.malus-dt); w.state="stun"; w.pos=restSpot(S.workers.indexOf(w)); return; }
+    if(w.up>=awake(w)){ count("nap"); w.sleep=sleepTime(); w.state="sleep"; w.pos=restSpot(S.workers.indexOf(w)); w.goal=null; return; }
     // au bois : il remonte à l'entrée et ne creuse pas tant qu'il reste un arbre debout
     if(w.job==="wood" && standing()>chopping){
       chopping++;
@@ -2089,7 +2096,7 @@ function render(){
   });
   S.workers.forEach((w,k)=>{
     const m=minerEls[k];
-    const box=cellEls[w.state==="sleep"?START-1+k:w.pos].children[1];
+    const box=cellEls[w.sleep>0||w.malus>0?restSpot(k):w.pos].children[1];
     if(m.parentNode!==box) box.appendChild(m);
     m.hidden=w.away>0;
     const pose=w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
@@ -2527,6 +2534,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["11.6","28/12/2026",["Les mineurs qui dorment ou sont assommés se reposent au milieu du camp, côte à côte"]],
  ["11.5","28/12/2026",["Vitesse de base revenue à x1","Boutons x1, x2 et x3 en haut de l'écran, disponibles dès le début (le x4 disparaît)"]],
  ["11.4","28/12/2026",["La Taillerie laisse toujours 50 cailloux de côté","La chaleur se voit : 🔥 sur la carte du mineur, et le détail du malus sur sa fiche","La taupe nourrie va chercher les filons dorés et vous rapporte les pièces"]],
  ["11.3","28/12/2026",["Tout le jeu va 3 fois plus vite : mineurs, fours, ateliers, arbres, sommeil et temps assommé","Le filon doré apparaît deux fois plus souvent","Coups de pioche plus vifs"]],
