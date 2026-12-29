@@ -609,8 +609,8 @@ const GAPS={
   peakAfter:30, sigma:45,          // courbe des minerais : L_pic = couche d'arrivée + 30, sigma = 45
   rockCoins:1,                     // pièces d'une tuile de roche (comme une tuile de cuivre)
   ingotRate:.2,                    // V0 : lingots par seconde d'une Fonderie niveau 1
-  oresPerIngot:1,
-  palierIngots:5, palierAlloys:2,  // tous les 10 niveaux : n briques, 5 lingots T, 2 alliages A
+  oresPerIngot:3,
+  palierIngots:5, palierAlloys:2,  // au palier p (niveau 10p) : n briques, 5p lingots T, 2p alliages A
   gearIngots:2, gearAlloys:1,      // quantité du palier 1 de stuff, ×1,55 par palier
   monumentBricks:20, monumentAlloys:2,
   medicCost:{Brique:50,"Lingot de cuivre":20},
@@ -661,7 +661,7 @@ const BUILD = {
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, power:true, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
-  warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 1 000 × 2,2 par niveau ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
+  warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 500 × 1,25 par niveau ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, cost:{Cuivre:10,Brique:8}, desc:"Pioche : ×1,15 tous les 10 niveaux et +5 % par niveau" },
@@ -740,7 +740,7 @@ const PIECE={
 const pc = v=>String(Math.round(v*1000)/10).replace(".",",")+" %";
 const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=3600, CHOP_TIME=60;
 const CUT_KEEP=20; // cailloux que la Taillerie laisse toujours, pour construire et les fours
-const STORE=1000;
+const STORE=500, STORE_UP=1.25; // stock : 500 × 1,25 par niveau d'Entrepôt
 const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
 const TRAP_MALUS={t:20, r:45, w:60, l:75}; // assommage par piège : trou, rocher, eau, lave
 const TRAP_MIN=10, FLOW_TIME=120, DRY_TIME=12, GAS_SIZE=8, HOT_TIRED=3600;
@@ -922,7 +922,7 @@ function globalMult(){
 }
 function campPower(){ return forgeMult()*globalMult()*prestigeMult(); }
 function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult()*coinBonus(); }
-const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
+const wagonMult = (L=S.level)=>sq("cart")?1+.03*L*(1+.10*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
 const tileYield = name=>name==="Caillou"?2:wagonMult()*oreBonus(); // le Wagonnet multiplie la matière, pas les pièces
 const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
@@ -1040,7 +1040,8 @@ function upMiner(k,n){
 /** Tous les 10 niveaux : briques + lingots T = min(10, 1+⌊n/10⌋) + alliages A = min(9, ⌊n/10⌋). */
 function levelMats(n){
   if(n%10) return {};
-  return {Brique:n, [lingot(METALS[Math.min(10,1+Math.floor(n/10))-1])]:GAPS.palierIngots, [ALLOYS[Math.min(9,Math.floor(n/10))-1]]:GAPS.palierAlloys};
+  const p=Math.floor(n/10); // les quantités montent avec le palier
+  return {Brique:n, [lingot(METALS[Math.min(10,1+p)-1])]:GAPS.palierIngots*p, [ALLOYS[Math.min(9,p)-1]]:GAPS.palierAlloys*p};
 }
 /** Ce qu'on peut monter d'un coup : n niveaux au plus, arrêté par les pièces ou un palier. */
 function plan(key,n){
@@ -1116,8 +1117,8 @@ const startLvl = t=>["cutter","sawmill","warehouse"].includes(t)?1+5*upLvl("memo
 const powerCap = n=>25*n*Math.pow(1.15,Math.floor(n/10));
 /** Ce que donne un bâtiment à un niveau donné (fiches). */
 const EFFECT={
-  forge:n=>`pioche ×${short(forgeMult(n))}`, cart:n=>`minerai ×${(1+.10*S.level*(1+.15*(n-1))).toFixed(1)} à cette couche`,
-  food:n=>`${Math.min(5,n)} place(s), vitesse +${4*n} %`, warehouse:(n,i)=>{ const N=warehouseN(i,n); return `stock ${short(1000*Math.pow(2.2,N))}, hors-ligne ${dec(Math.min(12,2+.5*N))} h`; },
+  forge:n=>`pioche ×${short(forgeMult(n))}`, cart:n=>`minerai ×${(1+.03*S.level*(1+.10*(n-1))).toFixed(1)} à cette couche`,
+  food:n=>`${Math.min(5,n)} place(s), vitesse +${4*n} %`, warehouse:(n,i)=>{ const N=warehouseN(i,n); return `stock ${short(Math.round(STORE*Math.pow(STORE_UP,N)))}, hors-ligne ${dec(Math.min(12,2+.5*N))} h`; },
   lab:n=>`pièces ×${short(Math.pow(1.08,n))}`, sawmill:n=>`${short(prod(n))} bois/s`,
   charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>`${(.5*Math.pow(n,1.05)).toFixed(1)} brique/s`,
   smelter:n=>`${(GAPS.ingotRate*Math.pow(n,1.05)).toFixed(2)} lingot/s`, ref:n=>`double coulée ${Math.min(80,2*n)} %`,
@@ -1202,14 +1203,14 @@ function pay(cost){
 /** « 2 lingots de cuivre », « 12 cailloux » */
 const unit = (c,q)=>c==="Charbon"?"charbon":c==="Caillou"?(q>1?"cailloux":"caillou"):c==="Brique"?(q>1?"briques":"brique"):LINGOTS.includes(c)?(q>1?c.replace("Lingot","lingots"):c.toLowerCase()):METALS.includes(c)?c.toLowerCase():c;
 const costTxt = cost=>Object.entries(cost).map(([c,q])=>`${q} ${unit(c,q)}${have(c)<q?` (vous : ${Math.floor(have(c))})`:""}`).join(" · ");
-/* ---------- stockage : 1 000 × 2,2^n ---------- */
+/* ---------- stockage : 500 × 1,25^n ---------- */
 /** n = nombre d'Entrepôts − 1 + leur niveau moyen (compté sur les stocks) : à niveaux égaux, comme avant. (i, n) : si l'exemplaire i passait au niveau n. */
 function warehouseN(i,n){
   let c=0, sum=0;
-  for(const j in S.b) if(S.b[j].t==="warehouse"){ c++; sum+=Math.pow(2.2,+j===i?n:S.b[j].lvl||1); }
-  return c?Math.round((c-1+Math.log(sum/c)/Math.log(2.2))*1e9)/1e9:0;
+  for(const j in S.b) if(S.b[j].t==="warehouse"){ c++; sum+=Math.pow(STORE_UP,+j===i?n:S.b[j].lvl||1); }
+  return c?Math.round((c-1+Math.log(sum/c)/Math.log(STORE_UP))*1e9)/1e9:0;
 }
-const storage = ()=>Math.round(STORE*Math.pow(2.2,warehouseN()));
+const storage = ()=>Math.round(STORE*Math.pow(STORE_UP,warehouseN()));
 const full = c=>have(c)>=storage();
 /** Ramasse ce qui tient : le surplus est perdu, un stock déjà au-dessus n'est pas coupé. Renvoie la quantité prise. */
 function addRes(name,q){
@@ -2983,7 +2984,7 @@ function upHTML(){
 function stockHTML(){
   const btn=n=>`<button class="res" data-act="res" data-n="${n}">${goodsImg(n)}<span>${n}</span><b>${Math.floor(have(n))}</b></button>`;
   const list=["Bois","Charbon","Caillou","Brique",...METALS.filter((m,k)=>k===0||S.res[m]>0),...GOODS.filter(g=>S.goods[g]>0)];
-  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><p><small>Place : ${storage()} de chaque ressource (Entrepôt : ×2,2 par niveau). Quand c'est plein, le surplus n'est pas ramassé.</small></p><div class="reslist">${list.map(btn).join("")}</div>`+
+  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><p><small>Place : ${short(storage())} de chaque ressource (Entrepôt : ×1,25 par niveau). Quand c'est plein, le surplus n'est pas ramassé.</small></p><div class="reslist">${list.map(btn).join("")}</div>`+
     `<h3>ÉNERGIE</h3><p>Les fours demandent ${requiredMW().toFixed(1)} MW, rendement ${Math.round((S.eta??1)*100)} %.</p>`+
     `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length} fossile(s)</small></button>`;
 }
@@ -3155,7 +3156,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
- ["13.4","29/12/2026",["Une seule Cantine et un seul Wagonnet. Le meilleur niveau est gardé et les exemplaires en trop sont remboursés"]],
+ ["13.4","29/12/2026",["Une seule Cantine et un seul Wagonnet. Le meilleur niveau est gardé et les exemplaires en trop sont remboursés","Stocks : 500 de base, ×1,25 par niveau d’Entrepôt","Le Wagonnet donne moins de minerai, un lingot demande 3 minerais, et les paliers demandent de plus en plus de lingots et d’alliages"]],
  ["13.3","29/12/2026",["Les bâtiments multiples montent de niveau un par un : chaque Fonderie, Scierie, Entrepôt… a le sien","Vos bâtiments gardent leur niveau actuel ; un exemplaire neuf commence au niveau 1"]],
  ["13.2","29/12/2026",["Touchez un mineur qui dort (au camp, ou avec le bouton de sa fiche) pour le réveiller plus vite, sans le bonus « bien reposé »","Siestes décalées : une nouvelle recrue arrive un peu entamée, pour que l’équipe ne dorme pas d’un coup","La Combinaison rallonge vraiment le temps de travail avant le sommeil, jusqu’à 2 h de plus"]],
  ["13.1","29/12/2026",["Éboulement : plus rien à toucher. Après 5 s, les tuiles tombent avec leur minerai et s’entassent au bas de la couche","Un mineur sur leur passage est assommé","Roche moins dure de C40 à C400 : plus de mur vers C60-C75, et les derniers minerais deviennent atteignables"]],
