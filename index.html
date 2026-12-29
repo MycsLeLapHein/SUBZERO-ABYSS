@@ -323,6 +323,13 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.boss .deco{display:block;inset:-12%!important;background:url(assets/boulder_1.png) center/contain no-repeat!important;filter:hue-rotate(-40deg) saturate(2.2) drop-shadow(0 0 5px #ff5d73)!important;animation:gardien 1.1s infinite alternate ease-in-out}
 .cell.boss::after{content:"👹";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;z-index:3;pointer-events:none}
 @keyframes gardien{from{transform:scale(.94)}to{transform:scale(1.08)}}
+/* le marchand de passage, à l'Entrée : on le touche pour vendre */
+#trader{position:absolute;bottom:5%;width:14%;aspect-ratio:129/160;z-index:5;padding:0;border:0;border-radius:0;background:url(assets/merchant_idle.png) center bottom/contain no-repeat;transition:left .5s linear}
+#trader::after{content:"";position:absolute;left:50%;top:-18px;translate:-50% 0;width:18px;height:18px;background:url(assets/ico_coin.png) center/contain no-repeat;animation:piece .6s infinite alternate}
+#trader.walk{animation:pas .7s linear infinite}
+#trader.in{scale:-1 1}
+@keyframes piece{to{top:-24px}}
+@keyframes pas{0%,24.9%{background-image:url(assets/merchant_walk_1.png)}25%,49.9%{background-image:url(assets/merchant_walk_2.png)}50%,74.9%{background-image:url(assets/merchant_walk_3.png)}75%,100%{background-image:url(assets/merchant_walk_4.png)}}
 .cell.fallen{outline:2px dashed #ffb627;outline-offset:-2px;animation:wobble .12s infinite alternate}
 #skills{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
 #skills button{position:relative;padding:4px 0;font-size:16px;line-height:1.1;border-color:#ffcf4a;overflow:hidden}
@@ -1745,7 +1752,27 @@ function collapse(){
 }
 function playEvent(){
   if(ev.k==="vein"){ S.fx.vein=FX_TIME.vein; endEvent(true); sfx("ressource"); return true; }
-  if(ev.k==="shop"){ // il achète tout sauf ce que demandent les prochains achats
+  if(ev.k==="shop") traderEl.scrollIntoView({behavior:"smooth",block:"center"}); // la vente se fait en le touchant
+  if(ev.k==="fall") cellEls[[...ev.cells][0]]?.scrollIntoView({behavior:"smooth",block:"center"});
+  return false;
+}
+/* ---------- le marchand de passage : il entre par la droite, attend, puis repart ---------- */
+const TRADER_WALK=5, TRADER_SPOT=62; // secondes de marche ; place où il s'arrête, en % de l'Entrée
+const traderEl=Object.assign(document.createElement("button"),{id:"trader",type:"button"});
+traderEl.dataset.act="trader"; traderEl.setAttribute("aria-label","Marchand de passage : vendre votre surplus");
+["idle","walk_1","walk_2","walk_3","walk_4"].forEach(k=>{ new Image().src=`assets/merchant_${k}.png`; });
+function renderTrader(){
+  if(ev.k!=="shop"){ traderEl.remove(); return; }
+  const host=$("#panin"), come=EVENTS.shop-ev.t, leaving=ev.t<TRADER_WALK, coming=come<TRADER_WALK;
+  const k=coming?come/TRADER_WALK:leaving?ev.t/TRADER_WALK:1;
+  const left=`${100-(100-TRADER_SPOT)*k}%`;
+  if(!traderEl.isConnected){ traderEl.style.left="100%"; host.appendChild(traderEl); traderEl.offsetWidth; }
+  traderEl.style.left=left;
+  traderEl.className=(coming?"walk in":leaving?"walk":"");
+}
+/** Il achète tout sauf ce que demandent les prochains achats. */
+function trade(){
+  if(ev.k==="shop"){
     const keep={...levelDemand()}; for(const [r,q] of Object.entries(stuffDemand())) keep[r]=(keep[r]||0)+q;
     const u=SPEC.speed[S.speedMax+1]; if(u) keep[u.alloy]=(keep[u.alloy]||0)+u.qty;
     for(const [r,q] of Object.entries(floorCost())) keep[r]=(keep[r]||0)+q;
@@ -1754,7 +1781,6 @@ function playEvent(){
     if(won<=0){ toast("🧳 Rien à vendre en trop : le marchand attend."); return false; }
     endEvent(true); sfx("coffre"); toast(`🧳 Vendu au marchand : ${coins(won)}.`,3000); return true;
   }
-  if(ev.k==="fall") cellEls[[...ev.cells][0]]?.scrollIntoView({behavior:"smooth",block:"center"});
   return false;
 }
 /** dt en secondes réelles jeu ouvert, en secondes de jeu jeu fermé. */
@@ -1820,7 +1846,7 @@ function renderPlay(){
   if(!p.hidden){ const c=pacts(), all=[...c.list,c.week], ready=all.filter(x=>!x.done&&pactDone(x)>=x.goal).length;
     p.classList.toggle("live",ready>0); setHTML(p,`📋<small>${ready?"À prendre":all.filter(x=>x.done).length+"/4"}</small>`); }
   const e=$("#event"), left=ev.k?fmt(ev.t):""; e.hidden=!ev.k;
-  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Les tuiles qui tremblent vont tomber · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez ici : minerai ×3 pendant 1 min · ${left}`:`🧳 <b>Marchand de passage</b> : touchez pour vendre votre surplus à ×1,5 · ${left}`);
+  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Les tuiles qui tremblent vont tomber · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez ici : minerai ×3 pendant 1 min · ${left}`:`🧳 <b>Marchand de passage</b> à l’Entrée : touchez-le pour vendre votre surplus à ×1,5 · ${left}`);
 }
 
 /* ---------- température de la couche, dès C6 ---------- */
@@ -2682,6 +2708,7 @@ function render(){
   });
   renderMole();
   renderPlay();
+  renderTrader();
   renderPicker();
   renderMover();
   renderSky();
@@ -3201,7 +3228,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
- ["13.6","29/12/2026",["Une astuce du jeu s’affiche toutes les 20 minutes de jeu","Correction : construire un deuxième Entrepôt pouvait faire baisser le stock ; chaque Entrepôt ajoute maintenant sa propre place"]],
+ ["13.6","29/12/2026",["Une astuce du jeu s’affiche toutes les 20 minutes de jeu","Le marchand de passage arrive à l’Entrée : touchez-le, et non plus l’annonce, pour vendre","Correction : construire un deuxième Entrepôt pouvait faire baisser le stock ; chaque Entrepôt ajoute maintenant sa propre place"]],
  ["13.5","29/12/2026",["Les alliages se coulent avec des lingots : 3 d’un métal, 2 du suivant et du charbon (bronze : 3 lingots de cuivre, 2 d’étain, 1 charbon)","Les Fonderies préparent les lingots que les Raffineries réclament"]],
  ["13.4","29/12/2026",["Une seule Cantine et un seul Wagonnet. Le meilleur niveau est gardé et les exemplaires en trop sont remboursés","Stocks : 500 de base, ×1,25 par niveau d’Entrepôt","Le Wagonnet donne moins de minerai, un lingot demande 3 minerais, et les paliers demandent de plus en plus de lingots et d’alliages"]],
  ["13.3","29/12/2026",["Les bâtiments multiples montent de niveau un par un : chaque Fonderie, Scierie, Entrepôt… a le sien","Vos bâtiments gardent leur niveau actuel ; un exemplaire neuf commence au niveau 1"]],
@@ -3543,6 +3570,7 @@ function act(btn){
   if(a==="intro") return showIntro();
   if(a==="introclose"){ $("#intro").hidden=true; OPTS.intro=true; saveOpts(); return; }
   if(a==="close") return closePanel();
+  if(a==="trader"){ trade(); save(); return render(); }
   if(a==="rouse"){ rouse(+btn.dataset.k); save(); return render(); }
   if(a==="speed"){
     const v=+btn.dataset.v;
