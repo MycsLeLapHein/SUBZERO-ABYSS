@@ -575,7 +575,7 @@ const ROCK_NAMES=["terre","sable","pierre"];
    SPEC : valeurs de Mycs, reprises telles quelles. GAPS : ce que la spécification ne dit pas (à confirmer). */
 const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, milestoneStep:25, milestoneMultiplier:2,
   tierCostScale:12, tierProdScale:9, woodEnergyMW:1, coalEnergyMW:5, efficiencyFloor:.15, gearGrowthPerTier:1.08, gearCostGrowth:1.55,
-  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:25, tileHPGrowth:1.145, // rythme long (Mycs, 12.22)
+  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:14, tileHPGrowth:1.132, // rythme réglé par Mycs (12.23)
   oreFloor:.04,
   unlock:[1,5,12,22,35,50,70,95,125,160],
   value:[1,5.5,30.25,166.38,915.06,5032.84,27680.64,152243.52,837339.38,4605366.58],
@@ -599,7 +599,7 @@ const GAPS={
   depthNoO2:160,                    // sans Générateur d'O2 : jusqu'à C160 (Orichalque)
   moleStay:20, rested:3600, labAutoSell:5
 };
-const COST_UP=1.24; // hausse de prix par niveau de mineur (les bâtiments restent à 1,15)
+const COST_UP=1.22; // hausse de prix par niveau de mineur (les bâtiments restent à 1,15)
 /** C(n) et achat groupé. */
 const costAt=(base,n)=>base*Math.pow(COST_UP,n);
 const bulkCost=(base,n,k)=>costAt(base,n)*(Math.pow(COST_UP,k)-1)/(COST_UP-1);
@@ -865,7 +865,7 @@ function mineSpeed(w){
 const digTime = w=>Math.max(MIN_DIG,tileHP(S.level)/(mineSpeed(w)*(w?pickPower(w)*gearMultiplier(w):1)*campPower()));
 
 /* ============ IDLE : des pièces, des niveaux et une courbe exponentielle ============ */
-const MIN_DIG=.30;
+const MIN_DIG=.65;
 const SPEEDS=[1,2,3]; // x2 et x3 se débloquent
 const GOLD_EVERY=60, GOLD_LIFE=25, MOLE_FETCH=6; // secondes que met la taupe à rapporter un filon
 const PACE=1; // rythme de base du jeu à vitesse x1
@@ -918,7 +918,7 @@ function payBuild(key){
   if(S.coins<c || !pay(buildCost(key))) return false;
   S.coins-=c; return true;
 }
-const minerBase = ()=>SPEC.baseCost; // même prix de montée pour les 5 : 15 × 1,24^n
+const minerBase = ()=>SPEC.baseCost; // même prix de montée pour les 5 : 15 × 1,22^n
 const nextPrice = (base,L,t)=>base*Math.pow(t?growth(t):COST_UP,L);
 /* ---------- Ascension du Monument (spécification de Mycs, 12.1) ---------- */
 const ASC_MIN_LAYER=120;
@@ -2748,6 +2748,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.23","29/12/2026",["Début plus vif, tuiles un peu moins solides en profondeur","Niveaux de mineurs un peu moins chers","Les mineurs restent visibles : au moins 0,65 s par tuile en x1"]],
  ["12.22","28/12/2026",["Jeu nettement plus long : tuiles plus solides, niveaux de mineurs plus chers","Bonus de la Forge, du stuff, de la Cantine, de l’Infirmerie, du Géologue et de l’O2 réduits"]],
  ["12.21","28/12/2026",["Jusqu’à 10 Fonderies et 9 Raffineries"]],
  ["12.20","28/12/2026",["Max et Rosa reprennent du poids : même gabarit que les autres mineurs"]],

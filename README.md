@@ -28,3 +28,6 @@ Le jeu continue fermé, à vitesse réduite et pour une durée limitée. Les vit
 
 ## 12.22 : rythme long (publiée le 28/12)
 Valeurs de Mycs : bonus des bâtiments en additif, tileHP 25 / 1,145, MIN_DIG 0,30, niveaux de mineurs ×1,24 et ×1,8 tous les 10, stuff 1,08, Forge 1,15 / 0,05. Simulé (joueur actif) : C160 en 13 à 18 h, sous la cible de 30 h.
+
+## 12.23 : réglage du rythme (publiée le 29/12)
+tileHP 14, tileHPGrowth 1,132, niveaux de mineurs ×1,22, MIN_DIG 0,65. Simulé (joueur actif) : C160 en 7 à 8 h, 10 h sans x2/x3 ; couche C1 atteinte en 25 à 35 min.
