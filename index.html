@@ -1065,9 +1065,10 @@ function levelMats(n,type){
   goodsMats(d,n);
   if(n%10===0){
     const p=n/10, top=maxTier();
-    addMat(d,"Brique",Math.ceil(10*Math.pow(1.45,p))); addMat(d,"Charbon",Math.ceil(20*Math.pow(1.8,p)));
-    addMat(d,LINGOTS[Math.min(9,p,top)],Math.ceil(6*Math.pow(1.8,p)));
-    if(top>=1) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
+    addMat(d,"Brique",Math.ceil(10*Math.pow(1.45,p))); 
+    if(built("charbo")) addMat(d,"Charbon",Math.ceil(20*Math.pow(1.8,p)));
+    if(built("smelter")) addMat(d,LINGOTS[Math.min(9,p,top)],Math.ceil(6*Math.pow(1.8,p)));
+    if(top>=1 && built("ref")) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
   }
   return d;
 }
@@ -1075,11 +1076,11 @@ function levelMats(n,type){
 function minerMats(n){
   const d={[METALS[tierOf(n)]]:Math.ceil(5*Math.pow(1.14,n))};
   goodsMats(d,n);
-  if(n%5===0) addMat(d,LINGOTS[tierOf(n)],Math.ceil(4*Math.pow(1.45,n/5)));
+  if(n%5===0 && built("smelter")) addMat(d,LINGOTS[tierOf(n)],Math.ceil(4*Math.pow(1.45,n/5)));
   if(n%10===0){
     const p=n/10, top=maxTier();
-    if(top>=1) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
-    addMat(d,"Charbon",Math.ceil(15*Math.pow(1.7,p)));
+    if(top>=1 && built("ref")) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
+    if(built("charbo")) addMat(d,"Charbon",Math.ceil(15*Math.pow(1.7,p)));
   }
   return d;
 }
@@ -3302,6 +3303,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.2","29/12/2026",["Début de partie débloqué : lingots, alliages et charbon ne sont demandés qu’une fois la Fonderie, la Raffinerie et la Charbonnière construites"]],
  ["14.2","29/12/2026",["Nouveau sol de basalte : de vraies roches, fini le nid d’abeille"]],
  ["14.1","29/12/2026",["Les ressources demandées suivent votre profondeur : jamais un minerai pas encore débloqué","Chaque niveau demande aussi des lingots dès C10 (avec une Fonderie) et des alliages dès C25 (avec une Raffinerie), avec un gros palier tous les 10 niveaux","Cailloux et briques : le Wagonnet profite aussi aux cailloux, la Taillerie descend à 1 caillou par brique et les niveaux demandent moins de briques"]],
  ["14.0","29/12/2026",["Tout demande maintenant des ressources en plus des pièces : chaque niveau de bâtiment et de mineur, et chaque recrutement","Les exemplaires en plus d’un bâtiment et les bâtiments de milieu et de fin de jeu coûtent plus de ressources à poser","Les Fonderies et les Raffineries préparent ce que les mineurs et le prochain recrutement demandent","Les fours, la Centrale et la Charbonnière mettent de côté ce que demande votre prochain achat","Stocks : les grands nombres sont abrégés"]],
