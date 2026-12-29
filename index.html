@@ -661,7 +661,7 @@ function genLayer(n,seed){
    power : tourne au charbon par la Centrale ; talent : a un talent au Laboratoire. */
 const BUILD = {
   // multiples : max = nombre d'exemplaires
-  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"Change les cailloux en briques : de 4 à 2 cailloux par brique. Laisse 20 cailloux de côté" },
+  cutter: { name:"Taillerie", icon:"🧱", color:"#c96f4a", util:0, multi:true, max:3, cost:{Caillou:20}, desc:"Change les cailloux en briques : de 3 à 1 caillou par brique. Laisse 20 cailloux de côté" },
   sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Bois en continu, production doublée tous les 25 niveaux" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:10, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
@@ -669,7 +669,7 @@ const BUILD = {
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, power:true, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Chaque Entrepôt ajoute 500 × 1,25 par niveau de stock ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
-  cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
+  cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, cost:{Cuivre:8,Brique:6}, desc:"Multiplie les minerais et cailloux extraits selon la profondeur" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, cost:{Cuivre:10,Brique:8}, desc:"Pioche : ×1,15 tous les 10 niveaux et +5 % par niveau" },
   o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:80, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C400, permet de descendre jusqu’à 100 couches par niveau ; +3 % de vitesse au fond par niveau" },
@@ -933,7 +933,7 @@ function campPower(){ return forgeMult()*globalMult()*prestigeMult(); }
 function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult()*coinBonus(); }
 const wagonMult = (L=S.level)=>sq("cart")?1+.03*L*(1+.10*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
-const tileYield = name=>name==="Caillou"?2:wagonMult()*oreBonus(); // le Wagonnet multiplie la matière, pas les pièces
+const tileYield = name=>name==="Caillou"?2*wagonMult():wagonMult()*oreBonus(); // le Wagonnet multiplie la matière, pas les pièces
 const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
 function earn(c){ S.coins+=c; }
 /** Pièces par seconde de l'équipe au travail, pour les primes. */
@@ -1046,21 +1046,41 @@ function upMiner(k,n){
   const p=planMiner(k,n); if(!p.n || (n!=="max" && p.n<n)) return false;
   pay(p.mats); S.coins-=p.cost; w.lvl=pickLvl(w)+p.n; return true;
 }
-/** Ressources du niveau n d'un bâtiment (Mycs, 29/12) : à chaque niveau du minerai, du bois et des briques ;
-    tous les 10 niveaux des briques, du charbon, des lingots et un alliage. */
-function levelMats(n,t){
-  if(n%10){
-    const stone=t==="cutter" && n<=5 ? "Caillou" : "Brique"; // la Taillerie ne doit pas attendre ses propres briques
-    return {[METALS[Math.min(9,Math.floor((n-1)/10))]]:Math.ceil(4*Math.pow(1.13,n)), Bois:Math.ceil(3*Math.pow(1.11,n)), [stone]:Math.ceil(2*Math.pow(1.11,n))};
+/** Le plus haut minerai débloqué par la profondeur atteinte (0 = Cuivre … 9 = Orichalque). */
+const maxTier = ()=>SPEC.unlock.filter(u=>Math.max(S.level,S.record||0)>=u).length-1;
+const tierOf = n=>Math.max(0,Math.min(maxTier(),Math.floor((n-1)/10)));
+const addMat = (d,r,q)=>{ d[r]=(d[r]||0)+q; };
+/** À chaque niveau : des lingots dès l'Étain (avec une Fonderie), un alliage dès le Fer (avec une Raffinerie). */
+function goodsMats(d,n){
+  const t=tierOf(n);
+  if(t>=1 && built("smelter")) addMat(d,LINGOTS[t-1],Math.ceil(2*Math.pow(1.12,n)));
+  if(t>=2 && built("ref")) addMat(d,ALLOYS[Math.min(8,t-1)],Math.ceil(Math.pow(1.10,n)));
+  return d;
+}
+/** Ressources du niveau n d'un bâtiment (Mycs, 29/12) : à chaque niveau du minerai, du bois et des briques,
+    puis des lingots et des alliages ; tous les 10 niveaux, un gros palier en plus. */
+function levelMats(n,type){
+  const stone=type==="cutter" && n<=5 ? "Caillou" : "Brique"; // la Taillerie ne doit pas attendre ses propres briques
+  const d={[METALS[tierOf(n)]]:Math.ceil(4*Math.pow(1.13,n)), Bois:Math.ceil(3*Math.pow(1.11,n)), [stone]:Math.ceil(1.5*Math.pow(1.08,n))};
+  goodsMats(d,n);
+  if(n%10===0){
+    const p=n/10, top=maxTier();
+    addMat(d,"Brique",Math.ceil(10*Math.pow(1.45,p))); addMat(d,"Charbon",Math.ceil(20*Math.pow(1.8,p)));
+    addMat(d,LINGOTS[Math.min(9,p,top)],Math.ceil(6*Math.pow(1.8,p)));
+    if(top>=1) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
   }
-  const p=n/10;
-  return {Brique:Math.ceil(15*Math.pow(1.65,p)), Charbon:Math.ceil(20*Math.pow(1.8,p)), [lingot(METALS[Math.min(9,p)])]:Math.ceil(6*Math.pow(1.8,p)), [ALLOYS[Math.min(8,p-1)]]:Math.ceil(3*Math.pow(1.75,p))};
+  return d;
 }
 /** Ressources du niveau n d'un mineur. */
 function minerMats(n){
-  const m=METALS[Math.min(9,Math.floor((n-1)/10))], d={[m]:Math.ceil(5*Math.pow(1.14,n))};
-  if(n%5===0) d[lingot(m)]=Math.ceil(4*Math.pow(1.45,n/5));
-  if(n%10===0){ const p=n/10; d[ALLOYS[Math.min(8,p-1)]]=Math.ceil(3*Math.pow(1.75,p)); d.Charbon=Math.ceil(15*Math.pow(1.7,p)); }
+  const d={[METALS[tierOf(n)]]:Math.ceil(5*Math.pow(1.14,n))};
+  goodsMats(d,n);
+  if(n%5===0) addMat(d,LINGOTS[tierOf(n)],Math.ceil(4*Math.pow(1.45,n/5)));
+  if(n%10===0){
+    const p=n/10, top=maxTier();
+    if(top>=1) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
+    addMat(d,"Charbon",Math.ceil(15*Math.pow(1.7,p)));
+  }
   return d;
 }
 /** Achat de niveaux un par un à partir de L : s'arrête dès que les pièces ou les ressources manquent. */
@@ -1161,7 +1181,7 @@ const plus = x=>`+${Math.round(100*x)} %`;
 /** r = quantité par seconde de jeu. */
 const cadence = (r,u)=>{ const v=r*PACE*gameSpeed(); return v>=1?`${dec(v)} ${u}${v>=2&&!u.endsWith("s")?"s":""} par seconde`:`1 ${u} toutes les ${fmt(1/v)}`; };
 const NOW={
-  cutter:n=>`taille environ ${cadence(.5*Math.pow(n,1.05)*globalMult(),"brique")}, à ${dec(Math.max(2,4-.1*n))} cailloux la brique.`,
+  cutter:n=>`taille environ ${cadence(.5*Math.pow(n,1.05)*globalMult(),"brique")}, à ${dec(Math.max(1,3-.1*n))} cailloux la brique.`,
   sawmill:n=>`donne environ ${cadence(prod(n)*globalMult(),"bois")}.`,
   charbo:n=>{ const w=prod(n)*globalMult(); return `change environ ${cadence(w,"bois")} en charbon : ${cadence(w/woodRatio(n),"charbon")} (elle laisse au moins ${WOOD_KEEP} bois en stock, plus s’il en faut pour le prochain niveau).`; },
   smelter:n=>`coule environ ${cadence(GAPS.ingotRate*Math.pow(n,1.05)*(1+.08*sq("fan"))*globalMult()*(1+.15*upLvl("trempe"))*(S.eta??1),"lingot")} par Fonderie.`,
@@ -1253,7 +1273,16 @@ const woodRatio = n=>Math.max(2,3-.05*(n-1));
     Les fours et la Centrale n'y touchent pas, sinon ils avaleraient le minerai avant qu'on ait de quoi payer. */
 function nextNeeds(){
   const k={}, cap=storage();
-  const add=m=>{ for(const [r,q] of Object.entries(m)) if(q<=cap) k[r]=Math.max(k[r]||0,q); };
+  // ce qui sert à fabriquer un lingot ou un alliage manquant de l'achat reste disponible pour les fours
+  const add=m=>{
+    const used=new Set();
+    for(const [r,q] of Object.entries(m)){
+      if(have(r)>=q) continue;
+      if(LINGOTS.includes(r)) used.add(oreOfLingot(r));
+      if(ALLOYS.includes(r)) for(const [x,n] of alloyParts(r)) if(LINGOTS.includes(x)){ used.add(x); if(have(x)<n) used.add(oreOfLingot(x)); }
+    }
+    for(const [r,q] of Object.entries(m)) if(q<=cap && !used.has(r)) k[r]=Math.max(k[r]||0,q);
+  };
   for(const w of S.workers) add(minerMats(pickLvl(w)+1));
   for(const b of Object.values(S.b)) if(b.t!=="monument") add(levelMats((BUILD[b.t].multi?b.lvl||1:bLevel(b.t))+1,b.t));
   if(S.workers.length<CREW.length && S.workers.length<places()) add(recruitMats(S.workers.length+1));
@@ -1298,19 +1327,21 @@ function stuffDemand(){
   }
   return d;
 }
-/** Ce que demandent les prochains paliers des bâtiments posés. */
+/** Ce que demandent le prochain niveau et le prochain palier des bâtiments et des mineurs, et le prochain recrutement. */
 function levelDemand(){
   const d={}, seen=new Set();
+  const add=(mats,keep)=>{ for(const [r,q] of Object.entries(mats)) if(!keep || keep(r)) addMat(d,r,q); };
   for(const b of Object.values(S.b)){
+    if(b.t==="monument") continue;
     if(!BUILD[b.t].multi){ if(seen.has(b.t)) continue; seen.add(b.t); }
-    const L=BUILD[b.t].multi?b.lvl||1:bLevel(b.t);
-    for(const [r,q] of Object.entries(levelMats(10*(Math.floor(L/10)+1),b.t))) d[r]=(d[r]||0)+q;
+    const L=BUILD[b.t].multi?b.lvl||1:bLevel(b.t), palier=10*(Math.floor(L/10)+1);
+    add(levelMats(palier,b.t));
+    if(palier>L+1) add(levelMats(L+1,b.t),r=>GOODS.includes(r));
   }
-  // lingots et alliages des prochains niveaux de mineur et du prochain recrutement
-  const add=(mats,keep)=>{ for(const [r,q] of Object.entries(mats)) if(keep(r)) d[r]=(d[r]||0)+q; };
-  for(const w of S.workers){ const L=pickLvl(w);
-    add(minerMats(5*(Math.floor(L/5)+1)),r=>LINGOTS.includes(r));
-    add(minerMats(10*(Math.floor(L/10)+1)),r=>ALLOYS.includes(r)||r==="Charbon");
+  const goods=r=>GOODS.includes(r)||r==="Charbon";
+  for(const w of S.workers){
+    const L=pickLvl(w);
+    for(const n of new Set([L+1,5*(Math.floor(L/5)+1),10*(Math.floor(L/10)+1)])) add(minerMats(n),goods);
   }
   if(S.workers.length<CREW.length) add(recruitMats(S.workers.length+1),r=>GOODS.includes(r));
   return d;
@@ -1352,7 +1383,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t==="cutter"){
-      const each=Math.max(2,4-.1*(b.lvl||1)), free=Math.max(0,S.res.Caillou-CUT_KEEP);
+      const each=Math.max(1,3-.1*(b.lvl||1)), free=Math.max(0,S.res.Caillou-CUT_KEEP);
       const q=Math.min(.5*Math.pow(b.lvl||1,1.05)*global*dt, free/each, Math.max(0,storage()-S.res.Brique));
       S.res.Caillou-=q*each; S.res.Brique+=q;
       continue;
@@ -3271,6 +3302,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.1","29/12/2026",["Les ressources demandées suivent votre profondeur : jamais un minerai pas encore débloqué","Chaque niveau demande aussi des lingots dès C10 (avec une Fonderie) et des alliages dès C25 (avec une Raffinerie), avec un gros palier tous les 10 niveaux","Cailloux et briques : le Wagonnet profite aussi aux cailloux, la Taillerie descend à 1 caillou par brique et les niveaux demandent moins de briques"]],
  ["14.0","29/12/2026",["Tout demande maintenant des ressources en plus des pièces : chaque niveau de bâtiment et de mineur, et chaque recrutement","Les exemplaires en plus d’un bâtiment et les bâtiments de milieu et de fin de jeu coûtent plus de ressources à poser","Les Fonderies et les Raffineries préparent ce que les mineurs et le prochain recrutement demandent","Les fours, la Centrale et la Charbonnière mettent de côté ce que demande votre prochain achat","Stocks : les grands nombres sont abrégés"]],
  ["13.8","29/12/2026",["Le résumé « Pendant votre absence » affiche le bois en nombre entier"]],
  ["13.7","29/12/2026",["Le gardien a enfin son image : un golem de pierre animé, qui grimace quand on le touche"]],
