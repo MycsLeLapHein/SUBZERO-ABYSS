@@ -2303,12 +2303,12 @@ function render(){
   });
   S.workers.forEach((w,k)=>{
     const m=minerEls[k];
-    const box=cellEls[w.sleep>0||w.malus>0?restSpot(k):w.pos].children[1];
-    if(m.parentNode!==box) box.appendChild(m);
+    const at=w.sleep>0||w.malus>0?restSpot(k):w.pos, box=cellEls[at].children[1];
     m.hidden=w.away>0;
-    const pose=w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
+    if(m.hidden) stopWalk(m); else follow(m,at);
+    if(!m._q && m.parentNode!==box) box.appendChild(m); // en marche, c'est walkFrame qui le loge
+    const pose=m._q?"walk":w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
     const skin = ASSETS.skin[k%5], img = (skin && (skin[pose]||skin.walk)) || ASSETS.miner[pose];
-    const col=w.pos%COLS; if(m._col!==undefined && col!==m._col) m._left=col<m._col; m._col=col;
     const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; }
     m.style.backgroundImage = img?`url("${img}")`:"";
@@ -2327,6 +2327,64 @@ function render(){
   renderSky();
   renderSheet();
 }
+
+/* ---------- marche à l'écran : le jeu place le mineur d'un coup, le dessin y va case par case ---------- */
+const STEP=5, TRAJET=1.2; // cases par seconde au minimum ; un long trajet ne dure pas plus de TRAJET secondes
+function stopWalk(m){ m._q=m._to=null; m.style.transform=""; }
+/** Parmi les plus courts chemins, celui qui colle à la ligne droite : au camp, il coupe au lieu de longer la paroi. */
+function walkRoute(a,to){
+  const {dist}=paths(a); if(!(dist[to]<Infinity)) return [a,to];
+  const r=i=>Math.floor(i/COLS), c=i=>i%COLS, way=[to];
+  const off=i=>Math.abs((c(i)-c(a))*(r(to)-r(a))-(r(i)-r(a))*(c(to)-c(a)));
+  for(let i=to;i!==a;){
+    const d=dist[i]-(S.g[i]||S.b[i]?1:12);
+    i=NB[i].filter(p=>dist[p]===d).reduce((best,p)=>best===null||off(p)<off(best)?p:best,null);
+    if(i===null) return [a,to];
+    way.unshift(i);
+  }
+  return way;
+}
+/** Le mineur est désormais en `to` : il repart d'où on le voit et passe par les cases voisines. */
+function follow(m,to){
+  if(m._to===to) return;
+  const from=m._to; m._to=to;
+  if(from==null) return; // première apparition : rien à parcourir
+  const q=m._q, a=q?q[0]:from;
+  let way=walkRoute(a,to);
+  let f=q?m._f:0;
+  if(q && f>0 && way[1]!==q[1]){ way=[q[1],...way]; f=1-f; } // demi-tour au milieu d'un pas
+  if(way.length<2) return stopWalk(m), void(m._to=to);
+  m._q=way; m._f=f; m._v=Math.max(STEP,(way.length-1)/TRAJET);
+  placeWalker(m);
+}
+/** Pieds du mineur sur une case, à l'écran. */
+const feet = i=>{ const r=cellEls[i].children[1].getBoundingClientRect(); return {x:r.left+r.width/2, y:r.bottom, w:r.width}; };
+/** Le dessin se loge dans la case qu'il traverse (un toucher l'y trouve), et pas en surface quand il en sort : elle le couperait. */
+function lodge(m,i){
+  const box=cellEls[i].children[1];
+  if(m.parentNode!==box){ box.appendChild(m); m.style.animationDelay=`-${Date.now()%700}ms`; } // le balancement continue sans repartir de zéro
+}
+function placeWalker(m){
+  const [i,j]=m._q, host=layerOf(i)===0 && layerOf(j)!==0 ? j : i;
+  lodge(m,host);
+  const a=feet(i), b=feet(j), h=host===i?a:b, zoom=h.w/(m.parentNode.offsetWidth||h.w)||1;
+  if(Math.abs(b.x-a.x)>1) m._left=b.x<a.x;
+  const skin=m.classList.contains("skin"), left=skin && !!m._left; if(skin) m.classList.toggle("left",left);
+  const dx=(a.x+(b.x-a.x)*m._f-h.x)/zoom, dy=(a.y+(b.y-a.y)*m._f-h.y)/zoom;
+  m.style.transform=`translate(${left?-dx:dx}px,${dy}px)`; // le dessin retourné inverse aussi les x
+}
+let walkPrev=0;
+function walkFrame(t){
+  const dt=Math.min(.1,(t-walkPrev)/1000); walkPrev=t;
+  minerEls.forEach(m=>{
+    if(!m._q || !m.parentNode) return;
+    m._f+=dt*m._v*gameSpeed();
+    while(m._f>=1 && m._q.length>1){ m._q.shift(); m._f-=1; }
+    if(m._q.length<2){ m._q=null; m.style.transform=""; lodge(m,m._to); render(); } else placeWalker(m);
+  });
+  requestAnimationFrame(walkFrame);
+}
+requestAnimationFrame(walkFrame);
 
 /* ---------- déplacement d'un bâtiment ---------- */
 let moving=null; // case du bâtiment qu'on déplace
@@ -2748,6 +2806,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.25","29/12/2026",["Les mineurs marchent d’une case à l’autre au lieu de sauter directement"]],
  ["12.24","29/12/2026",["Les 10 minerais s’étalent sur 400 couches, avec des tuiles qui durcissent moins vite","Les bâtiments ne demandent plus un minerai avant sa couche","Éclats d’Abysse recalés sur la nouvelle profondeur"]],
  ["12.23","29/12/2026",["Début plus vif, tuiles un peu moins solides en profondeur","Niveaux de mineurs un peu moins chers","Les mineurs restent visibles : au moins 0,65 s par tuile en x1"]],
  ["12.22","28/12/2026",["Jeu nettement plus long : tuiles plus solides, niveaux de mineurs plus chers","Bonus de la Forge, du stuff, de la Cantine, de l’Infirmerie, du Géologue et de l’O2 réduits"]],
@@ -3275,7 +3334,7 @@ function frame(){
   renderBadge();
   render();
 }
-function resume(){ catchUp(); prev=Date.now(); render(); }
+function resume(){ catchUp(); prev=Date.now(); minerEls.forEach(stopWalk); render(); } // au retour, chacun est déjà à sa place
 document.addEventListener("visibilitychange",()=>{ if(document.hidden) save(); else resume(); });
 addEventListener("pagehide",()=>{ if(!document.hidden) save(); });
 
