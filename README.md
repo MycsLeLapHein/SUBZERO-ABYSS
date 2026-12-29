@@ -24,7 +24,7 @@ Au fond, des pièges, des nappes d'eau ou de lave, des poches de gaz, le froid e
 
 ## Aller plus loin
 
-Le jeu continue fermé, à vitesse réduite et pour une durée limitée. Les vitesses x2 et x3 se débloquent. Avec le Monument et la couche C120, l'Ascension permet de recommencer contre des Éclats d'Abysse, qui donnent un bonus permanent.
+Le jeu continue fermé, à vitesse réduite et pour une durée limitée. Les vitesses x2 et x3 se débloquent. Avec le Monument et la couche C100, l'Ascension permet de recommencer contre des Éclats d'Abysse, qui donnent un bonus permanent.
 
 ## 12.22 : rythme long (publiée le 28/12)
 Valeurs de Mycs : bonus des bâtiments en additif, tileHP 25 / 1,145, MIN_DIG 0,30, niveaux de mineurs ×1,24 et ×1,8 tous les 10, stuff 1,08, Forge 1,15 / 0,05. Simulé (joueur actif) : C160 en 13 à 18 h, sous la cible de 30 h.
@@ -34,3 +34,7 @@ tileHP 14, tileHPGrowth 1,132, niveaux de mineurs ×1,22, MIN_DIG 0,65. Simulé 
 
 ## 12.24 : minerais sur 400 couches (publiée le 29/12)
 unlock 1,10,25,45,75,115,165,230,310,400 ; peakAfter 30, sigma 45 ; PV 1,09 ; O2 au-delà de C400 ; coûts et util des bâtiments recalés ; Éclats (L−95)/25. Simulé (joueur actif) : C160 en 10 à 11 h, C400 en 37 à 39 h.
+
+## 13.0 : rythme et contenu
+Pièges 20 à 75 s, assèchement 12 s, dureté par repères (HP_KNOTS), force en trop sur les cases voisines, prix des bâtiments et mineurs étalés. Nouveautés : gardiens et bonus, compétences, événements, régions, contrats, voies d'Ascension.
+Simulé avec un joueur automatique : C100 en 3 h (actif) ou 7 h 30 (sans toucher l'écran), première Ascension vers 5 à 6 h, deuxième vie jusqu'à C160 en 1 h 25.

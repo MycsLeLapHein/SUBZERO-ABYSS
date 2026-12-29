@@ -318,6 +318,23 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.gold::after{content:"";position:absolute;inset:8%;background:url(assets/ico_goldvein.png) center/contain no-repeat;z-index:4;pointer-events:none}
 @keyframes orfilon{from{box-shadow:inset 0 0 4px #ffd54a}to{box-shadow:inset 0 0 18px #ffd54a}}
 #sheet .uprow{display:flex;gap:6px;align-items:stretch}#sheet .uprow>.opt{flex:1 1 0;width:auto;min-width:0}#sheet .uprow>.opt.max{flex:0 0 64px;text-align:center}
+/* gardien, éboulement, compétences, événements, régions */
+.cell.boss{outline:2px solid #ff5d73;outline-offset:-2px;z-index:2}
+.cell.boss .deco{display:block;inset:-12%!important;background:url(assets/boulder_1.png) center/contain no-repeat!important;filter:hue-rotate(-40deg) saturate(2.2) drop-shadow(0 0 5px #ff5d73)!important;animation:gardien 1.1s infinite alternate ease-in-out}
+.cell.boss::after{content:"👹";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;z-index:3;pointer-events:none}
+@keyframes gardien{from{transform:scale(.94)}to{transform:scale(1.08)}}
+.cell.fallen{outline:2px dashed #ffb627;outline-offset:-2px;animation:orfilon .5s infinite alternate}
+.cell.fallen::after{content:"👆";position:absolute;inset:0;display:grid;place-items:center;font-size:16px;z-index:4;pointer-events:none}
+#skills{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
+#skills button{position:relative;padding:4px 0;font-size:16px;line-height:1.1;border-color:#ffcf4a;overflow:hidden}
+#skills button small{display:block;font-size:9.5px;white-space:nowrap}
+#skills button.wait{border-color:#4a4680;opacity:.6}
+#skills button.live{background:#2f7d32;border-color:#a6ff7a;opacity:1}
+#skills button[hidden],#event[hidden]{display:none}
+#event{display:block;width:100%;margin-bottom:6px;padding:6px 9px;font-size:12px;text-align:left;background:#4a3410;border-color:#ffcf4a}
+#goal button{padding:3px 9px;margin-left:4px;background:#4b2f8f;border-color:#ffcf4a}
+section[data-region]:not([data-region="0"]) .cell.dirt{background-color:var(--rg);background-blend-mode:soft-light}
+section[data-region="1"]{--rg:#8fb4d6}section[data-region="2"]{--rg:#c98a78}section[data-region="3"]{--rg:#b79ad0}section[data-region="4"]{--rg:#86c2ae}
 </style>
 </head>
 <body>
@@ -328,6 +345,8 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
     <h1><img src="assets/logo.png" alt="SUBZERO : ABYSS"></h1>
     <div id="chips"></div>
     <div id="goal" hidden></div>
+    <button id="event" data-act="event" hidden></button>
+    <div id="skills"><button data-act="skill" data-k="0" hidden></button><button data-act="skill" data-k="1" hidden></button><button data-act="skill" data-k="2" hidden></button><button data-act="skill" data-k="3" hidden></button><button data-act="skill" data-k="4" hidden></button><button data-act="pacts" hidden></button></div>
     <div id="crew"></div>
   </header>
   <main id="mine"></main>
@@ -353,7 +372,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
   <p>🎯 <b>Trois zones :</b> l'<b>entrée</b> en surface, le <b>camp</b> juste en dessous, puis la <b>couche 0</b>. Quand ses 144 cases sont cassées, la couche 1 la remplace, et ainsi de suite.</p>
   <p>⛏ La couche est la seule zone à miner. Vos mineurs creusent seuls ; touchez une case pour les y envoyer, ou touchez un mineur pour choisir sa zone ou l'envoyer couper du bois.</p>
   <p>🏗 Vous pouvez construire au camp dès la couche 0 et couper du bois. Les bâtiments se paient avec des briques : la Taillerie (20 cailloux) les fabrique. À partir de la couche 1, la taupe passe de temps en temps à partir de C10 : touchez-la.</p>
-  <p><small>Jeu fermé, les mineurs travaillent à 75 % de leur vitesse pendant 2 h (plus avec l'Entrepôt), puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
+  <p><small>Tous les 10 niveaux de profondeur, un gardien : touchez-le pour l'affaiblir. Les boutons sous les mineurs lancent leurs compétences. Jeu fermé, les mineurs travaillent à 75 % de leur vitesse pendant 2 h (plus avec l'Entrepôt), puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
   <button class="on" data-act="introclose">C'est parti !</button>
 </div></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
@@ -605,7 +624,13 @@ const costAt=(base,n)=>base*Math.pow(COST_UP,n);
 const bulkCost=(base,n,k)=>costAt(base,n)*(Math.pow(COST_UP,k)-1)/(COST_UP-1);
 /** P(n) = baseProd × n^1,02 × 2^⌊n/25⌋ */
 const prod=(n,tier=0)=>n<=0?0:SPEC.baseProduction*Math.pow(SPEC.tierProdScale,tier)*Math.pow(n,SPEC.prodExponent)*Math.pow(SPEC.milestoneMultiplier,Math.floor(n/SPEC.milestoneStep));
-const tileHP=L=>SPEC.tileHP*Math.pow(SPEC.tileHPGrowth,Math.max(1,L)-1);
+/** Dureté d'une tuile : des repères [couche, points] réglés par simulation, reliés en exponentielle ; après le dernier, la même pente. */
+const HP_KNOTS=[[0,6],[1,8],[10,42],[25,170],[40,900],[60,24e3],[75,130e3],[100,1.4e6],[115,6e6],[140,150e6]];
+function tileHP(L){
+  const K=HP_KNOTS; let k=1; while(k<K.length-1 && L>K[k][0]) k++;
+  const [a,x]=K[k-1], [b,y]=K[k];
+  return x*Math.pow(y/x,(L-a)/(b-a));
+}
 const oreWeight=(t,L)=>L<SPEC.unlock[t]?0:Math.exp(-Math.pow(L-(SPEC.unlock[t]+GAPS.peakAfter),2)/(2*GAPS.sigma*GAPS.sigma))+SPEC.oreFloor;
 /** La couche Cn mise au format du jeu : contenu de chaque tuile, roche, pièges et fossile. */
 function genLayer(n,seed){
@@ -637,27 +662,27 @@ const BUILD = {
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, multi:true, power:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
-  warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 1 000 × 2,2 par niveau ; +30 min de gains hors-ligne par niveau" },
+  warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 1 000 × 2,2 par niveau ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, cost:{Cuivre:10,Brique:8}, desc:"Pioche : ×1,15 tous les 10 niveaux et +5 % par niveau" },
-  o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:0, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C400, permet de descendre jusqu’à 100 couches par niveau ; +3 % de vitesse au fond par niveau" },
-  geo: { name:"Géologue", icon:"🔭", color:"#8fe0c0", util:10, power:true, cost:{Cuivre:5,"Étain":3,Brique:6}, desc:"Filons riches (×3) : 3 % par niveau ; +3 % de minage par niveau. Montre la couche suivante" },
-  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:25, power:true, cost:{Cuivre:6,"Étain":4,Fer:3,Brique:8}, desc:"Trajets plus rapides : +25 % par niveau" },
-  pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:10, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Assèche eau et lave ; géothermie : +12 % de MW par niveau" },
-  fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:11, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Chasse le gaz ; fours +8 % plus rapides par niveau" },
-  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:10, power:true, cost:{Cuivre:6,"Étain":3,Caillou:20,Brique:6}, desc:"Annule froid et chaleur ; fours −5 % de MW par niveau (−50 % au plus)" },
-  well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:10, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Expéditions de 15 min, 1 h ou 4 h" },
-  dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, cost:{Cuivre:8,Brique:8}, desc:"Sommeil plus court, réveil « bien reposé » (+20 %), +10 % hors-ligne par niveau" },
+  o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:80, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C400, permet de descendre jusqu’à 100 couches par niveau ; +3 % de vitesse au fond par niveau" },
+  geo: { name:"Géologue", icon:"🔭", color:"#8fe0c0", util:26, power:true, cost:{Cuivre:5,"Étain":3,Brique:6}, desc:"Filons riches (×3) : 3 % par niveau ; +3 % de minage par niveau. Montre la couche suivante" },
+  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:35, power:true, cost:{Cuivre:6,"Étain":4,Fer:3,Brique:8}, desc:"Trajets plus rapides : +25 % par niveau" },
+  pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:12, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Assèche eau et lave ; géothermie : +12 % de MW par niveau" },
+  fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:18, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Chasse le gaz ; fours +8 % plus rapides par niveau" },
+  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:22, power:true, cost:{Cuivre:6,"Étain":3,Caillou:20,Brique:6}, desc:"Annule froid et chaleur ; fours −5 % de MW par niveau (−50 % au plus)" },
+  well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:40, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Expéditions de 15 min, 1 h ou 4 h" },
+  dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, cost:{Cuivre:8,Brique:8}, desc:"Sommeil plus court, réveil « bien reposé » (+20 %), jeu fermé un peu plus rapide (90 % au plus)" },
   infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, cost:{Cuivre:8,Brique:6}, desc:"Assommé moins longtemps (×0,85 par niveau) ; +2 % de vitesse par niveau" },
   wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:10, cost:{Cuivre:6,"Étain":4,Brique:6}, desc:"Ouvre les alliages du stuff (1 par niveau), qualités aux niveaux 5, 12, 20 et 30" },
-  niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:10, cost:{Cuivre:6,Brique:4}, desc:"La taupe revient plus souvent et frappe plus fort ; automatique au niveau 10" },
-  tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:0, cost:{Cuivre:10,Brique:8}, desc:"Quête du jour : minage multiplié pendant 30 min et des alliages" },
-  lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:45, cost:{Cuivre:6,"Étain":4,Fer:3,Argent:2,Brique:8}, desc:"Pièces ×1,08 par niveau ; vente automatique au niveau 5" },
-  counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:0, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : une pièce de collection (+5 % global chacune)" },
-  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:10, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant" },
-  museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:0, cost:{Cuivre:20,Brique:12}, desc:"+12 % global par fossile, ×2 par collection complète" },
-  monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:0, cost:{Cuivre:30,Brique:30}, desc:"Chaque étage double toute la production" }
+  niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:14, cost:{Cuivre:6,Brique:4}, desc:"La taupe revient plus souvent et frappe plus fort ; automatique au niveau 10" },
+  tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:20, cost:{Cuivre:10,Brique:8}, desc:"Quête du jour : minage multiplié pendant 30 min et des alliages" },
+  lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:65, cost:{Cuivre:6,"Étain":4,Fer:3,Argent:2,Brique:8}, desc:"Pièces ×1,08 par niveau ; vente automatique au niveau 5" },
+  counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:30, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : une pièce de collection (+5 % global chacune)" },
+  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:50, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant" },
+  museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:55, cost:{Cuivre:20,Brique:12}, desc:"+12 % global par fossile, ×2 par collection complète" },
+  monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:70, cost:{Cuivre:30,Brique:30}, desc:"Chaque étage double toute la production" }
 };
 /** Les talents d'avant la 11.0 : chaque niveau payé devient 5 niveaux du bâtiment. */
 const TALENT_LEVELS=5;
@@ -718,12 +743,12 @@ const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=3600, CHOP_TIME=60;
 const CUT_KEEP=20; // cailloux que la Taillerie laisse toujours, pour construire et les fours
 const STORE=1000;
 const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
-const TRAP_MALUS={t:120, r:300, w:360, l:480}; // assommage par piège : trou, rocher, eau, lave
-const TRAP_MIN=30, FLOW_TIME=120, DRY_TIME=60, GAS_SIZE=8, HOT_TIRED=3600;
+const TRAP_MALUS={t:20, r:45, w:60, l:75}; // assommage par piège : trou, rocher, eau, lave
+const TRAP_MIN=10, FLOW_TIME=120, DRY_TIME=12, GAS_SIZE=8, HOT_TIRED=3600;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const LOOK = ["nova","brick","iris","max","rosa"];
 const look = k=>LOOK[k%LOOK.length];
-const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,goal:null,step:0,state:"idle"});
+const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,cd:0,over:0,goal:null,step:0,state:"idle"});
 const SAVE_KEY = "subzero-abyss-v8";
 const OLD_KEY = "subzero-abyss-v2base"; // parties d'avant ces règles : laissées intactes
 
@@ -797,10 +822,10 @@ function placeSecrets(){ return LAYER.fossil===null ? {} : {[(2+DEPTH)*COLS+LAYE
 function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
   setLevel(lvl,seed);
   return {
-    v:8, level:lvl, seed, last:Date.now(),
+    v:8, pace:13, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, daily:null, pieces:[], floors:0, mm:null,
+    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, daily:null, pieces:[], floors:0, mm:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -817,7 +842,7 @@ const mineDug = ()=>cellsOf(MINE).reduce((a,i)=>a+(S.g[i]?1:0),0);
 const MINE_CELLS=DEPTH*COLS;
 const totalDug = ()=>S.level*MINE_CELLS+mineDug();
 const buildings = type=>Object.entries(S.b).filter(([,b])=>b.t===type).map(([i,b])=>({i:+i,L:layerOf(+i),b}));
-const count_ = type=>buildings(type).length;
+const count_ = type=>{ let n=0; for(const i in S.b) if(S.b[i].t===type) n++; return n; };
 const built = type=>count_(type)>0;
 
 /* ---------- bâtiments posés ---------- */
@@ -859,15 +884,27 @@ const sleepTime = ()=>3600/(1+.2*sq("dorm"));
 /** Vitesse d'un mineur : les bonus des bâtiments, de la taupe, de la Taverne et du gaz. */
 function mineSpeed(w){
   return (1+.04*sq("food")+.02*sq("infirm")+.03*sq("geo")+(S.level>=SPEC.unlock[3]?.03*sq("o2"):0))*
-    (w&&w.rest>0?1.2:1)*(moleFrenzy())*(S.boost>0?1.75+.25*sq("tavern"):1)*(w?1-gasOn(w):1);
+    (w&&w.rest>0?1.2:1)*(moleFrenzy())*(S.boost>0?1.75+.25*sq("tavern"):1)*(w?1-gasOn(w):1)*digBonus();
 }
 /** Temps d'une case pour un mineur : points de la tuile / (P(n) × stuff × camp × bonus). */
-const digTime = w=>Math.max(MIN_DIG,tileHP(S.level)/(mineSpeed(w)*(w?pickPower(w)*gearMultiplier(w):1)*campPower()));
+const digRaw = w=>tileHP(S.level)/(mineSpeed(w)*(w?pickPower(w)*gearMultiplier(w):1)*campPower());
+const digTime = w=>Math.max(MIN_DIG,digRaw(w));
+/** La force en trop (sous MIN_DIG) casse aussi les tuiles voisines, 3 de plus au maximum. Elle évite les pièges et le gardien. */
+const SPLASH_MAX=3;
+const splashOf = w=>Math.min(SPLASH_MAX,Math.max(0,MIN_DIG/digRaw(w)-1));
+function splash(w,i){
+  const level=S.level; w.over=(w.over||0)+splashOf(w);
+  const list=NB[i].filter(j=>layerOf(j)===MINE && !S.g[j] && !S.water[j] && j!==S.boss && trapAt(j)<0);
+  while(w.over>=1 && S.level===level){
+    const j=list.shift(); if(j===undefined){ w.over=0; break; }
+    w.over--; if(!S.g[j]) complete(j,w);
+  }
+}
 
 /* ============ IDLE : des pièces, des niveaux et une courbe exponentielle ============ */
 const MIN_DIG=.65;
 const SPEEDS=[1,2,3]; // x2 et x3 se débloquent
-const GOLD_EVERY=60, GOLD_LIFE=25, MOLE_FETCH=6; // secondes que met la taupe à rapporter un filon
+const GOLD_EVERY=60, GOLD_LIFE=25, MOLE_FETCH=12; // secondes que met la taupe à rapporter un filon
 const PACE=1; // rythme de base du jeu à vitesse x1
 /** Durée réelle d'un compte à rebours du jeu, au rythme et à la vitesse choisis. */
 const dur = s=>fmt(s/(PACE*gameSpeed()));
@@ -884,10 +921,10 @@ function globalMult(){
   return Math.pow(2,S.prest)*(built("museum")?(1+.12*S.fossils.length)*Math.pow(2,sets):1)*Math.pow(1.05,S.pieces.length);
 }
 function campPower(){ return forgeMult()*globalMult()*prestigeMult(); }
-function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult(); }
+function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult()*coinBonus(); }
 const wagonMult = (L=S.level)=>sq("cart")?1+.10*L*(1+.15*(sq("cart")-1)):1;
 /** Ce qu'une tuile rapporte en matière (les fractions se cumulent). */
-const tileYield = name=>name==="Caillou"?2:wagonMult(); // le Wagonnet multiplie la matière, pas les pièces
+const tileYield = name=>name==="Caillou"?2:wagonMult()*oreBonus(); // le Wagonnet multiplie la matière, pas les pièces
 const tileCoins = name=>(name==="Caillou"?GAPS.rockCoins:SPEC.value[METALS.indexOf(name)])*coinMult();
 function earn(c){ S.coins+=c; }
 /** Pièces par seconde de l'équipe au travail, pour les primes. */
@@ -905,8 +942,8 @@ const short = n=>{
 };
 const coins = n=>`🪙 ${short(n)}`;
 /** Paliers de prix (Mycs, 28/12) : C0(T) = 15 × 38^(T−1). */
-const PRICE_TIER={cutter:1,sawmill:1,warehouse:1,food:1, charbo:2,smelter:2,cart:2,dorm:2, ref:3,forge:3,wardrobe:3,power:3,infirm:3,
-  geo:4,lift:4,pump:4,tavern:4,niche:4, market:5,counter:5,museum:5,well:5, fan:6,o2:6,lab:6, clim:7, monument:8};
+const PRICE_TIER={cutter:1,sawmill:1,warehouse:1,food:1, charbo:2,smelter:2,cart:2, infirm:2.2,power:2.4,forge:2.6,pump:2.7,dorm:2.8,
+  ref:3,wardrobe:3.2,fan:3.4,niche:3.5,clim:3.6,geo:3.7,tavern:3.8,counter:4,lift:4.2,well:4.25,market:4.3,museum:4.4,lab:4.7,o2:5.5,monument:5.2};
 const tierPrice = T=>SPEC.baseCost*Math.pow(SPEC.tierCostScale,T-1);
 const buildBase = t=>tierPrice(PRICE_TIER[t]);
 /** Hausse par niveau : 1,15 ; Laboratoire 1,45 (face à son 1,08^n) ; Niche 2,15. */
@@ -921,14 +958,18 @@ function payBuild(key){
 const minerBase = ()=>SPEC.baseCost; // même prix de montée pour les 5 : 15 × 1,22^n
 const nextPrice = (base,L,t)=>base*Math.pow(t?growth(t):COST_UP,L);
 /* ---------- Ascension du Monument (spécification de Mycs, 12.1) ---------- */
-const ASC_MIN_LAYER=120;
+const ASC_MIN_LAYER=100;
 // [id, nom, coût de base, croissance, niveau maximum, effet au niveau k]
 const ASC_UPS=[
   ["memoire","Mémoire des galeries",5,2,10,k=>`+${5*k} niveaux au départ : Taillerie, Scierie, Entrepôt, Cantine`],
   ["echo","Écho des mineurs",8,2,10,k=>`recrutement −${Math.round(100-100*echoMult(k))} %`],
   ["trempe","Trempe ancestrale",10,2.2,8,k=>`fours +${15*k} %, matériaux du stuff −${Math.round(100-100*trempeMult(k))} %`],
   ["boussole","Boussole abyssale",12,2.2,10,k=>`départ à la couche C${1+5*k}`],
-  ["resonance","Résonance du Monument",15,2.5,10,k=>`+${15*k} % d'Éclats aux prochaines Ascensions`]];
+  ["resonance","Résonance du Monument",15,2.5,10,k=>`+${15*k} % d'Éclats aux prochaines Ascensions`],
+  ["vigueur","Vigueur des abysses",6,2,10,k=>`minage +${10*k} %`,"💪"],
+  ["negoce","Sang de négociant",6,2,10,k=>`pièces +${10*k} %`,"🪙"],
+  ["talent","Maîtrise",8,2.2,8,k=>`compétences prêtes ${6*k} % plus tôt`,"⚡"],
+  ["veille","Veilleurs de nuit",8,2.2,6,k=>`+${30*k} min de gains jeu fermé`,"🌙"]];
 const upLvl = id=>S.up[id]||0;
 const echoMult = k=>Math.max(.45,Math.pow(.92,k));
 const trempeMult = k=>Math.max(.6,1-.05*k);
@@ -937,7 +978,7 @@ const upCost = id=>{ const u=ASC_UPS.find(x=>x[0]===id); return Math.ceil(u[2]*M
 const prestigeMult = (n=S.lifetime)=>1+.15*Math.pow(n,.85);
 const canAscend = ()=>built("monument") && S.prest>=1 && S.level>=ASC_MIN_LAYER;
 /** Éclats que donnerait l'Ascension maintenant (couche la plus profonde de cette partie). */
-const shardGain = ()=>Math.max(1,Math.floor(Math.pow(Math.max(0,(S.level-95)/25),1.65)*(1+.6*S.prest)*(1+.15*upLvl("resonance"))));
+const shardGain = ()=>Math.max(1,Math.floor(Math.pow(Math.max(0,(S.level-60)/25),1.65)*(1+.6*S.prest)*(1+.15*upLvl("resonance"))));
 function ascend(){
   if(!canAscend()) return false;
   const old=S, gain=shardGain();
@@ -952,6 +993,7 @@ function ascend(){
   if(upLvl("memoire")) for(const t of ["cutter","sawmill","warehouse","food"]) n.blevel[t]=1+5*(old.up.memoire||0);
   n.workers[0].name=old.workers[0].name;
   if(old.mole) n.mole=newMole();
+  n.contracts=old.contracts;
   S=n; gold={i:null,t:GOLD_EVERY}; picking=null; moving=null;
   // départ plus bas (Boussole) : l'or d'une couche complète de ce niveau
   if(S.level>1) S.coins=LAYER.cells.reduce((a,m)=>a+tileCoins(m),0);
@@ -970,14 +1012,14 @@ function ascHTML(){
     armed==="ascend"?"On recommence : or, ressources, niveaux, étages, mineurs et stuff sont perdus":`Bonus ensuite ×${prestigeMult(S.lifetime+gain).toFixed(2)}`);
   else h+=`<p><small>Il faut au moins un étage du Monument (${S.prest}) et la couche C${ASC_MIN_LAYER} (vous : C${S.level}).</small></p>`;
   h+=`<p><small>Gardé : vitesses, Musée et collections, taupe automatique, Éclats, améliorations. Les bâtiments restent posés au niveau 1.</small></p>`;
-  if(S.asc) h+=ASC_UPS.map(([id,name,,,max,effect])=>{ const k=upLvl(id);
-    return opt("ascup",`<img class="emo" src="assets/up_${id}.png" alt=""> ${name} · ${k}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
+  if(S.asc) h+=pathsHTML()+ASC_UPS.map(([id,name,,,max,effect,emo])=>{ const k=upLvl(id);
+    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} · ${k}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
   return h;
 }
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
-/** Recrutement des 5 mineurs : paliers T1, T2, T4, T6, T8. */
-const MINER_TIER=[1,2,4,6,8];
-const recruitBase = m=>m<=1?0:tierPrice(MINER_TIER[m-1]);
+/** Recrutement des 5 mineurs : un nouveau vers C3, C20, C60 et C110. */
+const MINER_PRICE=[0,180,2500,40e3,400e3];
+const recruitBase = m=>MINER_PRICE[m-1];
 const recruitPrice = m=>recruitBase(m)*echoMult(upLvl("echo")); // Écho des mineurs
 function recruit(){
   const m=S.workers.length+1;
@@ -1032,7 +1074,7 @@ function goldTick(dt){
     S.mole.at=gold.i; S.mole.t=0;
     if(gold.t<=GOLD_LIFE-MOLE_FETCH) return takeGold(true);
   }
-  if(gold.i!==null && (gold.t<=0 || S.g[gold.i])){ gold.i=null; gold.t=GOLD_EVERY; return; }
+  if(gold.i!==null && (gold.t<=0 || S.g[gold.i])){ gold.i=null; gold.t=GOLD_EVERY/region().gold; return; }
   if(gold.i===null && gold.t<=0){
     const list=cellsOf(MINE).filter(i=>!S.g[i]);
     if(list.length){ gold.i=list[Math.floor(Math.random()*list.length)]; gold.t=GOLD_LIFE; }
@@ -1041,8 +1083,8 @@ function goldTick(dt){
 let moleTrouve=false; // la taupe a un filon à fêter
 function takeGold(mole){
   if(mole) moleTrouve=true;
-  const c=income()*45+20*coinMult();
-  earn(c); gold.i=null; gold.t=GOLD_EVERY; count("gold"); sfx("coffre",.4);
+  const c=(income()*30+15*coinMult())*(mole?1:2)*(achTier(10)?1.5:1); // le toucher soi-même double la prime
+  earn(c); gold.i=null; gold.t=GOLD_EVERY/region().gold; count("gold"); sfx("coffre",.4);
   toast(`${mole?"🐹 La taupe rapporte le filon doré !":"✨ Filon doré !"}<br><small>+ ${coins(c)}</small>`,2500);
 }
 
@@ -1055,14 +1097,14 @@ const bLevel = t=>S.blevel[t]||1;
 /** Ce que donne un bâtiment à un niveau donné (fiches). */
 const EFFECT={
   forge:n=>`pioche ×${short(forgeMult(n))}`, cart:n=>`minerai ×${(1+.10*S.level*(1+.15*(n-1))).toFixed(1)} à cette couche`,
-  food:n=>`${Math.min(5,n)} place(s), vitesse +${4*n} %`, warehouse:n=>`stock ${short(1000*Math.pow(2.2,n+count_("warehouse")-1))}, hors-ligne ${2+.5*(n+count_("warehouse")-1)} h`,
+  food:n=>`${Math.min(5,n)} place(s), vitesse +${4*n} %`, warehouse:n=>`stock ${short(1000*Math.pow(2.2,n+count_("warehouse")-1))}, hors-ligne ${Math.min(12,2+.5*(n+count_("warehouse")-1))} h`,
   lab:n=>`pièces ×${short(Math.pow(1.08,n))}`, sawmill:n=>`${short(prod(n))} bois/s par Scierie`,
   charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>`${(.5*Math.pow(n,1.05)).toFixed(1)} brique/s`,
   smelter:n=>`${(GAPS.ingotRate*Math.pow(n,1.05)).toFixed(2)} lingot/s par Fonderie`, ref:n=>`double coulée ${Math.min(80,2*n)} %`,
   power:n=>`${short(25*n*Math.pow(1.15,Math.floor(n/10)))} MW par Centrale, charbon +${8*n} %`,
   o2:n=>`jusqu'à C${Math.max(GAPS.depthNoO2,100*n)}, +${3*n} % au fond`, pump:n=>`géothermie +${12*n} %`, fan:n=>`fours +${8*n} %`,
   clim:n=>`MW −${Math.min(50,5*n)} %`, lift:n=>`trajets ×${(1+.25*n).toFixed(2)}`, geo:n=>`filons riches ${Math.min(50,3*n)} %, minage +${3*n} %`,
-  infirm:n=>`assommé −${Math.round(100*(1-Math.pow(.85,n)))} %, vitesse +${2*n} %`, dorm:n=>`sommeil ${dur(3600/(1+.2*n))}, hors-ligne +${10*n} %`,
+  infirm:n=>`assommé −${Math.round(100*(1-Math.pow(.85,n)))} %, vitesse +${2*n} %`, dorm:n=>`sommeil ${dur(3600/(1+.2*n))}, jeu fermé ${Math.round(100*offlineRate(n))} %`,
   wardrobe:n=>`${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages −${Math.round(100-100*Math.max(.6,1-.04*n))} %`,
   well:n=>`gains +${12*n} %`, tavern:n=>`quête : ×${(1.75+.25*n).toFixed(2)}`,
   niche:n=>`toutes les ${dur(SPEC.mole.cooldown(n))} : ×${SPEC.mole.mult(n).toFixed(2)} pendant ${dur(SPEC.mole.duration(n))}, ${SPEC.mole.burst(n)} tuiles${n>=10?", automatique":""}` };
@@ -1089,7 +1131,7 @@ const NOW={
   fan:n=>`chasse une poche de gaz en ${dur(MALUS-180*bonus("fan"))} ; fours ${plus(.08*n)} plus rapides.`,
   clim:n=>`annule le froid et la chaleur ; les fours demandent ${Math.min(50,5*n)} % de MW en moins.`,
   well:n=>`un mineur en expédition rapporte ${dec(WELL_GAIN*(1+.12*n))} fois ce qu'il aurait miné.`,
-  dorm:n=>`sommeil de ${dur(sleepTime())} ; jeu fermé, tout avance à ${Math.round(100*OFFLINE_SPEED*(1+.1*n))} % de la vitesse.`,
+  dorm:n=>`sommeil de ${dur(sleepTime())} ; jeu fermé, tout avance à ${Math.round(100*offlineRate(n))} % de la vitesse.`,
   infirm:n=>`assommé : trou ${dur(trapMalus("t"))}, rocher ${dur(trapMalus("r"))}, eau ${dur(trapMalus("w"))}, lave ${dur(trapMalus("l"))} ; minage ${plus(.02*n)}.`,
   wardrobe:n=>`stuff jusqu'à l'alliage ${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages demandés −${Math.round(100-100*Math.max(.6,1-.04*n))} %.`,
   niche:n=>`la taupe revient toutes les ${dur(SPEC.mole.cooldown(n))} : minage ×${dec(SPEC.mole.mult(n))} pendant ${dur(SPEC.mole.duration(n))}, ${SPEC.mole.burst(n)} tuiles creusées.`,
@@ -1229,7 +1271,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t!=="smelter" && b.t!=="ref") continue;
-    let left=dt*eta*air*global*(1+.15*upLvl("trempe"));
+    let left=dt*eta*air*global*(1+.15*upLvl("trempe"))*(S.perk==="fours"?1.6:1)*(S.path==="fondeur"?2:1);
     for(let n=0;n<50 && left>0;n++){
       if(!b.job){
         const out=pickJob(b); if(!out) break;
@@ -1247,7 +1289,7 @@ function furnaces(dt){
   if(sq("lab")>=GAPS.labAutoSell) GOODS.forEach(g=>{ const over=Math.floor(S.goods[g]-storage()*.9); if(over>0) sell(g,over); });
 }
 /** Valeur d'un lingot (1,5 fois le minerai) ou d'un alliage. */
-const sellValue = g=>(LINGOTS.includes(g)?1.5*SPEC.value[LINGOTS.indexOf(g)]:SPEC.alloyValue[ALLOYS.indexOf(g)])*coinMult();
+const sellValue = g=>(LINGOTS.includes(g)?1.5*SPEC.value[LINGOTS.indexOf(g)]:SPEC.alloyValue[ALLOYS.indexOf(g)])*coinMult()*(S.path==="fondeur"?1.25:1)*(ev.k==="shop"?1.5:1);
 function sell(g,q){
   const n=Math.max(0,Math.min(Math.floor(q),Math.floor(S.goods[g]||0)));
   if(n){ S.goods[g]-=n; earn(n*sellValue(g)); }
@@ -1321,7 +1363,7 @@ function retarget(w){
 function discover(i){
   if(S.secrets[i]!=="fossil") return "";
   delete S.secrets[i]; S.log.fossils++; sfx("fossile",.3);
-  const left=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k));
+  const all=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k)), here=all.filter(k=>Math.floor(k/3)===Math.floor(S.level/50)%4), left=here.length?here:all; // chaque région a ses 3 fossiles
   if(!left.length) return "🦴 Encore un fossile !";
   const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k);
   return `🦴 Fossile : <b>${FOSSILS[k]}</b><br><small>Il sera exposé au Musée.</small>`;
@@ -1329,7 +1371,7 @@ function discover(i){
 /* ---------- pièges : cachés dans la roche, les mineurs les subissent toujours ---------- */
 /** Rocher et trou : secondes où le mineur reste assommé. L'Infirmerie d'abord, puis les minutes des autres. 30 s au moins. */
 function trapMalus(t){
-  return Math.round((TRAP_MALUS[t]||MALUS)*Math.pow(.85,sq("infirm"))*(S.medic?.5:1)); // Brancard : moitié moins longtemps
+  return Math.round((TRAP_MALUS[t]||MALUS)*Math.pow(.85,sq("infirm"))*(S.medic?.5:1)*(S.perk==="abri"?.4:1)*region().trap); // Brancard : moitié moins longtemps
 }
 /** Le mineur remonte au bas du camp et ne fait plus rien pendant ce temps. */
 function stun(w,time){
@@ -1356,6 +1398,7 @@ function springTrap(i,w){
     S.flow[k]={added:0,t:0};
   }
   if(!w) return "";
+  if(fxOn("shield")){ if(t==="w"||t==="l") evacuate(w); w.goal=null; return `🛡 ${name} ! ${esc(w.name)} s'en sort sans une égratignure.`; }
   const time=trapMalus(t);
   stun(w,time); count(t==="l"?"burn":"hurt"); if(t!=="l") count({r:"rock",t:"hole",w:"splash"}[t]);
   if(t==="w"||t==="l") evacuate(w);
@@ -1377,17 +1420,17 @@ function spread(k){
   const t=LAYER.groups[k].t;
   const wet=cellsOf(MINE).filter(i=>S.water[i]===t);
   if(!wet.length) return false;
-  const free=j=>layerOf(j)===MINE && !S.water[j];
+  const free=j=>layerOf(j)===MINE && !S.water[j] && j!==S.boss;
   // d'abord vers le bas, puis sur les côtés, puis vers le haut
   const pick=[COLS,1,-1,-COLS].map(d=>wet.flatMap(i=>NB[i].includes(i+d)&&free(i+d)?[i+d]:[])).find(l=>l.length);
   if(!pick) return false;
   const j=pick[Math.floor(Math.random()*pick.length)];
   S.water[j]=t;
-  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ const time=trapMalus(t); stun(w,time); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${dur(time)}.`); } });
+  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ if(fxOn("shield")) return evacuate(w); const time=trapMalus(t); stun(w,time); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${dur(time)}.`); } });
   return true;
 }
 function dryTile(i){ delete S.water[i]; delete S.wetProg[i]; if(S.dryAim===i) S.dryAim=null; }
-/** Sans Station (ou en plus d'elle), un mineur assèche à la main une case du bord en 1 min. Renvoie vrai s'il s'en occupe. */
+/** Sans Station (ou en plus d'elle), un mineur assèche à la main une case du bord en 12 s. Renvoie vrai s'il s'en occupe. */
 function handDry(w,dt){
   const {dist,prev}=paths(w.pos), taken=new Set(S.workers.filter(o=>o!==w).map(o=>o.dry));
   const spot=c=>NB[c].filter(n=>!S.water[n] && dist[n]<Infinity).reduce((a,n)=>a===null||dist[n]<dist[a]?n:a,null);
@@ -1450,7 +1493,7 @@ function hazardTick(dt){
 }
 
 /* ---------- Puits d'expédition, Taverne, Comptoir, Marché, Monument ---------- */
-const WELL_TIMES=[900,3600,14400], WELL_COAL=5, WELL_GAIN=1.8, QUEST_TILES=50, TAVERN_BOOST=1800, ORDER_QTY=10, SWAP=3, ADJ=Math.ceil(2*5.5), BASICS=["Bois","Charbon","Caillou"];
+const WELL_TIMES=[900,3600,14400], WELL_COAL=5, WELL_GAIN=1.8, QUEST_TILES=150, TAVERN_BOOST=1800, ORDER_QTY=10, SWAP=3, ADJ=Math.ceil(2*5.5), BASICS=["Bois","Charbon","Caillou"];
 const PIECES12=[["🪔","La lampe du premier mineur"],["⛏","La pioche d'honneur"],["🧭","La boussole gelée"],["🗺","La carte au trésor"],["🏮","La lanterne de cristal"],["⛑","Le casque doré"],
   ["⌚","La montre du contremaître"],["🗝","La clé de la première mine"],["🎖","La médaille de la taupe"],["🍺","La chope de la Taverne"],["🔔","La cloche du camp"],["⏳","Le sablier des profondeurs"]];
 /** Les minerais déjà découverts : jusqu'au plus rare vu dans la couche ou en stock. */
@@ -1521,6 +1564,169 @@ function swap(give,get,times){
 const floorPrice = (e=S.prest+1)=>tierPrice(PRICE_TIER.monument)*Math.pow(10,e-1);
 const floorCost = (e=S.prest+1)=>({Brique:GAPS.monumentBricks*Math.pow(10,e-1), [ALLOYS[Math.min(9,e)-1]]:GAPS.monumentAlloys*Math.pow(10,e-1)});
 
+/* ============ RYTHME ET SURPRISES (13.0) : régions, gardiens, bonus, compétences, événements, contrats ============ */
+/** Une région toutes les 50 couches : sa couleur, sa règle, ses fossiles. */
+const REGIONS=[
+  {name:"Les Vieilles Galeries", text:"Rien à signaler.", dig:1, coin:1, ore:1, trap:1, gold:1},
+  {name:"Les Grottes de glace", text:"Minerai +25 %, minage −10 %.", dig:.9, coin:1, ore:1.25, trap:1, gold:1},
+  {name:"Le Cœur de lave", text:"Pièces +30 %, mineurs assommés 50 % plus longtemps.", dig:1, coin:1.3, ore:1, trap:1.5, gold:1},
+  {name:"Les Jardins de cristal", text:"Filons dorés deux fois plus fréquents.", dig:1, coin:1, ore:1, trap:1, gold:2},
+  {name:"La Cité engloutie", text:"Minage +20 %, pièces −10 %.", dig:1.2, coin:.9, ore:1, trap:1, gold:1}];
+const regionNo = ()=>Math.floor(S.level/50)%REGIONS.length;
+const region = ()=>REGIONS[regionNo()];
+
+/** Le gardien, toutes les 10 couches : une case aussi dure que 30. Vaincu, il offre un bonus au choix, gardé jusqu'au suivant. */
+const BOSS_HP=30;
+const PERKS={
+  force:["⛏","Bras d'acier","Minage +40 %"], or:["🪙","Main heureuse","Pièces +40 %"], filon:["💎","Bon filon","Minerai +60 %"],
+  fours:["🔥","Grand feu","Fours 60 % plus rapides"], abri:["⛑","Casques neufs","Mineurs assommés 60 % moins longtemps, minage +15 %"]};
+function placeBoss(){
+  S.boss=null; if(S.level<10 || S.level%10) return;
+  const mid=(2+DEPTH)*COLS+Math.floor(DEPTH/2)*COLS+COLS/2, far=i=>Math.abs(rowOf(i)-rowOf(mid))+Math.abs(i%COLS-mid%COLS);
+  S.boss=cellsOf(MINE).filter(i=>gemName(i)==="Caillou" && trapAt(i)<0 && !S.secrets[i]).sort((a,b)=>far(a)-far(b))[0]??null;
+}
+function bossDown(){
+  S.boss=null; count("boss"); earn(income()*60);
+  const list=Object.keys(PERKS); while(list.length>(achTier(30)?4:3)) list.splice(Math.floor(Math.random()*list.length),1);
+  S.choice=list; sfx("victoire");
+  toast(`👹 Gardien vaincu !<br><small>Choisissez un bonus pour les 10 couches à venir.</small>`,5000);
+}
+/** Toucher le gardien : 1 % de dégâts, et l'équipe accourt. */
+function hitBoss(){
+  const i=S.boss; if(i===null) return;
+  S.workers.forEach(w=>{ if(w.man!==i && w.job!=="wood"){ w.man=i; w.goal=null; } });
+  S.prog[i]=(S.prog[i]||0)+.01; sfx("pioche_pierre");
+  if(S.prog[i]>=1) complete(i,null);
+}
+const perksHTML = ()=>head("🎁 Un bonus au choix")+(S.choice?`<p>Il dure jusqu'au prochain gardien.${S.perk?` Il remplace : ${PERKS[S.perk][1]}.`:""}</p>`+
+  S.choice.map(p=>opt("perk",`${PERKS[p][0]} ${PERKS[p][1]}`,PERKS[p][2],false,`data-p="${p}"`)).join(""):"<p>Aucun bonus à choisir pour l'instant.</p>");
+
+/** La voie : un choix par Ascension, valable jusqu'à la suivante. */
+const PATHS={ mineur:["⛏","Voie du mineur","Minage ×1,5"], marchand:["🪙","Voie du marchand","Pièces ×1,4"], fondeur:["🔥","Voie du fondeur","Fours ×2, lingots et alliages vendus 25 % plus cher"] };
+const pathsHTML = ()=>!S.asc?"":S.path?`<p>${PATHS[S.path][0]} <b>${PATHS[S.path][1]}</b> : ${PATHS[S.path][2]}, jusqu'à la prochaine Ascension.</p>`:
+  `<p>Choisissez une voie pour cette vie. Vous en changerez à la prochaine Ascension.</p>`+Object.entries(PATHS).map(([p,[i,n,t]])=>opt("path",`${i} ${n}`,t,false,`data-p="${p}"`)).join("");
+
+/** Tous les 10 succès, un avantage pour de bon. */
+const ACH_TIERS=[[10,"prime des filons dorés +50 %"],[20,"compétences prêtes 20 % plus tôt"],[30,"4 bonus au choix après un gardien"],[40,"événements plus fréquents"],[50,"compétences lancées toutes seules"]];
+const achTier = n=>Object.keys(S.ach).length>=n;
+
+/** Une compétence par mineur, prête toutes les 5 minutes (temps réel). */
+const SKILL_CD=300, FX_TIME={shield:120, lynx:90, rage:45, deal:90, vein:60};
+const SKILLS=[
+  {icon:"💥", name:"Coup d'éclat", text:"casse 8 cases d'un coup", run(){ const level=S.level, w=S.workers[0], d=i=>Math.abs(rowOf(i)-rowOf(w.pos))+Math.abs(i%COLS-w.pos%COLS);
+    cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]&&i!==S.boss&&trapAt(i)<0).sort((a,b)=>d(a)-d(b)).slice(0,8).forEach(i=>{ if(S.level===level && !S.g[i]) complete(i,null); }); }},
+  {icon:"🛡", name:"Grande gueule", text:"réveille les assommés, pièges sans effet pendant 2 min", fx:"shield", run(){ S.workers.forEach(w=>{ if(w.malus>0){ w.malus=0; w.state="idle"; } }); }},
+  {icon:"💎", name:"Œil de lynx", text:"minerai ×2 pendant 90 s", fx:"lynx"},
+  {icon:"😤", name:"Coup de sang", text:"minage ×2 pendant 45 s", fx:"rage"},
+  {icon:"🪙", name:"Marchandage", text:"pièces ×2 pendant 90 s", fx:"deal"}];
+const skillCd = ()=>SKILL_CD*(1-.06*upLvl("talent"))*(achTier(20)?.8:1);
+const skillReady = w=>w && !(w.cd>0) && !(w.away>0) && !(w.sleep>0);
+function useSkill(k,auto){
+  const w=S.workers[k], K=SKILLS[k]; if(!skillReady(w)) return false;
+  w.cd=skillCd(); count("skill"); if(K.fx) S.fx[K.fx]=FX_TIME[K.fx];
+  if(K.run) K.run();
+  if(!auto){ sfx("amelioration"); toast(`${K.icon} ${esc(w.name)} : ${K.name} !<br><small>${K.text}.</small>`,2500); }
+  return true;
+}
+/** Toucher un mineur assommé : 5 s de moins à chaque fois. */
+function wake(k){ const w=S.workers[k]; w.malus=Math.max(0,w.malus-5); sfx("mineur_assomme"); if(!w.malus) toast(`⛑ ${esc(w.name)} est debout !`,1500); }
+
+const fxOn = k=>S.fx[k]>0;
+const digBonus = ()=>region().dig*(fxOn("rage")?2:1)*(S.perk==="force"?1.4:S.perk==="abri"?1.15:1)*(S.path==="mineur"?1.5:1)*(1+.1*upLvl("vigueur"))*(ev.k==="fall"?.75:1);
+const coinBonus = ()=>region().coin*(fxOn("deal")?2:1)*(S.perk==="or"?1.4:1)*(S.path==="marchand"?1.4:1)*(1+.1*upLvl("negoce"));
+const oreBonus = ()=>region().ore*(fxOn("lynx")?2:1)*(fxOn("vein")?3:1)*(S.perk==="filon"?1.6:1);
+
+/** Événements, jeu ouvert seulement : un toutes les 4 à 6 minutes. */
+const EVENTS={ fall:45, vein:30, shop:60 }; // secondes pour y répondre
+let ev={k:null, t:0, wait:200, cells:new Set(), taps:0};
+const eventWait = ()=>(240+Math.random()*120)*(achTier(40)?.7:1);
+function startEvent(k){
+  const cells=k==="fall"?cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]&&i!==S.boss&&trapAt(i)<0).sort(()=>Math.random()-.5).slice(0,6):[];
+  if(k==="fall" && cells.length<6) k="vein";
+  ev={k, t:EVENTS[k], wait:0, cells:new Set(k==="fall"?cells:[]), taps:0}; sfx(k==="fall"?"rocher_tremble":"contrat");
+}
+function endEvent(won){ if(won) count("event"); ev={k:null, t:0, wait:eventWait(), cells:new Set(), taps:0}; }
+/** Une case de l'éboulement dégagée au doigt : butin ×3 ; les 6 dégagées, une prime. */
+function clearFall(i){
+  ev.cells.delete(i); ev.taps++; const last=!ev.cells.size; if(!S.g[i]) complete(i,null,3);
+  if(last && ev.k==="fall"){ const c=income()*60; earn(c); endEvent(true); sfx("coffre"); toast(`🪨 Éboulement dégagé !<br><small>+ ${coins(c)}</small>`,3000); }
+}
+function playEvent(){
+  if(ev.k==="vein"){ S.fx.vein=FX_TIME.vein; endEvent(true); sfx("ressource"); return true; }
+  if(ev.k==="shop"){ // il achète tout sauf ce que demandent les prochains achats
+    const keep={...levelDemand()}; for(const [r,q] of Object.entries(stuffDemand())) keep[r]=(keep[r]||0)+q;
+    const u=SPEC.speed[S.speedMax+1]; if(u) keep[u.alloy]=(keep[u.alloy]||0)+u.qty;
+    for(const [r,q] of Object.entries(floorCost())) keep[r]=(keep[r]||0)+q;
+    const before=S.coins; GOODS.forEach(g=>sell(g,S.goods[g]-(keep[g]||0))); const won=S.coins-before;
+    if(won<=0){ toast("🧳 Rien à vendre en trop : le marchand attend."); return false; }
+    endEvent(true); sfx("coffre"); toast(`🧳 Vendu au marchand : ${coins(won)}.`,3000); return true;
+  }
+  if(ev.k==="fall") cellEls[[...ev.cells][0]]?.scrollIntoView({behavior:"smooth",block:"center"});
+  return false;
+}
+/** dt en secondes réelles jeu ouvert, en secondes de jeu jeu fermé. */
+function playTick(dt){
+  for(const k in S.fx) if((S.fx[k]-=dt)<=0) delete S.fx[k];
+  S.workers.forEach((w,k)=>{ if(w.cd>0) w.cd=Math.max(0,w.cd-dt); if(!quiet && w.cd<=0 && achTier(50)) useSkill(k,true); });
+  if(quiet || S.level<3) return;
+  if(ev.k===null){ if((ev.wait-=dt)<=0) startEvent(["fall","vein",...(GOODS.some(g=>S.goods[g]>=5)?["shop"]:[])][Math.floor(Math.random()*3)]||"vein"); return; }
+  for(const i of ev.cells) if(S.g[i]||S.water[i]) ev.cells.delete(i);
+  if((ev.t-=dt)<=0 || (ev.k==="fall" && !ev.cells.size)) endEvent(false);
+}
+
+/** Trois contrats par jour et un défi par semaine. */
+const PACTS={ dug:["Creuser","cases",[300,500,700]], vein:["Miner","blocs de minerai",[80,120,180]], gold:["Ramasser","filons dorés",[6,10,15]], skill:["Lancer","compétences",[5,8,12]],
+  event:["Réussir","événements",[2,3,4]], boss:["Vaincre","gardiens",[1,2,3]], lingot:["Couler","lingots",[60,150,300]] };
+const WEEK={dug:6000, boss:12, event:20, skill:60}, WEEK_SHARDS=2;
+const monday = ()=>{ const d=new Date(); d.setDate(d.getDate()-(d.getDay()+6)%7); return today(d); };
+const newPact = (k,goal)=>({k, goal, from:st(k), done:false});
+function pacts(){
+  const c=S.contracts, day=today(), wk=monday();
+  if(c && day<=c.day && wk<=c.wk) return c;
+  const hash=(t,n)=>Math.abs([...t].reduce((a,x)=>Math.imul(a,31)+x.charCodeAt(0)|0,S.seed))%n;
+  const n=c&&day<=c.day?c:{day, list:[]};
+  if(!n.list.length){
+    const kinds=Object.keys(PACTS).filter(k=>k!=="lingot"||built("smelter")), at=hash(day,kinds.length);
+    n.list=[0,1,2].map(j=>{ const k=kinds[(at+j*2)%kinds.length]; return newPact(k,PACTS[k][2][j]); });
+  }
+  const weeks=Object.keys(WEEK), w=weeks[hash(wk,weeks.length)];
+  return S.contracts={day:n.day, list:n.list, wk, week:c&&wk<=c.wk?c.week:newPact(w,WEEK[w])};
+}
+function readContracts(c){
+  const ok=p=>p&&PACTS[p.k]&&Number.isFinite(p.goal)&&p.goal>0&&Number.isFinite(p.from)?{k:p.k,goal:p.goal,from:p.from,done:!!p.done}:null;
+  if(!c || typeof c.day!=="string" || typeof c.wk!=="string" || !Array.isArray(c.list) || !ok(c.week)) return null;
+  const list=c.list.slice(0,3).map(ok); return list.length===3&&list.every(Boolean)?{day:c.day,wk:c.wk,list,week:ok(c.week)}:null;
+}
+const pactDone = p=>Math.max(0,Math.min(p.goal,st(p.k)-p.from));
+const pactPrize = ()=>Math.max(200,income()*480);
+function claimPact(n){
+  const c=pacts(), p=n==="w"?c.week:c.list[n]; if(!p || p.done || pactDone(p)<p.goal) return false;
+  p.done=true; count("pact"); sfx("contrat");
+  if(n==="w"){ S.shards+=WEEK_SHARDS; S.lifetime+=WEEK_SHARDS; toast(`🏆 Défi de la semaine !<br><small>+${WEEK_SHARDS} Éclats d'Abysse.</small>`,5000); }
+  else { const c=pactPrize(); earn(c); toast(`📋 Contrat rempli : ${coins(c)}.`,3000); }
+  return true;
+}
+function pactsHTML(){
+  const c=pacts(), row=(p,n,prize)=>{ const q=pactDone(p); return opt("claim",`${p.done?"✅":q>=p.goal?"🎁":"📋"} ${PACTS[p.k][0]} ${short(p.goal)} ${PACTS[p.k][1]}`,p.done?"Rempli":q>=p.goal?`Touchez pour recevoir : ${prize}`:`${short(q)} / ${short(p.goal)} · ${prize}`,p.done||q<p.goal,`data-n="${n}"`); };
+  return head("📋 Contrats")+`<h3>AUJOURD'HUI</h3>`+c.list.map((p,k)=>row(p,k,coins(pactPrize()))).join("")+`<h3>CETTE SEMAINE</h3>`+row(c.week,"w",`${WEEK_SHARDS} Éclats d'Abysse`)+
+    `<h3>AVANTAGES DES SUCCÈS</h3>`+ACH_TIERS.map(([n,t])=>`<p>${achTier(n)?"✅":"🔒"} ${n} succès : ${t}.</p>`).join("");
+}
+/** La rangée de compétences et l'annonce d'un événement. */
+function renderPlay(){
+  const row=$("#skills").children;
+  SKILLS.forEach((K,k)=>{
+    const w=S.workers[k], b=row[k]; b.hidden=!w; if(!w) return;
+    const live=K.fx&&fxOn(K.fx);
+    b.classList.toggle("live",!!live); b.classList.toggle("wait",!live&&!skillReady(w)); b.title=`${K.name} : ${K.text}`; b.setAttribute("aria-label",`${w.name}, ${K.name} : ${K.text}`);
+    setHTML(b,`${K.icon}<small>${live?fmt(S.fx[K.fx]):w.cd>0?fmt(w.cd):w.sleep>0||w.away>0?"absent":"Prêt"}</small>`);
+  });
+  const p=row[5]; p.hidden=S.level<3;
+  if(!p.hidden){ const c=pacts(), all=[...c.list,c.week], ready=all.filter(x=>!x.done&&pactDone(x)>=x.goal).length;
+    p.classList.toggle("live",ready>0); setHTML(p,`📋<small>${ready?"À prendre":all.filter(x=>x.done).length+"/4"}</small>`); }
+  const e=$("#event"), left=ev.k?fmt(ev.t):""; e.hidden=!ev.k;
+  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Dégagez au doigt les ${ev.cells.size} cases marquées · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez ici : minerai ×3 pendant 1 min · ${left}`:`🧳 <b>Marchand de passage</b> : touchez pour vendre votre surplus à ×1,5 · ${left}`);
+}
+
 /* ---------- température de la couche, dès C6 ---------- */
 const TEMPS={cold:"❄ Froide",mild:"🌡 Tempérée",hot:"🔥 Chaude"};
 const layerTemp = (n=S.level)=>n<6 ? "mild" : ["cold","mild","hot"][(Math.abs(Math.imul(S.seed+n*31337,2246822519))>>>7)%3];
@@ -1539,7 +1745,8 @@ function complete(i,w,factor=1){
   S.uses[i]=1;
   if(S.g[i]) return;
   sfx("bloc_casse"); if(qty) sfx("ressource",.3);
-  S.g[i]=1; S.log.dug++; questDig();
+  S.g[i]=1; S.log.dug++; count("dug"); questDig();
+  if(i===S.boss) bossDown();
   if(skyState().night) count("night");
   S.workers.forEach(o=>{ if(o.goal===i) o.goal=null; if(o.man===i) o.man=null; });
   const msg=[], found=discover(i); if(found) msg.push(found);
@@ -1556,7 +1763,7 @@ function nextLevel(){
   S.record=Math.max(S.record,S.level);
   setLevel(S.level,S.seed);
   for(const i of cellsOf(MINE)){ S.g[i]=0; delete S.prog[i]; delete S.uses[i]; }
-  S.secrets=placeSecrets(); S.sprung={};
+  S.secrets=placeSecrets(); S.sprung={}; placeBoss(); ev.cells.clear();
   S.water={}; S.wetProg={}; S.flow={}; S.gas={}; S.dryAim=null;
   S.workers.forEach(w=>{
     if(layerOf(w.pos)===MINE) w.pos=firstCell(MINE)-COLS+w.pos%COLS; // remonte au bas du camp
@@ -1567,7 +1774,7 @@ function nextLevel(){
   sfx("nouvelle_couche",.4);
   const fresh=Object.values(BUILD).filter(B=>B.util===S.level).map(B=>B.name);
   if(stuck){ sfx("alerte"); toast(`🫁 Pas assez d'air pour descendre sous C${max}.<br><small>La couche se referme : ${built("o2")?"montez":"construisez"} le Générateur d'O2.</small>`,6000); }
-  else toast(`⬇ Couche C${done} terminée !<br><small>Place à la couche C${S.level}.${fresh.length?" Désormais utile : "+fresh.join(", ")+".":""}</small>`,6000);
+  else toast(`⬇ Couche C${done} terminée !<br><small>Place à la couche C${S.level}.${fresh.length?" Désormais utile : "+fresh.join(", ")+".":""}${S.boss!==null?" 👹 Un gardien bloque la route !":""}${S.level%50===0?`<br>🗺 Nouvelle région : <b>${region().name}</b>. ${region().text}`:""}</small>`,6000);
   save();
 }
 /** Les fiches des fours : ce qu'ils font et ce qu'on leur demande. */
@@ -1706,6 +1913,11 @@ const ACHIEVEMENTS = [
  ["poke","Rigolos","ach_poke","Guili-guili","Toucher les mineurs 50 fois",50,()=>st("poke")],
  ["move","Rigolos","ach_move","Feng shui de chantier","Déplacer 10 fois un bâtiment",10,()=>st("move")],
  ["strike","Rigolos","ach_strike","Grève surprise","Mettre 5 fois un bâtiment en pause",5,()=>st("pause")],
+ ["boss1","La mine","👹","Dégage de là, gros","Vaincre un gardien",1,()=>st("boss")],
+ ["boss10","La mine","🏅","Chasseur de gardiens","Vaincre 10 gardiens",10,()=>st("boss")],
+ ["skill25","Le camp","⚡","Tout est dans le poignet","Lancer 25 compétences",25,()=>st("skill")],
+ ["event10","Trésors","🎪","Au bon endroit, au bon moment","Réussir 10 événements",10,()=>st("event")],
+ ["pact10","Les lieux","📋","Employé du mois","Remplir 10 contrats",10,()=>st("pact")],
  ["hoard","Rigolos","ach_hoard","L'écureuil des cavernes","Garder 1 000 cailloux en stock",1000,()=>S.res.Caillou]
 ].map(([id,cat,art,name,how,goal,value])=>({id,cat,icon:/^[a-z]/.test(art)?`<img class="emo" src="assets/${art}.png" alt="">`:art,name,how,goal,value}));
 const achCount = ()=>Object.keys(S.ach).length;
@@ -1782,8 +1994,8 @@ function wikiHTML(tab){
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
     h+=`<h3>ÉNERGIE</h3><p>Seuls les fours qui travaillent demandent des MW (de 1,2 à 8,2 selon le minerai). La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les fours ralentissent, jamais sous 15 %.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force double tous les 25 niveaux. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
-    h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 9 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C400 ; au-delà, 100 couches par niveau de Générateur.</p>`;
-    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Ils assomment le mineur : 🕳 trou 2 min, 💥 rocher 5 min, 💧 eau 6 min, 🌋 lave 8 min. Chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard le divise par 2.</p>`;
+    h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, plus dures que la précédente. Quand un mineur est très fort, il casse aussi les cases voisines. Sans Générateur d'O2 on ne descend pas sous C400 ; au-delà, 100 couches par niveau de Générateur.</p>`;
+    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Ils assomment le mineur : 🕳 trou 20 s, 💥 rocher 45 s, 💧 eau 1 min, 🌋 lave 1 min 15. Touchez un mineur assommé pour le réveiller plus vite. Chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard le divise par 2.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus, puis monte au même prix que les autres. Force ×1,8 tous les 10 niveaux.</p>`+CREW.slice(0,5).map(([n],k)=>{
       const key=look(k), [tag,story]=STORIES[key];
@@ -1816,7 +2028,7 @@ function moleArrives(){
 function moleStrike(){
   const m=S.mole; if(!m || m.here<=0) return false;
   const n=moleN(); sfx("taupe_coup"); m.here=0; m.wait=SPEC.mole.cooldown(n); m.frenzy=SPEC.mole.duration(n); count("meal");
-  const level=S.level, list=cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]);
+  const level=S.level, list=cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]&&i!==S.boss);
   let dug=0;
   while(dug<SPEC.mole.burst(n) && list.length && S.level===level){
     const [i]=list.splice(Math.floor(Math.random()*list.length),1);
@@ -1897,6 +2109,7 @@ function tick(dt){
   hazardTick(dt);
   daily();
   goldTick(dt/gameSpeed()/PACE); // le filon doré garde son rythme réel
+  playTick(quiet?dt:dt/gameSpeed()/PACE);
   S.boost=Math.max(0,S.boost-dt);
   let mining=false, chopping=0;
   S.workers.forEach(w=>{
@@ -1956,16 +2169,17 @@ function tick(dt){
 const walk = ()=>WALK*(1+.25*sq("lift"));
 /** Creuse la case ; renvoie le temps qui reste une fois la case cassée. */
 function dig(w,i,work){
-  const time=digTime(w), before=S.prog[i]||0;
+  const time=digTime(w)*(i===S.boss?BOSS_HP:1), before=S.prog[i]||0, level=S.level, boss=i===S.boss;
   S.prog[i]=before+work/time;
-  if(S.prog[i]>=1){ w.goal=null; complete(i,w); return work-(1-before)*time; }
+  if(S.prog[i]>=1){ w.goal=null; complete(i,w); if(!boss && S.level===level) splash(w,i); return work-(1-before)*time; }
   return 0;
 }
 
 /* ============ HORS-LIGNE : les mineurs creusent, 8 h au maximum ============ */
-const OFFLINE_SPEED=.75; // jeu fermé, tout avance aux trois quarts (Dortoir : +10 % par niveau)
-/** Gains hors-ligne : 2 h + 30 min par niveau d'Entrepôt. */
-const offlineMax = ()=>(2+.5*warehouseN())*3600;
+const OFFLINE_SPEED=.75; // jeu fermé, tout avance aux trois quarts (Dortoir : +2 % par niveau), toujours moins vite que jeu ouvert
+const offlineRate = n=>Math.min(.9,OFFLINE_SPEED+.02*n);
+/** Gains hors-ligne : 2 h + 30 min par niveau d'Entrepôt, 12 h au plus (davantage avec les Veilleurs de nuit). */
+const offlineMax = ()=>(Math.min(12,2+.5*warehouseN())+.5*upLvl("veille"))*3600;
 let quiet=false;
 function catchUp(){
   const away = Math.max(0,(Date.now()-S.last)/1000);
@@ -1973,7 +2187,7 @@ function catchUp(){
   const purse=S.coins;
   if(away<5 || !$("#intro").hidden) return;
   if(away>=8*3600) count("holiday");
-  const T=Math.min(away,offlineMax()), from=S.level, rate=OFFLINE_SPEED*(1+.1*sq("dorm"));
+  const T=Math.min(away,offlineMax()), from=S.level, rate=offlineRate(sq("dorm"));
   if(away>=60) S.log=newLog();
   quiet=true;
   const step=Math.max(1,Math.ceil(S.workers.length/4));
@@ -1991,11 +2205,20 @@ function save(){
   S.last = Date.now();
   try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); return true; }catch(e){ return false; }
 }
-const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke","lingot","rouage","machine","contract","late","storm","frozen","dry","trip","quest","swap","rock","hole","splash","fart","snooze","move","pause","gold"];
+const STATS=["vein","tree","boulder","night","chest","order","hurt","nap","meal","fridge","apnea","holiday","pile","demolish","fog","poke","sell","buy","feed","burn","broke","lingot","rouage","machine","contract","late","storm","frozen","dry","trip","quest","swap","rock","hole","splash","fart","snooze","move","pause","gold","dug","boss","skill","event","pact"];
+/** Partie d'avant la 13.0 : la roche est devenue plus dure, on la reprend à la couche de même dureté. Tout le reste est gardé. */
+function rebase(d){
+  const from=Math.floor(+d.level)||0; if(d.pace===13 || from<2) return d;
+  const old=14*Math.pow(1.09,from-1); let L=from; while(L>1 && tileHP(L)>old) L--;
+  if(L===from) return d;
+  setTimeout(()=>toast(`🗺 Rythme refait : la roche est plus dure en profondeur. Vous reprenez en C${L} au lieu de C${from}, à dureté égale.<br><small>Pièces, bâtiments, mineurs et record sont gardés.</small>`,12000),2500);
+  return {...d, level:L, record:Math.max(from,+d.record||0), g:new Array(N).fill(0), prog:{}, uses:{}, water:null, flow:null, gas:null, sprung:null, dryAim:null, workers:(Array.isArray(d.workers)?d.workers:[]).map(w=>({...w,zone:[],man:null}))};
+}
 /** Reconstruit un état sûr à partir de données lues (localStorage ou import). */
 const hydrate = d=>restore(d);
 function restore(d){
   if(!d || d.v!==8 || !Array.isArray(d.g) || d.g.length!==N) throw new Error("format");
+  d=rebase(d);
   const n = (v,def=0)=>Number.isFinite(v)&&v>=0?v:def;
   const cell = v=>Number.isInteger(v)&&v>=0&&v<N?v:null;
   const int=(v,max)=>Math.min(max,Math.floor(n(v)));
@@ -2036,6 +2259,11 @@ function restore(d){
       if((b.t==="smelter"&&LINGOTS.includes(b.job))||(b.t==="ref"&&ALLOYS.includes(b.job))) x.job=b.job;
     }
   }
+  const boss=cell(d.boss); if(boss!==null && layerOf(boss)===MINE && o.level%10===0 && !d.g[boss]) o.boss=boss;
+  if(PERKS[d.perk]) o.perk=d.perk; if(PATHS[d.path] && o.asc) o.path=d.path;
+  if(Array.isArray(d.choice)){ const l=[...new Set(d.choice.filter(x=>typeof x==="string"&&Object.hasOwn(PERKS,x)))]; if(l.length) o.choice=l.slice(0,4); }
+  for(const k in FX_TIME) if(d.fx && n(d.fx[k])) o.fx[k]=Math.min(FX_TIME[k],n(d.fx[k]));
+  o.contracts=readContracts(d.contracts);
   if(d.mole && (o.level>=MOLE_LEVEL || Object.values(d.b||{}).some(b=>b&&b.t==="niche"))){
     const at=cell(d.mole.at);
     o.mole={at:at!==null&&layerOf(at)===MINE?at:null, wait:Math.min(240,n(d.mole.wait,45)), here:Math.min(GAPS.moleStay,n(d.mole.here)), frenzy:Math.min(75,n(d.mole.frenzy))};
@@ -2066,7 +2294,7 @@ function restore(d){
     const x=(d.workers||[])[k]||{};
     if(typeof x.name==="string" && x.name.trim()) w.name=x.name.trim().slice(0,12);
     w.lvl=Math.max(1,int(x.lvl,99999));
-    w.up=Math.min(AWAKE+7200,n(x.up)); w.sleep=Math.min(3600,n(x.sleep)); w.malus=Math.min(TRAP_MALUS.l,n(x.malus)); w.away=Math.min(14400,n(x.away)); w.trip=Math.min(14400,n(x.trip,3600)); w.rest=Math.min(GAPS.rested,n(x.rest)); w.chop=Math.min(CHOP_TIME,n(x.chop));
+    w.up=Math.min(AWAKE+7200,n(x.up)); w.sleep=Math.min(3600,n(x.sleep)); w.malus=Math.min(TRAP_MALUS.l,n(x.malus)); w.away=Math.min(14400,n(x.away)); w.trip=Math.min(14400,n(x.trip,3600)); w.rest=Math.min(GAPS.rested,n(x.rest)); w.chop=Math.min(CHOP_TIME,n(x.chop)); w.cd=Math.min(SKILL_CD,n(x.cd));
     w.job=x.job==="wood"?"wood":"dig";
     STUFF.PIECES.forEach(p=>{ let v=int(x.stuff&&x.stuff[p],9999); if(v&&old) v=2*Math.min(9,v)+1; if(v) w.stuff[p]=Math.min(GEAR_MAX,v); }); // ancien rang k → palier de l'alliage k
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)===MINE&&!o.g[i]))];
@@ -2236,12 +2464,26 @@ function stateTxt(w){
 function renderGoal(){
   const el=$("#goal");
   let t="";
-  if(S.level===0) t=`🎯 Minez toute la couche C0 (${mineDug()}/${MINE_CELLS}). Vous pouvez déjà construire (avec les briques d'une Taillerie) et couper du bois.`;
+  if(S.choice) t=`🎁 Gardien vaincu ! <button data-act="perks">Choisir un bonus</button>`;
+  else if(S.asc && !S.path) t=`🌠 Nouvelle vie : <button data-act="paths">Choisir une voie</button>`;
+  else if(S.boss!==null) t=`👹 <b>Gardien de C${S.level}</b> : ${Math.ceil(100-100*(S.prog[S.boss]||0))} % · touchez-le pour frapper et appeler l'équipe.`;
   else if((S.eta??1)<.995) t=`⚡ Les fours manquent d'énergie (${Math.round(S.eta*100)} %) : ${built("power")?"il faut du charbon ou du bois, ou monter la Centrale.":"construisez une Centrale énergétique."}`;
-  else if(!built("cutter") && !S.res.Brique) t="🎯 Construisez une Taillerie (20 cailloux) : elle fait les briques des autres bâtiments.";
-  else if(S.level===1 && !built("smelter")) t="🎯 Construisez une Fonderie : elle fait les lingots.";
+  else if(!built("cutter") && !S.res.Brique) t=S.res.Caillou<20?`🎯 Minez 20 cailloux pour la Taillerie (${Math.floor(S.res.Caillou)}/20).`:"🎯 Construisez une Taillerie (20 cailloux) : elle fait les briques des autres bâtiments.";
+  else t=nextGoal();
   el.hidden=!t;
   if(t) setHTML(el,t);
+}
+/** Le prochain but utile : le moins cher de ce qui manque au camp, à l'équipe ou à la vitesse. */
+function nextGoal(){
+  const list=[];
+  for(const k in BUILD) if(!built(k) && S.level>=BUILD[k].util && k!=="monument") list.push([buildPrice(k),BUILD[k].name,buildCost(k)]);
+  const m=S.workers.length+1;
+  if(m<=CREW.length) list.push(m<=places()?[recruitPrice(m),`recruter ${CREW[m-1][0]}`,{}]:[nextPrice(buildBase("food"),bLevel("food"),"food"),`Cantine niveau ${m}`,levelMats(m)]);
+  const v=S.speedMax+1, u=SPEC.speed[v]; if(u && S.level>=20) list.push([u.coins,`vitesse x${v}`,{[u.alloy]:u.qty}]);
+  if(S.level>=ASC_MIN_LAYER-30 && !S.prest) list.push([floorPrice(),"1er étage du Monument",floorCost()]);
+  if(!list.length) return canAscend()?"🌠 L'Ascension est prête : voyez le Monument.":`🎯 Prochain gardien : C${10*(Math.floor(S.level/10)+1)}.`;
+  const [cost,name,mats]=list.sort((a,b)=>a[0]-b[0])[0], miss=Object.entries(mats).filter(([r,q])=>have(r)<q);
+  return `🎯 Prochain : <b>${name}</b> · 🪙 ${short(Math.min(S.coins,cost))}/${short(cost)}${miss.length?" · manque "+miss.map(([r,q])=>`${short(Math.ceil(q-have(r)))} ${unit(r,2)}`).join(", "):S.coins>=cost?" ✅":""}`;
 }
 function render(){
   renderGoal();
@@ -2263,14 +2505,14 @@ function render(){
   const gas=gasNow();
   layerEls.forEach((sec,L)=>{
     if(L===MINE && sec._level!==S.level){ // nouvelle couche : son nom et ses filons
-      sec._level=S.level; sec.firstChild.firstChild.textContent=LAYERS[L].name;
+      sec._level=S.level; sec.dataset.region=regionNo(); sec.firstChild.firstChild.textContent=LAYERS[L].name;
       cellsOf(L).forEach(i=>{ const el=cellEls[i]; if(KIND[i]==="gem") el.style.setProperty("--res",`url("${resImg(gemName(i))}")`); else el.style.removeProperty("--res"); el.className=""; });
     }
     const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(S.mole.here>0?"🐹 Touchez la taupe ! · ":S.mole.frenzy>0?`🐹 ×${moleFrenzy().toFixed(1)} · `:""):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
-      const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(gold.i===i?" gold":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
+      const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(gold.i===i?" gold":"")+(S.boss===i?" boss":"")+(ev.cells.has(i)?" fallen":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
         const tex=L!==MINE?"":`assets/sol_${solOf(S.level)}.jpg`, st=el.style; // une case = une image entière du sol de la couche
@@ -2322,6 +2564,7 @@ function render(){
     card.title=`Énergie ${Math.round(left)} %`;
   });
   renderMole();
+  renderPlay();
   renderPicker();
   renderMover();
   renderSky();
@@ -2545,7 +2788,7 @@ const recruitHTML = ()=>{
   if(m>CREW.length) return "";
   return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m})`:coins(recruitPrice(m)),m>places()||S.coins<recruitPrice(m));
 };
-const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · ×1,8 au niv. ${10*(Math.floor(pickLvl(w)/10)+1)} · une case en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
+const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · ×1,8 au niv. ${10*(Math.floor(pickLvl(w)/10)+1)} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<.1?"&lt; 0,1 s":s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(t){
   if(!built(t) || t==="monument") return "";
@@ -2604,7 +2847,7 @@ function cellHTML(i){
   const work=!S.g[i];
   const wet=S.water[i];
   h=head(wet?(wet==="w"?"Eau":"Lave")+` · C${S.level}`:L===CAMP?"Camp":work?`Bloc : ${gemName(i)} · C${S.level}`:`Galerie · C${S.level}`)+h;
-  if(wet) return h+`<p>Personne ne peut traverser. ${powered("pump")?"La Station de pompage assèche.":"Un mineur peut assécher à la main une case du bord, en 1 min."}</p>`+
+  if(wet) return h+`<p>Personne ne peut traverser. ${powered("pump")?"La Station de pompage assèche.":"Un mineur peut assécher à la main une case du bord, en 12 s."}</p>`+
     opt("dry",S.dryAim===i?"✅ Un mineur va s'en occuper":"🪣 Assécher cette case","Gratuit : un mineur vient dès qu'il peut l'atteindre",S.dryAim===i);
   if(work){
     h+=`<p>Creusage : ${dur(digTime())} pour 1 mineur · ${Math.round((S.prog[i]||0)*100)} %</p>`+
@@ -2806,6 +3049,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["13.0","29/12/2026",["Rythme refait : pièges et eau bien plus courts, dureté des couches réglée une à une, force en trop qui casse les cases voisines","Un gardien toutes les 10 couches, avec un bonus au choix","Une compétence par mineur, prête toutes les 5 minutes","Des événements : éboulement, veine géante, marchand de passage","Une région toutes les 50 couches, avec sa règle et ses fossiles","Trois contrats par jour et un défi par semaine","Ascension dès C100, 1er étage du Monument bien moins cher, 4 améliorations de plus et une voie à choisir","Mineurs et bâtiments mieux étalés, prochain but toujours affiché","Toucher un mineur assommé le réveille ; toucher soi-même le filon doré double la prime","Les succès donnent des avantages tous les 10","Parties en cours : reprise à la couche de même dureté, sans rien perdre d’autre","Jeu fermé : jamais plus vite que jeu ouvert, 12 h au plus"]],
  ["12.25","29/12/2026",["Les mineurs marchent d’une case à l’autre au lieu de sauter directement"]],
  ["12.24","29/12/2026",["Les 10 minerais s’étalent sur 400 couches, avec des tuiles qui durcissent moins vite","Les bâtiments ne demandent plus un minerai avant sa couche","Éclats d’Abysse recalés sur la nouvelle profondeur"]],
  ["12.23","29/12/2026",["Début plus vif, tuiles un peu moins solides en profondeur","Niveaux de mineurs un peu moins chers","Les mineurs restent visibles : au moins 0,65 s par tuile en x1"]],
@@ -3074,7 +3318,7 @@ const menuHTML = ()=>head("Options")+installHTML()+versionHTML()+
 /** Secondes restantes sur la case visée (tous les mineurs présents comptés). */
 function remaining(i){
   const n=S.workers.filter(w=>w.state==="dig"&&w.goal===i).reduce((a,w)=>a+1/digTime(w),0);
-  return n ? (1-(S.prog[i]||0))/n : null;
+  return n ? (1-(S.prog[i]||0))*(i===S.boss?BOSS_HP:1)/n : null;
 }
 function renderMiner(k){
   const el=$("#sheet"), w=S.workers[k];
@@ -3123,7 +3367,7 @@ function renderSheet(){
   if(panel.type==="miner") return renderMiner(panel.k);
   const t=panel.type;
   const h = t==="builds"?buildsHTML() : t==="mole"?moleSheet() : t==="cell"?cellHTML(panel.i) : t==="up"?upHTML() : t==="stock"?stockHTML() : t==="back"?backHTML(panel)
-    : t==="museum"?museumHTML() : t==="gear"?gearHTML(panel.k,panel.tab) : t==="res"?resHTML(panel.n,panel.from) : t==="ach"?achHTML(panel.filter) : t==="wiki"?wikiHTML(panel.tab||"res") : menuHTML();
+    : t==="museum"?museumHTML() : t==="gear"?gearHTML(panel.k,panel.tab) : t==="res"?resHTML(panel.n,panel.from) : t==="ach"?achHTML(panel.filter) : t==="wiki"?wikiHTML(panel.tab||"res") : t==="perks"?perksHTML() : t==="paths"?head("🌠 Votre voie")+pathsHTML() : t==="pacts"?pactsHTML() : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   if(changed && t==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
@@ -3158,6 +3402,12 @@ function act(btn){
   if(a==="upminer"){ if(upMiner(+btn.dataset.k,btn.dataset.n==="max"?"max":1)){ sfx("amelioration"); save(); } return render(); }
   if(a==="upb"){ if(upBuilding(btn.dataset.r,btn.dataset.n==="max"?"max":1)){ sfx("amelioration"); save(); } return render(); }
 
+  if(a==="perks"||a==="paths"||a==="pacts") return openPanel({type:a});
+  if(a==="perk"){ if(S.choice?.includes(btn.dataset.p)){ S.perk=btn.dataset.p; S.choice=null; sfx("amelioration"); closePanel(); save(); } return render(); }
+  if(a==="path"){ if(S.asc && !S.path && PATHS[btn.dataset.p]){ S.path=btn.dataset.p; sfx("amelioration"); closePanel(); save(); } return render(); }
+  if(a==="skill"){ if(useSkill(+btn.dataset.k)) save(); return render(); }
+  if(a==="event"){ if(playEvent()) save(); return render(); }
+  if(a==="claim"){ if(claimPact(btn.dataset.n==="w"?"w":+btn.dataset.n)) save(); return render(); }
   if(a==="gear") return openPanel({type:"gear",k:+btn.dataset.k});
   if(a==="wardrobe"){ // retour au Vestiaire, sur la liste des mineurs
     openPanel({type:"cell",i:+Object.keys(S.b).find(i=>S.b[i].t==="wardrobe")});
@@ -3270,10 +3520,13 @@ document.addEventListener("click",e=>{
   if(b.dataset.i!==undefined && moving!==null) return moveBuilding(+b.dataset.i);
   if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
   if(gold.i!==null && +b.dataset.i===gold.i){ takeGold(); save(); return render(); }
+  if(b.dataset.i!==undefined && ev.cells.has(+b.dataset.i)){ clearFall(+b.dataset.i); return render(); }
   if(e.target.closest(".mole")){ if(moleStrike()){ save(); return render(); } return openPanel({type:"mole"}); }
   if(b.dataset.i!==undefined){
     // une case occupée par un personnage ouvre sa fiche
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
+    if(i===S.boss){ hitBoss(); return render(); }
+    if(k>=0 && S.workers[k].malus>0){ wake(k); return render(); }
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
   if(b.dataset.nav) return openPanel({type:b.dataset.nav});
