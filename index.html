@@ -660,9 +660,9 @@ const BUILD = {
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:10, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
-  food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, multi:true, power:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
+  food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, power:true, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 1 000 × 2,2 par niveau ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
-  cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
+  cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, cost:{Cuivre:10,Brique:8}, desc:"Pioche : ×1,15 tous les 10 niveaux et +5 % par niveau" },
   o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:80, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C400, permet de descendre jusqu’à 100 couches par niveau ; +3 % de vitesse au fond par niveau" },
@@ -990,6 +990,7 @@ function ascend(){
   n.shards=old.shards+gain; n.lifetime=old.lifetime+gain; n.asc=old.asc+1; n.record=Math.max(old.record,old.level); n.autoMole=autoMole;
   // les bâtiments restent posés, mais repartent au niveau 1
   for(const [i,b] of Object.entries(old.b)) n.b[i]={t:b.t, ...(BUILD[b.t].multi?{lvl:startLvl(b.t)}:{}), ...(b.al?{al:b.al}:{}), ...(b.paused?{paused:true}:{})};
+  if(upLvl("memoire")) n.blevel.food=1+5*upLvl("memoire");
   n.workers[0].name=old.workers[0].name;
   if(old.mole) n.mole=newMole();
   n.contracts=old.contracts;
@@ -1111,12 +1112,12 @@ const bName = i=>{ const t=S.b[i].t, l=copies(t); return BUILD[t].name+(l.length
 /** Le meilleur niveau du camp si l'exemplaire i passait au niveau n. */
 const bestWith = (i,n)=>copies(S.b[i].t).reduce((a,j)=>j===i?a:Math.max(a,lvOf(j)),n);
 /** Niveau de départ d'un exemplaire neuf (Mémoire des galeries). */
-const startLvl = t=>["cutter","sawmill","warehouse","food"].includes(t)?1+5*upLvl("memoire"):1;
+const startLvl = t=>["cutter","sawmill","warehouse"].includes(t)?1+5*upLvl("memoire"):1;
 const powerCap = n=>25*n*Math.pow(1.15,Math.floor(n/10));
 /** Ce que donne un bâtiment à un niveau donné (fiches). */
 const EFFECT={
-  forge:n=>`pioche ×${short(forgeMult(n))}`, cart:(n,i)=>`minerai ×${(1+.10*S.level*(1+.15*(bestWith(i,n)-1))).toFixed(1)} à cette couche`,
-  food:(n,i)=>{ const m=bestWith(i,n); return `${Math.min(5,m)} place(s), vitesse +${4*m} %`; }, warehouse:(n,i)=>{ const N=warehouseN(i,n); return `stock ${short(1000*Math.pow(2.2,N))}, hors-ligne ${dec(Math.min(12,2+.5*N))} h`; },
+  forge:n=>`pioche ×${short(forgeMult(n))}`, cart:n=>`minerai ×${(1+.10*S.level*(1+.15*(n-1))).toFixed(1)} à cette couche`,
+  food:n=>`${Math.min(5,n)} place(s), vitesse +${4*n} %`, warehouse:(n,i)=>{ const N=warehouseN(i,n); return `stock ${short(1000*Math.pow(2.2,N))}, hors-ligne ${dec(Math.min(12,2+.5*N))} h`; },
   lab:n=>`pièces ×${short(Math.pow(1.08,n))}`, sawmill:n=>`${short(prod(n))} bois/s`,
   charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>`${(.5*Math.pow(n,1.05)).toFixed(1)} brique/s`,
   smelter:n=>`${(GAPS.ingotRate*Math.pow(n,1.05)).toFixed(2)} lingot/s`, ref:n=>`double coulée ${Math.min(80,2*n)} %`,
@@ -2348,6 +2349,19 @@ function restore(d){
     }
   }
   for(const k in BUILD) if(BUILD[k].multi) delete o.blevel[k];
+  // 13.4 : une seule Cantine et un seul Wagonnet. Le meilleur reste, les autres sont remboursés.
+  let extras=0;
+  for(const t of ["food","cart"]){
+    const l=Object.keys(o.b).map(Number).filter(i=>o.b[i].t===t).sort((a,b)=>a-b), lv=i=>int(d.b[i].lvl,99999);
+    if(!l.length) continue;
+    const keep=l.reduce((a,i)=>lv(i)>lv(a)?i:a);
+    if(lv(keep)>(o.blevel[t]||1)) o.blevel[t]=lv(keep);
+    l.filter(i=>i!==keep).forEach(i=>delete o.b[i]);
+    for(let n=2;n<=l.length;n++){ // ce que la pose avait coûté
+      o.coins+=buildBase(t)*n; o.res.Cuivre+=10*n; o.res.Brique+=2*n; extras++;
+    }
+  }
+  if(extras) setTimeout(()=>toast(`🏗 Une seule Cantine et un seul Wagonnet : le meilleur niveau est gardé, ${extras} exemplaire(s) en trop remboursé(s).`,10000),4000);
   const boss=cell(d.boss); if(boss!==null && layerOf(boss)===MINE && o.level%10===0 && !d.g[boss]) o.boss=boss;
   if(PERKS[d.perk]) o.perk=d.perk; if(PATHS[d.path] && o.asc) o.path=d.path;
   if(Array.isArray(d.choice)){ const l=[...new Set(d.choice.filter(x=>typeof x==="string"&&Object.hasOwn(PERKS,x)))]; if(l.length) o.choice=l.slice(0,4); }
@@ -2886,8 +2900,7 @@ function levelOpt(key){
   const L=lvOf(key), B=BUILD[t], next=10*(Math.floor(L/10)+1);
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next)).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}`:"";
   const does=EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:"";
-  const idle=(t==="cart"||t==="food") && one && L<bLevel(t) ? " · seul le meilleur exemplaire compte" : "";
-  let h=upRow("upb",key,`${one?bName(key):B.name} · niv. ${L}`,does+idle+palier,buildBase(t),L);
+  let h=upRow("upb",key,`${one?bName(key):B.name} · niv. ${L}`,does+palier,buildBase(t),L);
   if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : mineurs assommés 2 fois moins longtemps.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Assommage 2 fois plus court · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
@@ -3142,6 +3155,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["13.4","29/12/2026",["Une seule Cantine et un seul Wagonnet. Le meilleur niveau est gardé et les exemplaires en trop sont remboursés"]],
  ["13.3","29/12/2026",["Les bâtiments multiples montent de niveau un par un : chaque Fonderie, Scierie, Entrepôt… a le sien","Vos bâtiments gardent leur niveau actuel ; un exemplaire neuf commence au niveau 1"]],
  ["13.2","29/12/2026",["Touchez un mineur qui dort (au camp, ou avec le bouton de sa fiche) pour le réveiller plus vite, sans le bonus « bien reposé »","Siestes décalées : une nouvelle recrue arrive un peu entamée, pour que l’équipe ne dorme pas d’un coup","La Combinaison rallonge vraiment le temps de travail avant le sommeil, jusqu’à 2 h de plus"]],
  ["13.1","29/12/2026",["Éboulement : plus rien à toucher. Après 5 s, les tuiles tombent avec leur minerai et s’entassent au bas de la couche","Un mineur sur leur passage est assommé","Roche moins dure de C40 à C400 : plus de mur vers C60-C75, et les derniers minerais deviennent atteignables"]],
