@@ -147,7 +147,7 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet h2{font-size:16px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sheet p{margin:5px 0;opacity:.85}
 #sheet .warn{color:#ff9aa8;opacity:1}
-#sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}
+#sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}#sheet .opt[hidden]{display:none}
 #sheet .opt small{display:block;opacity:.75}
 #sheet .opt .nb{float:right;color:#ffd54a}
 #sheet .opt.bld{display:flex;align-items:center;gap:10px}
@@ -747,7 +747,8 @@ const TRAP_MIN=10, FLOW_TIME=120, DRY_TIME=12, GAS_SIZE=8, HOT_TIRED=3600;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const LOOK = ["nova","brick","iris","max","rosa"];
 const look = k=>LOOK[k%LOOK.length];
-const newWorker = k=>({name:CREW[k][0],stuff:{},up:0,sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,cd:0,over:0,goal:null,step:0,state:"idle"});
+// siestes décalées : chaque rang arrive un peu plus entamé, pour qu'ils ne dorment pas tous en même temps
+const newWorker = k=>({name:CREW[k][0],stuff:{},up:Math.floor(k*AWAKE*.18),sleep:0,malus:0,job:"dig",chop:0,zone:[],aim:null,man:null,pos:START-1+k,away:0,cd:0,over:0,goal:null,step:0,state:"idle"});
 const SAVE_KEY = "subzero-abyss-v8";
 const OLD_KEY = "subzero-abyss-v2base"; // parties d'avant ces règles : laissées intactes
 
@@ -848,8 +849,8 @@ const built = type=>count_(type)>0;
 const powered = type=>built(type); // l'énergie (MW) ne concerne plus que les fours : voir powerStep
 /** De 0 à presque 1 selon le niveau : sert à la Station de pompage et à la Ventilation. */
 const bonus = k=>built(k) ? bLevel(k)/(bLevel(k)+10) : 0;
-/** 4 h de travail avant de dormir (1 h de moins quand il fait chaud). */
-const awake = w=>AWAKE-(feltTemp()==="hot"?HOT_TIRED:0);
+/** 4 h de travail avant de dormir (1 h de moins quand il fait chaud), plus la Combinaison (120 min au plus). */
+const awake = w=>AWAKE-(feltTemp()==="hot"?HOT_TIRED:0)+Math.min(120,10*lvl(w,"torse"))*60;
 const chopTime = w=>CHOP_TIME;
 /* ---------- ce que les stuffs d'un mineur changent ---------- */
 const lvl = (w,p)=>w?.stuff?.[p]||0;
@@ -1629,6 +1630,13 @@ function useSkill(k,auto){
 }
 /** Toucher un mineur assommé : 5 s de moins à chaque fois. */
 function wake(k){ const w=S.workers[k]; w.malus=Math.max(0,w.malus-5); sfx("mineur_assomme"); if(!w.malus) toast(`⛑ ${esc(w.name)} est debout !`,1500); }
+
+/** Toucher un mineur qui dort : un quinzième de sieste en moins. Réveillé à la main, il n'est pas « bien reposé ». */
+function rouse(k){
+  const w=S.workers[k]; if(!w || !(w.sleep>0)) return;
+  count("snooze"); w.sleep-=Math.max(30,Math.round(sleepTime()/15)); sfx("mineur_assomme");
+  if(w.sleep<=0){ w.sleep=0; w.up=0; w.state="idle"; toast(`⏰ ${esc(w.name)} est réveillé !`,1500); }
+}
 
 const fxOn = k=>S.fx[k]>0;
 const digBonus = ()=>region().dig*(fxOn("rage")?2:1)*(S.perk==="force"?1.4:S.perk==="abri"?1.15:1)*(S.path==="mineur"?1.5:1)*(1+.1*upLvl("vigueur"))*(ev.k==="fall"?.75:1);
@@ -2772,7 +2780,7 @@ function gotoBuilding(i){
 }
 function openPanel(p){
   picking=null; moving=null;
-  if(p.type==="miner"){ count("poke"); if(S.workers[p.k]?.sleep>0) count("snooze"); }
+  if(p.type==="miner") count("poke");
   panel=p; armed=null; $("#sheet")._h=null;
   $("#veil").classList.add("show"); $("#sheet").classList.toggle("low",!!p.low); renderSheet();
 }
@@ -3101,6 +3109,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["13.2","29/12/2026",["Touchez un mineur qui dort (au camp, ou avec le bouton de sa fiche) pour le réveiller plus vite, sans le bonus « bien reposé »","Siestes décalées : une nouvelle recrue arrive un peu entamée, pour que l’équipe ne dorme pas d’un coup","La Combinaison rallonge vraiment le temps de travail avant le sommeil, jusqu’à 2 h de plus"]],
  ["13.1","29/12/2026",["Éboulement : plus rien à toucher. Après 5 s, les tuiles tombent avec leur minerai et s’entassent au bas de la couche","Un mineur sur leur passage est assommé","Roche moins dure de C40 à C400 : plus de mur vers C60-C75, et les derniers minerais deviennent atteignables"]],
  ["13.0","29/12/2026",["Rythme refait : pièges et eau bien plus courts, dureté des couches réglée une à une, force en trop qui casse les cases voisines","Un gardien toutes les 10 couches, avec un bonus au choix","Une compétence par mineur, prête toutes les 5 minutes","Des événements : éboulement, veine géante, marchand de passage","Une région toutes les 50 couches, avec sa règle et ses fossiles","Trois contrats par jour et un défi par semaine","Ascension dès C100, 1er étage du Monument bien moins cher, 4 améliorations de plus et une voie à choisir","Mineurs et bâtiments mieux étalés, prochain but toujours affiché","Toucher un mineur assommé le réveille ; toucher soi-même le filon doré double la prime","Les succès donnent des avantages tous les 10","Parties en cours : reprise à la couche de même dureté, sans rien perdre d’autre","Jeu fermé : jamais plus vite que jeu ouvert, 12 h au plus"]],
  ["12.25","29/12/2026",["Les mineurs marchent d’une case à l’autre au lieu de sauter directement"]],
@@ -3380,7 +3389,8 @@ function renderMiner(k){
     el.innerHTML=head(`<span style="color:${CREW[k][1]}">●</span> Fiche`)+
       `<img class="portrait" src="assets/portrait_${look(k)}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
-      `<p id="mdo"></p><p id="mtime"></p><p id="mtemp" class="warn" hidden></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
+      `<p id="mdo"></p><p id="mtime"></p>`+
+      opt("rouse","👆 Réveiller un peu","Touchez plusieurs fois, ici ou sur lui au camp. Réveillé à la main, il n’est pas « bien reposé »",false,`data-k="${k}" id="mrouse" hidden`)+`<p id="mtemp" class="warn" hidden></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
       opt("gear","🎽 Équipement","Les 5 pièces de ce mineur",false,`data-k="${k}"`)+
       opt("wood","🪓 Bois / mine","",false,`data-k="${k}" id="mwood"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
@@ -3399,6 +3409,7 @@ function renderMiner(k){
   else if(w.state==="dig") time=`⏱ Temps restant sur la case : ${dur(remaining(w.goal))}`;
   else time=`Sommeil dans ${dur(Math.max(0,awake(w)-w.up))} de travail.`;
   set("mtime",time);
+  $("#mrouse").hidden=!(w.sleep>0);
   const felt=feltTemp(), th=$("#mtemp"); th.hidden=S.level<6;
   set("mtemp",felt==="hot"?`🔥 Il a chaud : il se fatigue plus vite et dort après ${dur(awake(w))} de travail au lieu de ${dur(awake(w)+HOT_TIRED)}.`
     :felt==="cold"?"❄ Couche froide : les Cantines brûlent 2 fois plus de charbon."
@@ -3436,6 +3447,7 @@ function act(btn){
   if(a==="intro") return showIntro();
   if(a==="introclose"){ $("#intro").hidden=true; OPTS.intro=true; saveOpts(); return; }
   if(a==="close") return closePanel();
+  if(a==="rouse"){ rouse(+btn.dataset.k); save(); return render(); }
   if(a==="speed"){
     const v=+btn.dataset.v;
     if(v>S.speedMax) return openPanel({type:"up"});
@@ -3579,6 +3591,7 @@ document.addEventListener("click",e=>{
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
     if(i===S.boss){ hitBoss(); return render(); }
     if(k>=0 && S.workers[k].malus>0){ wake(k); return render(); }
+    if(k>=0 && S.workers[k].sleep>0){ rouse(k); return render(); }
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
   if(b.dataset.nav) return openPanel({type:b.dataset.nav});
