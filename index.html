@@ -3030,7 +3030,7 @@ function stockHTML(){
     `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length} fossile(s)</small></button>`;
 }
 function backHTML({away,mined,from,to,log,won}){
-  const loot=Object.entries(log.loot).map(([n,q])=>`${n} +${q}`).join(" · ");
+  const loot=Object.entries(log.loot).filter(([,q])=>q>=1).map(([n,q])=>`${n} +${short(q)}`).join(" · ");
   const lines=[won>=1&&`${coins(won)} gagnées`, log.dug&&`⛏ ${log.dug} case(s) creusée(s)`, loot&&`📦 ${loot}`, log.fossils&&`🦴 ${log.fossils} fossile(s)`, log.hurt&&`💥 ${log.hurt} piège(s) déclenché(s)`].filter(Boolean);
   return head("Pendant votre absence")+
     `<p>Absence de ${fmt(away)}. Les mineurs ont travaillé ${fmt(mined)} à vitesse réduite${away>mined?", puis ils vous ont attendu":""}.</p>`+
@@ -3230,6 +3230,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["13.8","29/12/2026",["Le résumé « Pendant votre absence » affiche le bois en nombre entier"]],
  ["13.7","29/12/2026",["Le gardien a enfin son image : un golem de pierre animé, qui grimace quand on le touche"]],
  ["13.6","29/12/2026",["Une astuce du jeu s’affiche toutes les 20 minutes de jeu","Le marchand de passage arrive à l’Entrée : touchez-le, et non plus l’annonce, pour vendre","Correction : construire un deuxième Entrepôt pouvait faire baisser le stock ; chaque Entrepôt ajoute maintenant sa propre place"]],
  ["13.5","29/12/2026",["Les alliages se coulent avec des lingots : 3 d’un métal, 2 du suivant et du charbon (bronze : 3 lingots de cuivre, 2 d’étain, 1 charbon)","Les Fonderies préparent les lingots que les Raffineries réclament"]],
