@@ -658,7 +658,7 @@ const BUILD = {
   sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Bois en continu, production doublée tous les 25 niveaux" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:10, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
-  ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
+  ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 lingots + 2 du métal suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, power:true, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 500 × 1,25 par niveau ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
@@ -1270,17 +1270,27 @@ function levelDemand(){
 }
 const making = out=>Object.values(S.b).filter(b=>b.job===out).length;
 const mostMissing = list=>list.filter(x=>x[1]>0).sort((a,b)=>b[1]-a[1]).map(x=>x[0]);
-const alloyOres = a=>{ const k=ALLOYS.indexOf(a); return [[METALS[k],3],[METALS[k+1],2],["Charbon",SPEC.alloyCoal[k]]]; };
+const alloyParts = a=>{ const k=ALLOYS.indexOf(a); return [[lingot(METALS[k]),3],[lingot(METALS[k+1]),2],["Charbon",SPEC.alloyCoal[k]]]; };
+/** Ajoute à une demande les lingots qu'il faut pour couler les alliages qui y manquent. */
+function withIngots(d){
+  if(built("ref")) for(const a of ALLOYS){
+    const q=(d[a]||0)-(S.goods[a]||0)-making(a);
+    if(q>0) for(const [r,n] of alloyParts(a)) if(LINGOTS.includes(r)) d[r]=(d[r]||0)+n*q;
+  }
+  return d;
+}
 /** Ce que le four doit lancer : le choix du joueur, sinon ce qui manque, puis une réserve. */
 function pickJob(b){
-  const keep=reserve(), free=r=>(S.res[r]||0)-(keep[r]||0);
-  const ok=x=>!full(x) && (b.t==="ref" ? alloyOres(x).every(([m,q])=>free(m)>=q) : free(oreOfLingot(x))>=GAPS.oresPerIngot);
+  const keep=reserve(), free=r=>have(r)-(keep[r]||0);
+  // spare : les lingots qu'on garde de côté (paliers, stuff) quand on coule seulement pour le stock
+  const ok=(x,spare={})=>!full(x) && (b.t==="ref" ? alloyParts(x).every(([m,q])=>free(m)-(spare[m]||0)>=q) : free(oreOfLingot(x))>=GAPS.oresPerIngot);
   if(b.al) return ok(b.al)?b.al:null;
   const need=levelDemand(); for(const [r,q] of Object.entries(stuffDemand())) need[r]=(need[r]||0)+q;
   const next=SPEC.speed[S.speedMax+1]; if(next) need[next.alloy]=(need[next.alloy]||0)+next.qty;
+  withIngots(need);
   const list=b.t==="ref"?ALLOYS:LINGOTS, stock=b.t==="ref"?10:20;
   const gap=x=>(need[x]||0)-S.goods[x]-making(x);
-  return mostMissing(list.map(x=>[x,gap(x)])).find(ok) || mostMissing(list.map(x=>[x,stock-S.goods[x]])).find(ok) || null;
+  return mostMissing(list.map(x=>[x,gap(x)])).find(x=>ok(x)) || mostMissing(list.map(x=>[x,stock-S.goods[x]])).find(x=>ok(x,need)) || null;
 }
 function furnaces(dt){
   const eta=powerStep(dt), global=globalMult(), air=1+.08*sq("fan");
@@ -1304,7 +1314,7 @@ function furnaces(dt){
     for(let n=0;n<50 && left>0;n++){
       if(!b.job){
         const out=pickJob(b); if(!out) break;
-        if(b.t==="smelter") S.res[oreOfLingot(out)]-=GAPS.oresPerIngot; else alloyOres(out).forEach(([m,q])=>S.res[m]-=q);
+        if(b.t==="smelter") S.res[oreOfLingot(out)]-=GAPS.oresPerIngot; else alloyParts(out).forEach(([m,q])=>take(m,q));
         b.job=out; b.p=0;
       }
       const time=b.t==="smelter" ? 1/(GAPS.ingotRate*Math.pow(b.lvl||1,1.05)) : SPEC.smelt[ALLOYS.indexOf(b.job)];
@@ -1738,6 +1748,7 @@ function playEvent(){
     const keep={...levelDemand()}; for(const [r,q] of Object.entries(stuffDemand())) keep[r]=(keep[r]||0)+q;
     const u=SPEC.speed[S.speedMax+1]; if(u) keep[u.alloy]=(keep[u.alloy]||0)+u.qty;
     for(const [r,q] of Object.entries(floorCost())) keep[r]=(keep[r]||0)+q;
+    withIngots(keep);
     const before=S.coins; GOODS.forEach(g=>sell(g,S.goods[g]-(keep[g]||0))); const won=S.coins-before;
     if(won<=0){ toast("🧳 Rien à vendre en trop : le marchand attend."); return false; }
     endEvent(true); sfx("coffre"); toast(`🧳 Vendu au marchand : ${coins(won)}.`,3000); return true;
@@ -1878,7 +1889,7 @@ function jobsHTML(i){
   const list=b.t==="smelter"?LINGOTS.filter((l,k)=>SPEC.unlock[k]<=Math.max(1,S.level)):ALLOYS.filter((a,k)=>SPEC.unlock[k+1]<=S.level||S.goods[a]>0);
   h+=`<p><b>Que produire ?</b></p>`+opt("alloy",`${b.al?"":"✅ "}Automatique`,"Ce qui manque aux paliers et au stuff, puis une réserve",false,`data-a=""`);
   return h+list.map(x=>opt("alloy",`${b.al===x?"✅ ":""}${x}`,
-    b.t==="smelter"?`${GAPS.oresPerIngot} ${oreOfLingot(x)} → 1 · en stock ${short(S.goods[x])}`:`${alloyOres(x).map(([m,q])=>q+" "+unit(m,q)).join(" + ")} · en stock ${short(S.goods[x])}`,false,`data-a="${x}"`)).join("");
+    b.t==="smelter"?`${GAPS.oresPerIngot} ${oreOfLingot(x)} → 1 · en stock ${short(S.goods[x])}`:`${alloyParts(x).map(([m,q])=>q+" "+unit(m,q)).join(" + ")} · en stock ${short(S.goods[x])}`,false,`data-a="${x}"`)).join("");
 }
 
 /* ============ FICHE D'UNE RESSOURCE ============ */
@@ -1890,7 +1901,7 @@ function whereFrom(n){
   if(n==="Brique") return "Faite par la <b>Taillerie</b> avec des cailloux.";
   if(METALS.includes(n)) return `Se mine dans les couches, à partir de C${sourceLayer(n)}.`;
   if(LINGOTS.includes(n)) return `Fait par la <b>Fonderie</b> avec le minerai de ${oreOfLingot(n).toLowerCase()}.`;
-  return `Fait par la <b>Raffinerie</b> : ${alloyOres(n).map(([m,q])=>q+" "+unit(m,q)).join(" + ")}.`;
+  return `Fait par la <b>Raffinerie</b> : ${alloyParts(n).map(([m,q])=>q+" "+unit(m,q)).join(" + ")}.`;
 }
 const sourceLayer = r=>SPEC.unlock[METALS.indexOf(r)];
 function resUses(n){
@@ -1901,8 +1912,8 @@ function resUses(n){
   if(n==="Charbon") out.push("<b>Centrale</b> (5 MW) et <b>Raffinerie</b> (alliages).");
   if(n==="Caillou") out.push("<b>Taillerie</b> : les briques.");
   if(n==="Brique") out.push("<b>Paliers</b> des bâtiments et <b>Monument</b>.");
-  if(METALS.includes(n)) out.push(`<b>Fonderie</b> : ${lingot(n)}. <b>Raffinerie</b> : ${ALLOYS.filter((a,k)=>METALS[k]===n||METALS[k+1]===n).join(", ")}.`);
-  if(LINGOTS.includes(n)) out.push("<b>Stuff</b> (Vestiaire), <b>paliers</b> des bâtiments, ou vente.");
+  if(METALS.includes(n)) out.push(`<b>Fonderie</b> : ${lingot(n)}.`);
+  if(LINGOTS.includes(n)) out.push(`<b>Raffinerie</b> : ${ALLOYS.filter(a=>alloyParts(a).some(([m])=>m===n)).join(", ")}.`,"<b>Stuff</b> (Vestiaire), <b>paliers</b> des bâtiments, ou vente.");
   if(ALLOYS.includes(n)) out.push("<b>Stuff</b>, <b>paliers</b>, <b>Monument</b>, ou vente.");
   return out;
 }
@@ -3156,6 +3167,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["13.5","29/12/2026",["Les alliages se coulent avec des lingots : 3 d’un métal, 2 du suivant et du charbon (bronze : 3 lingots de cuivre, 2 d’étain, 1 charbon)","Les Fonderies préparent les lingots que les Raffineries réclament"]],
  ["13.4","29/12/2026",["Une seule Cantine et un seul Wagonnet. Le meilleur niveau est gardé et les exemplaires en trop sont remboursés","Stocks : 500 de base, ×1,25 par niveau d’Entrepôt","Le Wagonnet donne moins de minerai, un lingot demande 3 minerais, et les paliers demandent de plus en plus de lingots et d’alliages"]],
  ["13.3","29/12/2026",["Les bâtiments multiples montent de niveau un par un : chaque Fonderie, Scierie, Entrepôt… a le sien","Vos bâtiments gardent leur niveau actuel ; un exemplaire neuf commence au niveau 1"]],
  ["13.2","29/12/2026",["Touchez un mineur qui dort (au camp, ou avec le bouton de sa fiche) pour le réveiller plus vite, sans le bonus « bien reposé »","Siestes décalées : une nouvelle recrue arrive un peu entamée, pour que l’équipe ne dorme pas d’un coup","La Combinaison rallonge vraiment le temps de travail avant le sommeil, jusqu’à 2 h de plus"]],
