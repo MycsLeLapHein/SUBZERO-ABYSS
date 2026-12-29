@@ -575,9 +575,9 @@ const ROCK_NAMES=["terre","sable","pierre"];
    SPEC : valeurs de Mycs, reprises telles quelles. GAPS : ce que la spécification ne dit pas (à confirmer). */
 const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, milestoneStep:25, milestoneMultiplier:2,
   tierCostScale:12, tierProdScale:9, woodEnergyMW:1, coalEnergyMW:5, efficiencyFloor:.15, gearGrowthPerTier:1.08, gearCostGrowth:1.55,
-  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:14, tileHPGrowth:1.132, // rythme réglé par Mycs (12.23)
+  setBonusPerTier:.12, alloyStructuralBonus:1.15, tileHP:14, tileHPGrowth:1.09, // rythme réglé par Mycs (12.23)
   oreFloor:.04,
-  unlock:[1,5,12,22,35,50,70,95,125,160],
+  unlock:[1,10,25,45,75,115,165,230,310,400],
   value:[1,5.5,30.25,166.38,915.06,5032.84,27680.64,152243.52,837339.38,4605366.58],
   energyMW:[1.2,1.98,2.76,3.54,4.32,5.1,5.88,6.66,7.44,8.22],
   alloyCoal:[1,3,4,6,7,9,10,12,13],
@@ -588,7 +588,7 @@ const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, 
   mole:{cost:n=>250*Math.pow(2.15,n-1), cooldown:n=>Math.max(45,240/(1+.12*(n-1))), mult:n=>1.5+.18*n,
     duration:n=>Math.min(75,20+1.5*n), burst:n=>Math.min(48,12+2*Math.floor(n/3)), loot:3, auto:10} };
 const GAPS={
-  peakAfter:15, sigma:15,          // courbe des minerais : L_pic = couche d'arrivée + 15, sigma = 15
+  peakAfter:30, sigma:45,          // courbe des minerais : L_pic = couche d'arrivée + 30, sigma = 45
   rockCoins:1,                     // pièces d'une tuile de roche (comme une tuile de cuivre)
   ingotRate:.2,                    // V0 : lingots par seconde d'une Fonderie niveau 1
   oresPerIngot:1,
@@ -596,7 +596,7 @@ const GAPS={
   gearIngots:2, gearAlloys:1,      // quantité du palier 1 de stuff, ×1,55 par palier
   monumentBricks:20, monumentAlloys:2,
   medicCost:{Brique:50,"Lingot de cuivre":20},
-  depthNoO2:160,                    // sans Générateur d'O2 : jusqu'à C160 (Orichalque)
+  depthNoO2:400,                    // sans Générateur d'O2 : jusqu'à C400 (Orichalque)
   moleStay:20, rested:3600, labAutoSell:5
 };
 const COST_UP=1.22; // hausse de prix par niveau de mineur (les bâtiments restent à 1,15)
@@ -634,28 +634,28 @@ const BUILD = {
   sawmill: { name:"Scierie", icon:"🪚", color:"#d2a15c", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Bois en continu, production doublée tous les 25 niveaux" },
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:10, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
-  ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:2, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
+  ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 minerais + 2 du suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
   power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, multi:true, power:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Stock : 1 000 × 2,2 par niveau ; +30 min de gains hors-ligne par niveau" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, multi:true, max:3, cost:{Cuivre:8,Brique:6}, desc:"Multiplie le minerai extrait selon la profondeur" },
   // uniques
   forge: { name:"Forge", icon:"⚒", color:"#ffb04d", util:0, cost:{Cuivre:10,Brique:8}, desc:"Pioche : ×1,15 tous les 10 niveaux et +5 % par niveau" },
-  o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:0, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C160, permet de descendre jusqu’à 100 couches par niveau ; +3 % de vitesse au fond par niveau" },
-  geo: { name:"Géologue", icon:"🔭", color:"#8fe0c0", util:2, power:true, cost:{Cuivre:5,"Étain":3,Brique:6}, desc:"Filons riches (×3) : 3 % par niveau ; +3 % de minage par niveau. Montre la couche suivante" },
-  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:6, power:true, cost:{Cuivre:4,"Étain":3,Fer:2,Argent:1,Brique:6}, desc:"Trajets plus rapides : +25 % par niveau" },
-  pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:8, power:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Assèche eau et lave ; géothermie : +12 % de MW par niveau" },
-  fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:11, power:true, cost:{Cuivre:3,"Étain":2,Fer:1,Brique:5}, desc:"Chasse le gaz ; fours +8 % plus rapides par niveau" },
-  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:6, power:true, cost:{Cuivre:3,"Étain":2,Fer:1,Caillou:20,Brique:5}, desc:"Annule froid et chaleur ; fours −5 % de MW par niveau (−50 % au plus)" },
-  well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:2, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Expéditions de 15 min, 1 h ou 4 h" },
+  o2: { name:"Générateur d'O2", icon:"O2", color:"#9fd8ff", util:0, power:true, cost:{Cuivre:8,Brique:8}, desc:"Au-delà de C400, permet de descendre jusqu’à 100 couches par niveau ; +3 % de vitesse au fond par niveau" },
+  geo: { name:"Géologue", icon:"🔭", color:"#8fe0c0", util:10, power:true, cost:{Cuivre:5,"Étain":3,Brique:6}, desc:"Filons riches (×3) : 3 % par niveau ; +3 % de minage par niveau. Montre la couche suivante" },
+  lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:25, power:true, cost:{Cuivre:6,"Étain":4,Fer:3,Brique:8}, desc:"Trajets plus rapides : +25 % par niveau" },
+  pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:10, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Assèche eau et lave ; géothermie : +12 % de MW par niveau" },
+  fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:11, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Chasse le gaz ; fours +8 % plus rapides par niveau" },
+  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:10, power:true, cost:{Cuivre:6,"Étain":3,Caillou:20,Brique:6}, desc:"Annule froid et chaleur ; fours −5 % de MW par niveau (−50 % au plus)" },
+  well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:10, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Expéditions de 15 min, 1 h ou 4 h" },
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, cost:{Cuivre:8,Brique:8}, desc:"Sommeil plus court, réveil « bien reposé » (+20 %), +10 % hors-ligne par niveau" },
-  infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:1,Brique:5}, desc:"Assommé moins longtemps (×0,85 par niveau) ; +2 % de vitesse par niveau" },
-  wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:6, cost:{Cuivre:4,"Étain":3,Fer:2,Brique:6}, desc:"Ouvre les alliages du stuff (1 par niveau), qualités aux niveaux 5, 12, 20 et 30" },
+  infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, cost:{Cuivre:8,Brique:6}, desc:"Assommé moins longtemps (×0,85 par niveau) ; +2 % de vitesse par niveau" },
+  wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:10, cost:{Cuivre:6,"Étain":4,Brique:6}, desc:"Ouvre les alliages du stuff (1 par niveau), qualités aux niveaux 5, 12, 20 et 30" },
   niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:10, cost:{Cuivre:6,Brique:4}, desc:"La taupe revient plus souvent et frappe plus fort ; automatique au niveau 10" },
   tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:0, cost:{Cuivre:10,Brique:8}, desc:"Quête du jour : minage multiplié pendant 30 min et des alliages" },
-  lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:6, cost:{Cuivre:3,"Étain":2,Fer:2,Argent:2,Or:1,Brique:6}, desc:"Pièces ×1,08 par niveau ; vente automatique au niveau 5" },
+  lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:45, cost:{Cuivre:6,"Étain":4,Fer:3,Argent:2,Brique:8}, desc:"Pièces ×1,08 par niveau ; vente automatique au niveau 5" },
   counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:0, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : une pièce de collection (+5 % global chacune)" },
-  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:2, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant" },
+  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:10, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant" },
   museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:0, cost:{Cuivre:20,Brique:12}, desc:"+12 % global par fossile, ×2 par collection complète" },
   monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:0, cost:{Cuivre:30,Brique:30}, desc:"Chaque étage double toute la production" }
 };
@@ -937,7 +937,7 @@ const upCost = id=>{ const u=ASC_UPS.find(x=>x[0]===id); return Math.ceil(u[2]*M
 const prestigeMult = (n=S.lifetime)=>1+.15*Math.pow(n,.85);
 const canAscend = ()=>built("monument") && S.prest>=1 && S.level>=ASC_MIN_LAYER;
 /** Éclats que donnerait l'Ascension maintenant (couche la plus profonde de cette partie). */
-const shardGain = ()=>Math.max(1,Math.floor(Math.pow(Math.max(0,(S.level-95)/15),1.65)*(1+.6*S.prest)*(1+.15*upLvl("resonance"))));
+const shardGain = ()=>Math.max(1,Math.floor(Math.pow(Math.max(0,(S.level-95)/25),1.65)*(1+.6*S.prest)*(1+.15*upLvl("resonance"))));
 function ascend(){
   if(!canAscend()) return false;
   const old=S, gain=shardGain();
@@ -1645,8 +1645,8 @@ const ACHIEVEMENTS = [
  ["deep20","La mine","ach_deep20","Allô, la surface ?","Atteindre la couche C20",20,deepest],
  ["deep50","La mine","ach_deep50","J'ai vu le noyau de la Terre","Atteindre la couche C50",50,deepest],
  ["deep100","La mine","ach_deep100","Centenaire sous terre","Atteindre la couche C100",100,deepest],
- ["deep160","La mine","ach_deep160","Au pays de l'orichalque","Atteindre la couche C160",160,deepest],
- ["deep200","La mine","ach_deep200","Respirer, c'est surfait","Atteindre la couche C200, avec un Générateur d'O2 niveau 2",200,deepest],
+ ["deep160","La mine","ach_deep160","Au pays de l'orichalque","Atteindre la couche C400",400,deepest],
+ ["deep200","La mine","ach_deep200","Respirer, c'est surfait","Atteindre la couche C200",200,deepest],
  ["gold1","La mine","ach_gold1","Oh, ça scintille !","Ramasser un filon doré",1,()=>st("gold")],
  ["gold25","La mine","ach_gold25","La fièvre de l'or","Ramasser 25 filons dorés",25,()=>st("gold")],
  ["camp","Le camp","ach_camp","Camping trois étoiles","Avoir une Cantine, un Générateur d'O2 et une Centrale",3,()=>has("food")+has("o2")+has("power")],
@@ -1782,7 +1782,7 @@ function wikiHTML(tab){
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
     h+=`<h3>ÉNERGIE</h3><p>Seuls les fours qui travaillent demandent des MW (de 1,2 à 8,2 selon le minerai). La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les fours ralentissent, jamais sous 15 %.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force double tous les 25 niveaux. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
-    h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 11,5 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C160 ; au-delà, 100 couches par niveau de Générateur.</p>`;
+    h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, 9 % plus dures que la précédente. Sans Générateur d'O2 on ne descend pas sous C400 ; au-delà, 100 couches par niveau de Générateur.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Ils assomment le mineur : 🕳 trou 2 min, 💥 rocher 5 min, 💧 eau 6 min, 🌋 lave 8 min. Chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard le divise par 2.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus, puis monte au même prix que les autres. Force ×1,8 tous les 10 niveaux.</p>`+CREW.slice(0,5).map(([n],k)=>{
@@ -2748,6 +2748,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["12.24","29/12/2026",["Les 10 minerais s’étalent sur 400 couches, avec des tuiles qui durcissent moins vite","Les bâtiments ne demandent plus un minerai avant sa couche","Éclats d’Abysse recalés sur la nouvelle profondeur"]],
  ["12.23","29/12/2026",["Début plus vif, tuiles un peu moins solides en profondeur","Niveaux de mineurs un peu moins chers","Les mineurs restent visibles : au moins 0,65 s par tuile en x1"]],
  ["12.22","28/12/2026",["Jeu nettement plus long : tuiles plus solides, niveaux de mineurs plus chers","Bonus de la Forge, du stuff, de la Cantine, de l’Infirmerie, du Géologue et de l’O2 réduits"]],
  ["12.21","28/12/2026",["Jusqu’à 10 Fonderies et 9 Raffineries"]],

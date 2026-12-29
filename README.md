@@ -31,3 +31,6 @@ Valeurs de Mycs : bonus des bâtiments en additif, tileHP 25 / 1,145, MIN_DIG 0,
 
 ## 12.23 : réglage du rythme (publiée le 29/12)
 tileHP 14, tileHPGrowth 1,132, niveaux de mineurs ×1,22, MIN_DIG 0,65. Simulé (joueur actif) : C160 en 7 à 8 h, 10 h sans x2/x3 ; couche C1 atteinte en 25 à 35 min.
+
+## 12.24 : minerais sur 400 couches (publiée le 29/12)
+unlock 1,10,25,45,75,115,165,230,310,400 ; peakAfter 30, sigma 45 ; PV 1,09 ; O2 au-delà de C400 ; coûts et util des bâtiments recalés ; Éclats (L−95)/25. Simulé (joueur actif) : C160 en 10 à 11 h, C400 en 37 à 39 h.
