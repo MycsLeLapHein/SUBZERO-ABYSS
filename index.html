@@ -323,8 +323,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.boss .deco{display:block;inset:-12%!important;background:url(assets/boulder_1.png) center/contain no-repeat!important;filter:hue-rotate(-40deg) saturate(2.2) drop-shadow(0 0 5px #ff5d73)!important;animation:gardien 1.1s infinite alternate ease-in-out}
 .cell.boss::after{content:"👹";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;z-index:3;pointer-events:none}
 @keyframes gardien{from{transform:scale(.94)}to{transform:scale(1.08)}}
-.cell.fallen{outline:2px dashed #ffb627;outline-offset:-2px;animation:orfilon .5s infinite alternate}
-.cell.fallen::after{content:"👆";position:absolute;inset:0;display:grid;place-items:center;font-size:16px;z-index:4;pointer-events:none}
+.cell.fallen{outline:2px dashed #ffb627;outline-offset:-2px;animation:wobble .12s infinite alternate}
 #skills{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
 #skills button{position:relative;padding:4px 0;font-size:16px;line-height:1.1;border-color:#ffcf4a;overflow:hidden}
 #skills button small{display:block;font-size:9.5px;white-space:nowrap}
@@ -625,7 +624,7 @@ const bulkCost=(base,n,k)=>costAt(base,n)*(Math.pow(COST_UP,k)-1)/(COST_UP-1);
 /** P(n) = baseProd × n^1,02 × 2^⌊n/25⌋ */
 const prod=(n,tier=0)=>n<=0?0:SPEC.baseProduction*Math.pow(SPEC.tierProdScale,tier)*Math.pow(n,SPEC.prodExponent)*Math.pow(SPEC.milestoneMultiplier,Math.floor(n/SPEC.milestoneStep));
 /** Dureté d'une tuile : des repères [couche, points] réglés par simulation, reliés en exponentielle ; après le dernier, la même pente. */
-const HP_KNOTS=[[0,6],[1,8],[10,42],[25,170],[40,900],[60,24e3],[75,130e3],[100,1.4e6],[115,6e6],[140,150e6]];
+const HP_KNOTS=[[0,6],[1,8],[10,42],[25,170],[40,900],[60,10e3],[75,50e3],[100,800e3],[115,3.5e6],[140,60e6],[200,1.5e9],[300,1.5e11],[400,1.5e13]];
 function tileHP(L){
   const K=HP_KNOTS; let k=1; while(k<K.length-1 && L>K[k][0]) k++;
   const [a,x]=K[k-1], [b,y]=K[k];
@@ -825,7 +824,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, pace:13, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, daily:null, pieces:[], floors:0, mm:null,
+    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, perm:null, daily:null, pieces:[], floors:0, mm:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -1637,19 +1636,64 @@ const coinBonus = ()=>region().coin*(fxOn("deal")?2:1)*(S.perk==="or"?1.4:1)*(S.
 const oreBonus = ()=>region().ore*(fxOn("lynx")?2:1)*(fxOn("vein")?3:1)*(S.perk==="filon"?1.6:1);
 
 /** Événements, jeu ouvert seulement : un toutes les 4 à 6 minutes. */
-const EVENTS={ fall:45, vein:30, shop:60 }; // secondes pour y répondre
-let ev={k:null, t:0, wait:200, cells:new Set(), taps:0};
+const EVENTS={ fall:5, vein:30, shop:60 }; // secondes pour y répondre
+let ev={k:null, t:0, wait:200, cells:new Set()};
 const eventWait = ()=>(240+Math.random()*120)*(achTier(40)?.7:1);
 function startEvent(k){
-  const cells=k==="fall"?cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]&&i!==S.boss&&trapAt(i)<0).sort(()=>Math.random()-.5).slice(0,6):[];
-  if(k==="fall" && cells.length<6) k="vein";
-  ev={k, t:EVENTS[k], wait:0, cells:new Set(k==="fall"?cells:[]), taps:0}; sfx(k==="fall"?"rocher_tremble":"contrat");
+  const cells=k==="fall"?fallPlan().moves.map(m=>m[0]):[];
+  if(k==="fall" && cells.length<6) k="vein"; // pas assez de vide sous les tuiles
+  ev={k, t:EVENTS[k], wait:0, cells:new Set(k==="fall"?cells:[])}; sfx(k==="fall"?"rocher_tremble":"contrat");
 }
-function endEvent(won){ if(won) count("event"); ev={k:null, t:0, wait:eventWait(), cells:new Set(), taps:0}; }
-/** Une case de l'éboulement dégagée au doigt : butin ×3 ; les 6 dégagées, une prime. */
-function clearFall(i){
-  ev.cells.delete(i); ev.taps++; const last=!ev.cells.size; if(!S.g[i]) complete(i,null,3);
-  if(last && ev.k==="fall"){ const c=income()*60; earn(c); endEvent(true); sfx("coffre"); toast(`🪨 Éboulement dégagé !<br><small>+ ${coins(c)}</small>`,3000); }
+function endEvent(won){ if(won) count("event"); ev={k:null, t:0, wait:eventWait(), cells:new Set()}; }
+/** Range la couche : la case k (0 à 143) reçoit le contenu de la case q[k]. */
+function shuffleLayer(q){
+  const at=[]; q.forEach((o,k)=>at[o]=k);
+  LAYER.cells=q.map(o=>LAYER.cells[o]); LAYER.rock=q.map(o=>LAYER.rock[o]);
+  LAYER.groups=LAYER.groups.map(g=>({...g,cells:g.cells.map(c=>at[c])}));
+  if(LAYER.fossil!==null) LAYER.fossil=at[LAYER.fossil];
+  VEINS=Object.fromEntries(LAYER.cells.map((m,k)=>[firstCell(MINE)+k,m]));
+}
+/** Où tomberaient les tuiles : colonne par colonne, elles s'entassent en bas et les galeries remontent. L'eau et la lave les retiennent. */
+function fallPlan(){
+  const base=firstCell(MINE), q=[], moves=[], hit=new Set();
+  for(let c=0;c<COLS;c++){
+    let seg=[];
+    for(let r=0;r<=DEPTH;r++){
+      const i=base+r*COLS+c;
+      if(r<DEPTH && !S.water[i]){ seg.push(i); continue; }
+      const order=[...seg.filter(j=>S.g[j]),...seg.filter(j=>!S.g[j])], top=seg.findIndex(j=>!S.g[j]);
+      order.forEach((from,k)=>{ q[cellNo(seg[k])]=cellNo(from); if(!S.g[from] && from!==seg[k]) moves.push([from,seg[k]]); });
+      if(top>=0) seg.slice(top+1).forEach(j=>{ if(S.g[j]) hit.add(j); }); // galeries traversées
+      if(r<DEPTH) q[cellNo(i)]=cellNo(i);
+      seg=[];
+    }
+  }
+  return {q, moves, hit};
+}
+let drops=null; // tuiles à animer au prochain affichage
+function collapse(){
+  const {q,moves,hit}=fallPlan(); if(!moves.length) return;
+  const base=firstCell(MINE), mine=cellsOf(MINE), to={}; mine.forEach(i=>to[base+q[cellNo(i)]]=i);
+  const g=S.g.slice(), prog={...S.prog}, uses={...S.uses};
+  mine.forEach(i=>{ const o=base+q[cellNo(i)]; S.g[i]=g[o]; delete S.prog[i]; delete S.uses[i]; if(prog[o]!==undefined) S.prog[i]=prog[o]; if(uses[o]) S.uses[i]=uses[o]; });
+  const at=i=>i in to?to[i]:i;
+  S.secrets=Object.fromEntries(Object.entries(S.secrets).map(([i,v])=>[at(+i),v]));
+  if(S.boss!==null) S.boss=at(S.boss);
+  if(gold.i!==null) gold.i=at(gold.i);
+  if(S.mole && S.mole.at!==null && !S.g[S.mole.at]) S.mole.at=null;
+  S.perm=q.map(o=>S.perm?S.perm[o]:o);
+  shuffleLayer(q);
+  const hurt=[];
+  S.workers.forEach(w=>{
+    w.zone=w.zone.map(at); if(w.man!==null) w.man=at(w.man); w.goal=null;
+    if(!hit.has(w.pos) || w.sleep>0 || w.away>0 || w.malus>0) return;
+    if(fxOn("shield")) return evacuate(w);
+    stun(w,trapMalus("r")); count("hurt"); count("rock"); hurt.push(esc(w.name));
+  });
+  drops=moves.map(([from,i])=>[i,rowOf(i)-rowOf(from)]);
+  if(layerEls[MINE]) layerEls[MINE]._level=-1; // les tuiles ont changé de place : à redessiner
+  sfx("rocher_tombe");
+  toast(`🪨 Les tuiles sont tombées !${hurt.length?`<br><small>${hurt.join(", ")} : assommé pendant ${dur(trapMalus("r"))}.</small>`:""}`,3500);
 }
 function playEvent(){
   if(ev.k==="vein"){ S.fx.vein=FX_TIME.vein; endEvent(true); sfx("ressource"); return true; }
@@ -1670,8 +1714,11 @@ function playTick(dt){
   S.workers.forEach((w,k)=>{ if(w.cd>0) w.cd=Math.max(0,w.cd-dt); if(!quiet && w.cd<=0 && achTier(50)) useSkill(k,true); });
   if(quiet || S.level<3) return;
   if(ev.k===null){ if((ev.wait-=dt)<=0) startEvent(["fall","vein",...(GOODS.some(g=>S.goods[g]>=5)?["shop"]:[])][Math.floor(Math.random()*3)]||"vein"); return; }
-  for(const i of ev.cells) if(S.g[i]||S.water[i]) ev.cells.delete(i);
-  if((ev.t-=dt)<=0 || (ev.k==="fall" && !ev.cells.size)) endEvent(false);
+  if(ev.k==="fall") ev.cells=new Set(fallPlan().moves.map(m=>m[0]));
+  if(ev.k==="fall" && !ev.cells.size) return endEvent(false);
+  if((ev.t-=dt)>0) return;
+  const falls=ev.k==="fall"; if(falls) collapse();
+  endEvent(falls);
 }
 
 /** Trois contrats par jour et un défi par semaine. */
@@ -1724,7 +1771,7 @@ function renderPlay(){
   if(!p.hidden){ const c=pacts(), all=[...c.list,c.week], ready=all.filter(x=>!x.done&&pactDone(x)>=x.goal).length;
     p.classList.toggle("live",ready>0); setHTML(p,`📋<small>${ready?"À prendre":all.filter(x=>x.done).length+"/4"}</small>`); }
   const e=$("#event"), left=ev.k?fmt(ev.t):""; e.hidden=!ev.k;
-  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Dégagez au doigt les ${ev.cells.size} cases marquées · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez ici : minerai ×3 pendant 1 min · ${left}`:`🧳 <b>Marchand de passage</b> : touchez pour vendre votre surplus à ×1,5 · ${left}`);
+  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Les tuiles qui tremblent vont tomber · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez ici : minerai ×3 pendant 1 min · ${left}`:`🧳 <b>Marchand de passage</b> : touchez pour vendre votre surplus à ×1,5 · ${left}`);
 }
 
 /* ---------- température de la couche, dès C6 ---------- */
@@ -1763,7 +1810,7 @@ function nextLevel(){
   S.record=Math.max(S.record,S.level);
   setLevel(S.level,S.seed);
   for(const i of cellsOf(MINE)){ S.g[i]=0; delete S.prog[i]; delete S.uses[i]; }
-  S.secrets=placeSecrets(); S.sprung={}; placeBoss(); ev.cells.clear();
+  S.secrets=placeSecrets(); S.sprung={}; placeBoss(); S.perm=null; ev.cells.clear();
   S.water={}; S.wetProg={}; S.flow={}; S.gas={}; S.dryAim=null;
   S.workers.forEach(w=>{
     if(layerOf(w.pos)===MINE) w.pos=firstCell(MINE)-COLS+w.pos%COLS; // remonte au bas du camp
@@ -2224,6 +2271,10 @@ function restore(d){
   const int=(v,max)=>Math.min(max,Math.floor(n(v)));
   const o = newState(int(d.level,9999), int(d.seed,1e9)||1);
   o.last = Math.min(Date.now(), n(d.last,Date.now()));
+  const q=d.perm; // tuiles déplacées par un éboulement dans cette couche
+  if(Array.isArray(q) && q.length===DEPTH*COLS && new Set(q).size===q.length && q.every(x=>Number.isInteger(x)&&x>=0&&x<q.length)){
+    shuffleLayer(q); o.perm=[...q]; o.secrets=placeSecrets();
+  }
   Object.keys(RES).forEach(r=>{ o.res[r]=Math.min(1e300,n(d.res&&d.res[r])); });
   GOODS.forEach(g=>{ o.goods[g]=Math.min(1e300,n(d.goods&&d.goods[g])); });
   o.cut=(Array.isArray(d.cut)?d.cut:[]).slice(0,TREE_COUNT).map(t=>Math.min(TREE_GROW,n(t))).filter(t=>t>0);
@@ -2530,6 +2581,7 @@ function render(){
       bar.hidden = !!B || p<=0; bar.firstChild.style.width=(p*100)+"%";
     });
   });
+  if(drops){ drops.forEach(([i,d])=>cellEls[i].animate?.([{transform:`translateY(${-d*100}%)`},{transform:"none"}],{duration:450,easing:"ease-in"})); drops=null; }
 
   CREW.forEach(([name],k)=>{ // le prochain mineur, pas encore arrivé
     const card=$("#crew").children[k], locked=!S.workers[k];
@@ -3049,6 +3101,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["13.1","29/12/2026",["Éboulement : plus rien à toucher. Après 5 s, les tuiles tombent avec leur minerai et s’entassent au bas de la couche","Un mineur sur leur passage est assommé","Roche moins dure de C40 à C400 : plus de mur vers C60-C75, et les derniers minerais deviennent atteignables"]],
  ["13.0","29/12/2026",["Rythme refait : pièges et eau bien plus courts, dureté des couches réglée une à une, force en trop qui casse les cases voisines","Un gardien toutes les 10 couches, avec un bonus au choix","Une compétence par mineur, prête toutes les 5 minutes","Des événements : éboulement, veine géante, marchand de passage","Une région toutes les 50 couches, avec sa règle et ses fossiles","Trois contrats par jour et un défi par semaine","Ascension dès C100, 1er étage du Monument bien moins cher, 4 améliorations de plus et une voie à choisir","Mineurs et bâtiments mieux étalés, prochain but toujours affiché","Toucher un mineur assommé le réveille ; toucher soi-même le filon doré double la prime","Les succès donnent des avantages tous les 10","Parties en cours : reprise à la couche de même dureté, sans rien perdre d’autre","Jeu fermé : jamais plus vite que jeu ouvert, 12 h au plus"]],
  ["12.25","29/12/2026",["Les mineurs marchent d’une case à l’autre au lieu de sauter directement"]],
  ["12.24","29/12/2026",["Les 10 minerais s’étalent sur 400 couches, avec des tuiles qui durcissent moins vite","Les bâtiments ne demandent plus un minerai avant sa couche","Éclats d’Abysse recalés sur la nouvelle profondeur"]],
@@ -3520,7 +3573,6 @@ document.addEventListener("click",e=>{
   if(b.dataset.i!==undefined && moving!==null) return moveBuilding(+b.dataset.i);
   if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
   if(gold.i!==null && +b.dataset.i===gold.i){ takeGold(); save(); return render(); }
-  if(b.dataset.i!==undefined && ev.cells.has(+b.dataset.i)){ clearFall(+b.dataset.i); return render(); }
   if(e.target.closest(".mole")){ if(moleStrike()){ save(); return render(); } return openPanel({type:"mole"}); }
   if(b.dataset.i!==undefined){
     // une case occupée par un personnage ouvre sa fiche
