@@ -325,7 +325,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.gold{outline:2px solid #ffd54a;outline-offset:-2px;animation:orfilon .5s infinite alternate}
 .cell.gold::after{content:"";position:absolute;inset:8%;background:url(assets/ico_goldvein.png) center/contain no-repeat;z-index:4;pointer-events:none}
 @keyframes orfilon{from{box-shadow:inset 0 0 4px #ffd54a}to{box-shadow:inset 0 0 18px #ffd54a}}
-#sheet .uprow{display:flex;gap:6px;align-items:stretch}#sheet .uprow>.opt{flex:1 1 0;width:auto;min-width:0}#sheet .uprow>.opt.max{flex:0 0 76px;text-align:center}
+#sheet .uprow{display:flex;gap:6px;align-items:stretch}#sheet .uprow>.opt{flex:1 1 0;width:auto;min-width:0}#sheet .uprow>div.opt{background:#1f1d38;border:1px solid #37345f;border-radius:10px;padding:8px 10px}#sheet .uprow>.buys{flex:0 0 76px;display:flex;flex-direction:column;gap:6px;margin-top:7px}#sheet .buys>.opt{flex:1 0 44px;margin:0;text-align:center;padding-top:4px;padding-bottom:4px}
 /* gardien, éboulement, compétences, événements, régions */
 .cell.boss{outline:2px solid #ff5d73;outline-offset:-2px;z-index:2}
 .cell.boss .deco{display:block;inset:-20% -18% -10%!important;background-image:url(assets/boss_anim.png)!important;background-repeat:no-repeat!important;background-size:400% 100%!important;background-position:0 0;filter:drop-shadow(0 0 4px #ff5d73)!important;animation:gardien 2.4s step-end infinite}
@@ -1027,7 +1027,7 @@ function ascHTML(){
   else h+=`<p><small>Il faut au moins un étage du Monument (${S.prest}) et la couche C${ASC_MIN_LAYER} (vous : C${S.level}).</small></p>`;
   h+=`<p><small>Gardé : vitesses, Musée et collections, taupe automatique, Éclats, améliorations. Les bâtiments restent posés au niveau 1.</small></p>`;
   if(S.asc) h+=pathsHTML()+ASC_UPS.map(([id,name,,,max,effect,emo])=>{ const k=upLvl(id);
-    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} ${k>=max?`· niveau max (${max})`:`niveau ${k+1}/${max}`}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
+    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} · niveau ${k}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
   return h;
 }
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
@@ -1072,7 +1072,7 @@ function levelMats(n,type){
     const p=n/10, top=maxTier();
     addMat(d,"Brique",Math.ceil(10*Math.pow(1.45,p))); 
     if(built("charbo")) addMat(d,"Charbon",Math.ceil(20*Math.pow(1.8,p)));
-    if(built("smelter")) addMat(d,LINGOTS[Math.min(9,p,top)],Math.ceil(6*Math.pow(1.8,p)));
+    if(built("smelter")) addMat(d,LINGOTS[Math.max(0,Math.min(9,p,top))],Math.ceil(6*Math.pow(1.8,p)));
     if(top>=1 && built("ref")) addMat(d,ALLOYS[Math.min(8,p-1,top-1)],Math.ceil(3*Math.pow(1.75,p)));
   }
   return d;
@@ -2993,30 +2993,31 @@ function gearHTML(k,tab="mains"){
   if(!list.length) h+=`<p>${L>=GEAR_MAX?"Palier maximum.":`Montez le Vestiaire au niveau ${L/2} pour l'alliage suivant.`}</p>`;
   return h;
 }
-/** Une ligne d'amélioration : le niveau suivant, et « max » juste à côté. */
+/** Une ligne d'amélioration : le niveau actuel à gauche, les achats +1, +10 et max à droite. */
 function upRow(act,key,title,sub,base,L){
   const miner=act!=="upb", data=miner?`data-k="${key}"`:`data-r="${key}"`;
   const mats=miner?minerMats(L+1):levelMats(L+1,typeOf(key));
-  const price=nextPrice(base,L,miner?null:typeOf(key)), ok=S.coins>=price && affordable(mats);
-  const many=!ok?0:miner?planMiner(key,"max").n:plan(key,"max").n;
-  const extra=` · ${costTxt(mats)}`;
-  return `<div class="uprow">`+opt(act,title,`${sub}<br>${coins(price)}${extra}`,!ok,data)+
-    `<button class="opt max" data-act="${act}" ${data} data-n="max" ${ok?"":"disabled"}>max<small>${many?`→&nbsp;niv.&nbsp;${L+many}`:"+0"}</small></button></div>`;
+  const price=nextPrice(base,L,miner?null:typeOf(key));
+  const count=n=>miner?planMiner(key,n).n:plan(key,n).n;
+  const buy=(n,label,ok,small="")=>`<button class="opt" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${label}${small?`<small>${small}</small>`:""}</button>`;
+  const one=S.coins>=price && affordable(mats), many=one?count("max"):0;
+  return `<div class="uprow"><div class="opt">${title}<small>${sub}<br>+1 : ${coins(price)} · ${costTxt(mats)}</small></div>`+
+    `<div class="buys">${buy(1,"+1",one)}${buy(10,"+10",one && count(10)===10)}${buy("max","max",one,many?`+${many}`:"")}</div></div>`;
 }
 const recruitHTML = ()=>{
   const m=S.workers.length+1;
   if(m>CREW.length) return "";
   return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m}) · puis ${coins(recruitPrice(m))} · ${costTxt(recruitMats(m))}`:`${coins(recruitPrice(m))} · ${costTxt(recruitMats(m))}`,m>places()||!canRecruit(m));
 };
-const minerRow = (w,k)=>upRow("upminer",k,`⬆ ${esc(w.name)} niveau ${pickLvl(w)+1}`,`⛏ Maintenant niveau ${pickLvl(w)} : force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
+const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} niveau ${pickLvl(w)}`,`force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<.1?"&lt; 0,1 s":s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(key){
   const t=typeOf(key), one=typeof key==="number";
   if(!built(t) || t==="monument") return "";
   const L=lvOf(key), B=BUILD[t], next=10*(Math.floor(L/10)+1);
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next,t)).map(([c,q])=>`${short(q)} ${unit(c,q)}`).join(", ")}`:"";
-  const does=`Maintenant niveau ${L}${EFFECT[t]?` : ${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:""}`;
-  let h=upRow("upb",key,`⬆ ${one?bName(key):B.name} niveau ${L+1}`,does+palier,buildBase(t),L);
+  const does=EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:"";
+  let h=upRow("upb",key,`${one?bName(key):B.name} niveau ${L}`,does+palier,buildBase(t),L);
   if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : mineurs assommés 2 fois moins longtemps.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Assommage 2 fois plus court · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
@@ -3326,6 +3327,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.9","30/12/2026",["Améliorations : le niveau actuel à gauche, les boutons +1, +10 et max à droite"]],
  ["14.8","30/12/2026",["Stock des minerais 5 fois plus grand","Le minerai et les cailloux en trop sont vendus au quart de leur prix au lieu d’être perdus, aussi jeu fermé","Les notifications s’affichent en bas, plus petites","Nouvelle fiche « Mes bonus » : total des mineurs et des fours, avec le détail"]],
  ["14.7","30/12/2026",["Les mineurs marchent plus tranquillement : 0,4 seconde par case"]],
  ["14.6","30/12/2026",["La bulle de la taupe a son image de boost : un éclair et une pioche"]],
@@ -3698,8 +3700,8 @@ function act(btn){
   if(a==="ascup"){ if(buyUp(btn.dataset.u)){ sfx("amelioration"); save(); } return render(); }
   if(a==="recruit"){ if(recruit()) save(); return render(); }
   if(a==="medic"){ if(!S.medic && built("infirm") && pay(GAPS.medicCost)){ S.medic=true; sfx("batiment"); save(); } return render(); }
-  if(a==="upminer"){ if(upMiner(+btn.dataset.k,btn.dataset.n==="max"?"max":1)){ sfx("amelioration"); save(); } return render(); }
-  if(a==="upb"){ const r=btn.dataset.r; if(upBuilding(BUILD[r]?r:+r,btn.dataset.n==="max"?"max":1)){ sfx("amelioration"); save(); } return render(); }
+  if(a==="upminer"){ if(upMiner(+btn.dataset.k,btn.dataset.n==="max"?"max":+btn.dataset.n)){ sfx("amelioration"); save(); } return render(); }
+  if(a==="upb"){ const r=btn.dataset.r; if(upBuilding(BUILD[r]?r:+r,btn.dataset.n==="max"?"max":+btn.dataset.n)){ sfx("amelioration"); save(); } return render(); }
 
   if(a==="perks"||a==="paths"||a==="pacts") return openPanel({type:a});
   if(a==="perk"){ if(S.choice?.includes(btn.dataset.p)){ S.perk=btn.dataset.p; S.choice=null; sfx("amelioration"); closePanel(); save(); } return render(); }
