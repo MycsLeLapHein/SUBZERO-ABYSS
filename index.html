@@ -317,7 +317,7 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.gold{outline:2px solid #ffd54a;outline-offset:-2px;animation:orfilon .5s infinite alternate}
 .cell.gold::after{content:"";position:absolute;inset:8%;background:url(assets/ico_goldvein.png) center/contain no-repeat;z-index:4;pointer-events:none}
 @keyframes orfilon{from{box-shadow:inset 0 0 4px #ffd54a}to{box-shadow:inset 0 0 18px #ffd54a}}
-#sheet .uprow{display:flex;gap:6px;align-items:stretch}#sheet .uprow>.opt{flex:1 1 0;width:auto;min-width:0}#sheet .uprow>.opt.max{flex:0 0 64px;text-align:center}
+#sheet .uprow{display:flex;gap:6px;align-items:stretch}#sheet .uprow>.opt{flex:1 1 0;width:auto;min-width:0}#sheet .uprow>.opt.max{flex:0 0 76px;text-align:center}
 /* gardien, éboulement, compétences, événements, régions */
 .cell.boss{outline:2px solid #ff5d73;outline-offset:-2px;z-index:2}
 .cell.boss .deco{display:block;inset:-20% -18% -10%!important;background-image:url(assets/boss_anim.png)!important;background-repeat:no-repeat!important;background-size:400% 100%!important;background-position:0 0;filter:drop-shadow(0 0 4px #ff5d73)!important;animation:gardien 2.4s step-end infinite}
@@ -1018,7 +1018,7 @@ function ascHTML(){
   else h+=`<p><small>Il faut au moins un étage du Monument (${S.prest}) et la couche C${ASC_MIN_LAYER} (vous : C${S.level}).</small></p>`;
   h+=`<p><small>Gardé : vitesses, Musée et collections, taupe automatique, Éclats, améliorations. Les bâtiments restent posés au niveau 1.</small></p>`;
   if(S.asc) h+=pathsHTML()+ASC_UPS.map(([id,name,,,max,effect,emo])=>{ const k=upLvl(id);
-    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} · ${k}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
+    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} ${k>=max?`· niveau max (${max})`:`niveau ${k+1}/${max}`}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
   return h;
 }
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
@@ -2987,22 +2987,22 @@ function upRow(act,key,title,sub,base,L){
   const many=!ok?0:miner?planMiner(key,"max").n:plan(key,"max").n;
   const extra=` · ${costTxt(mats)}`;
   return `<div class="uprow">`+opt(act,title,`${sub}<br>${coins(price)}${extra}`,!ok,data)+
-    `<button class="opt max" data-act="${act}" ${data} data-n="max" ${ok?"":"disabled"}>max<small>+${many}</small></button></div>`;
+    `<button class="opt max" data-act="${act}" ${data} data-n="max" ${ok?"":"disabled"}>max<small>${many?`→&nbsp;niv.&nbsp;${L+many}`:"+0"}</small></button></div>`;
 }
 const recruitHTML = ()=>{
   const m=S.workers.length+1;
   if(m>CREW.length) return "";
   return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m}) · puis ${coins(recruitPrice(m))} · ${costTxt(recruitMats(m))}`:`${coins(recruitPrice(m))} · ${costTxt(recruitMats(m))}`,m>places()||!canRecruit(m));
 };
-const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} · niv. ${pickLvl(w)}`,`force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
+const minerRow = (w,k)=>upRow("upminer",k,`⬆ ${esc(w.name)} niveau ${pickLvl(w)+1}`,`⛏ Maintenant niveau ${pickLvl(w)} : force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<.1?"&lt; 0,1 s":s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(key){
   const t=typeOf(key), one=typeof key==="number";
   if(!built(t) || t==="monument") return "";
   const L=lvOf(key), B=BUILD[t], next=10*(Math.floor(L/10)+1);
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next,t)).map(([c,q])=>`${short(q)} ${unit(c,q)}`).join(", ")}`:"";
-  const does=EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:"";
-  let h=upRow("upb",key,`${one?bName(key):B.name} · niv. ${L}`,does+palier,buildBase(t),L);
+  const does=`Maintenant niveau ${L}${EFFECT[t]?` : ${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:""}`;
+  let h=upRow("upb",key,`⬆ ${one?bName(key):B.name} niveau ${L+1}`,does+palier,buildBase(t),L);
   if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : mineurs assommés 2 fois moins longtemps.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Assommage 2 fois plus court · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
@@ -3035,8 +3035,8 @@ function cellHTML(i){
   if(i===moleCell()) h+=moleHTML();
   if(b){
     const B=BUILD[b.t];
-    h=head(`${bName(i)} · Niv.${lvOf(i)}`)+h+`<p>${B.desc}.</p>`;
-    if(NOW[b.t]) h+=`<p class="help">📌 <b>Au niveau ${lvOf(i)}</b> : ${NOW[b.t](lvOf(i))}</p>`;
+    h=head(`${bName(i)} · niveau ${lvOf(i)}`)+h+`<p>${B.desc}.</p>`;
+    if(NOW[b.t]) h+=`<p class="help">📌 <b>Maintenant (niveau ${lvOf(i)})</b> : ${NOW[b.t](lvOf(i))}</p>`;
     h+=levelOpt(B.multi?i:b.t);
     if(b.t==="food") h+=`<p>${S.workers.length} mineur(s) pour ${places()} place(s).</p>`;
     if(b.t==="power") h+=`<p>Les fours demandent ${requiredMW().toFixed(1)} MW. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</p>`;
@@ -3290,6 +3290,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.4","30/12/2026",["Le bouton d'amélioration affiche le niveau que vous achetez (« Fonderie niveau 5 ») ; le niveau actuel est marqué « Maintenant »"]],
  ["14.3","30/12/2026",["Courbes refaites pour avancer à vitesse moyenne : la roche durcit de 9 % à chaque couche, sans palier","Les mineurs, la Scierie, la Forge et la Centrale montent à chaque niveau, sans saut","Niveaux moins chers (+15 %) et ressources demandées en hausse de 8 % par niveau","Les anciens minerais, dont l’étain, restent présents en profondeur","Niche, 2e exemplaires et Monument beaucoup moins chers"]],
  ["14.2","29/12/2026",["Début de partie débloqué : lingots, alliages et charbon ne sont demandés qu’une fois la Fonderie, la Raffinerie et la Charbonnière construites"]],
  ["14.2","29/12/2026",["Nouveau sol de basalte : de vraies roches, fini le nid d’abeille"]],
