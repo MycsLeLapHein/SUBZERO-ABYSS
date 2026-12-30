@@ -2767,7 +2767,7 @@ function render(){
     m.hidden=w.away>0;
     if(m.hidden) stopWalk(m); else follow(m,at);
     if(!m._q && m.parentNode!==box) box.appendChild(m); // en marche, c'est walkFrame qui le loge
-    const pose=m._q?"walk":w.state==="chop"||w.state==="dry"?"dig":w.state==="stun"?"hurt":w.state, st = pose==="idle"?"":pose;
+    const pose=w.state==="stun"?"hurt":m._q?"walk":w.state==="chop"||w.state==="dry"?"dig":w.state, st = pose==="idle"?"":pose;
     const skin = ASSETS.skin[k%5], img = (skin && (skin[pose]||skin.walk)) || ASSETS.miner[pose];
     const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; }
@@ -3327,6 +3327,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.10","30/12/2026",["Un mineur assommé par un piège est allongé tout de suite, avec son émoticône, au lieu de rentrer debout"]],
  ["14.9","30/12/2026",["Améliorations : le niveau actuel à gauche, les boutons +1, +10 et max à droite"]],
  ["14.8","30/12/2026",["Stock des minerais 5 fois plus grand","Le minerai et les cailloux en trop sont vendus au quart de leur prix au lieu d’être perdus, aussi jeu fermé","Les notifications s’affichent en bas, plus petites","Nouvelle fiche « Mes bonus » : total des mineurs et des fours, avec le détail"]],
  ["14.7","30/12/2026",["Les mineurs marchent plus tranquillement : 0,4 seconde par case"]],
