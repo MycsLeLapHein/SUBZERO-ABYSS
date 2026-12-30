@@ -2778,7 +2778,7 @@ function render(){
 }
 
 /* ---------- marche à l'écran : le jeu place le mineur d'un coup, le dessin y va case par case ---------- */
-const STEP=5, TRAJET=1.2; // cases par seconde au minimum ; un long trajet ne dure pas plus de TRAJET secondes
+const STEP=2.5; // cases par seconde en x1 : 0,4 s par case, quelle que soit la longueur du trajet
 function stopWalk(m){ m._q=m._to=null; m.style.transform=""; }
 /** Parmi les plus courts chemins, celui qui colle à la ligne droite : au camp, il coupe au lieu de longer la paroi. */
 function walkRoute(a,to){
@@ -2803,7 +2803,7 @@ function follow(m,to){
   let f=q?m._f:0;
   if(q && f>0 && way[1]!==q[1]){ way=[q[1],...way]; f=1-f; } // demi-tour au milieu d'un pas
   if(way.length<2) return stopWalk(m), void(m._to=to);
-  m._q=way; m._f=f; m._v=Math.max(STEP,(way.length-1)/TRAJET);
+  m._q=way; m._f=f;
   placeWalker(m);
 }
 /** Pieds du mineur sur une case, à l'écran. */
@@ -2827,7 +2827,7 @@ function walkFrame(t){
   const dt=Math.min(.1,(t-walkPrev)/1000); walkPrev=t;
   minerEls.forEach(m=>{
     if(!m._q || !m.parentNode) return;
-    m._f+=dt*m._v*gameSpeed();
+    m._f+=dt*STEP*gameSpeed();
     while(m._f>=1 && m._q.length>1){ m._q.shift(); m._f-=1; }
     if(m._q.length<2){ m._q=null; m.style.transform=""; lodge(m,m._to); render(); } else placeWalker(m);
   });
@@ -3291,6 +3291,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.7","30/12/2026",["Les mineurs marchent plus tranquillement : 0,4 seconde par case"]],
  ["14.6","30/12/2026",["La bulle de la taupe a son image de boost : un éclair et une pioche"]],
  ["14.5","30/12/2026",["Le bouton d'amélioration affiche le niveau que vous achetez (« Fonderie niveau 5 ») ; le niveau actuel est marqué « Maintenant »"]],
  ["14.4","30/12/2026",["La taupe montre une pièce quand elle trouve un filon doré","Une bulle qui bat indique que la toucher donne un boost"]],
