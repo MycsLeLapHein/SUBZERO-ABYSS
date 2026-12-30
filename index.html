@@ -301,7 +301,7 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .card{position:relative}
 .card b.boost{position:absolute;top:2px;right:4px;color:#a6ff7a;font:bold 10px/12px sans-serif}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
-.mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_speed.png) 50% 28%/25px 25px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none;animation:boostpret .4s ease-in-out infinite alternate}
+.mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_boost.png) 50% 24%/30px 30px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none;animation:boostpret .4s ease-in-out infinite alternate}
 @keyframes boostpret{from{transform:scale(.95)}to{transform:scale(1.2)}}
 /* tempête : un blizzard et une pluie glacée balaient l'écran (images sur fond noir, fondues en « screen »), le monstre souffle sur le camp */
 
@@ -3291,6 +3291,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.6","30/12/2026",["La bulle de la taupe a son image de boost : un éclair et une pioche"]],
  ["14.5","30/12/2026",["Le bouton d'amélioration affiche le niveau que vous achetez (« Fonderie niveau 5 ») ; le niveau actuel est marqué « Maintenant »"]],
  ["14.4","30/12/2026",["La taupe montre une pièce quand elle trouve un filon doré","Une bulle qui bat indique que la toucher donne un boost"]],
  ["14.3","30/12/2026",["Courbes refaites pour avancer à vitesse moyenne : la roche durcit de 9 % à chaque couche, sans palier","Les mineurs, la Scierie, la Forge et la Centrale montent à chaque niveau, sans saut","Niveaux moins chers (+15 %) et ressources demandées en hausse de 8 % par niveau","Les anciens minerais, dont l’étain, restent présents en profondeur","Niche, 2e exemplaires et Monument beaucoup moins chers"]],
