@@ -279,7 +279,7 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 /* filon doré : debout, bras levés, qui sautille, le filon en tête */
 .mole.filon{width:28px;height:28px;animation:molesaut .5s ease-in-out infinite alternate}
 @keyframes molesaut{from{transform:translateY(0)}to{transform:translateY(-3px)}}
-.mole.filon::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_goldvein.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
+.mole.filon::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_coin.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
 .cell.gold:has(.mole.filon)::after{display:none} /* le filon passe dans la bulle : on voit la taupe */
 /* au repos : 4 images qui respirent (sommeil) ou qui flânent (éveillée, debout) */
 .mole.sleep,.mole.idle{width:22px;height:26px;background-size:400% 100%;background-position:0 100%;animation:molerepos 3.2s steps(4,jump-none) infinite}
@@ -301,7 +301,8 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .card{position:relative}
 .card b.boost{position:absolute;top:2px;right:4px;color:#a6ff7a;font:bold 10px/12px sans-serif}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
-.mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_coin.png) 50% 28%/23px 23px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none}
+.mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_speed.png) 50% 28%/25px 25px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none;animation:boostpret .4s ease-in-out infinite alternate}
+@keyframes boostpret{from{transform:scale(.95)}to{transform:scale(1.2)}}
 /* tempête : un blizzard et une pluie glacée balaient l'écran (images sur fond noir, fondues en « screen »), le monstre souffle sur le camp */
 
 /* on fait glisser la couche entière (transform, géré par la carte graphique) : le mouvement reste fluide */
@@ -2279,7 +2280,7 @@ function renderMole(){
   moleEl.classList.toggle("marche",marche);
   if(moleTrouve && !marche){ moleTrouve=false; moleJoie=performance.now()+3000; }
   // filon doré trouvé : bras levés (mole_happy) et le filon dans sa bulle
-  const filon=!marche && (performance.now()<moleJoie || (gold.i!==null&&S.mole.at===gold.i&&!S.g[gold.i]));
+  const filon=!marche && S.mole.here<=0 && (performance.now()<moleJoie || (gold.i!==null&&S.mole.at===gold.i&&!S.g[gold.i]));
   moleEl.classList.toggle("filon",filon);
   moleEl.classList.toggle("found",!marche&&!filon&&S.mole.here>0);
   const pose=filon?"happy":marche?"walk":S.mole.here<=0&&S.mole.frenzy<=0?"sleep":S.mole.at!==null?"dig":"walk", art=marche&&moleArt.pas||moleArt[pose];
@@ -3290,6 +3291,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.4","30/12/2026",["La taupe montre une pièce quand elle trouve un filon doré","Une bulle qui bat indique que la toucher donne un boost"]],
  ["14.3","30/12/2026",["Courbes refaites pour avancer à vitesse moyenne : la roche durcit de 9 % à chaque couche, sans palier","Les mineurs, la Scierie, la Forge et la Centrale montent à chaque niveau, sans saut","Niveaux moins chers (+15 %) et ressources demandées en hausse de 8 % par niveau","Les anciens minerais, dont l’étain, restent présents en profondeur","Niche, 2e exemplaires et Monument beaucoup moins chers"]],
  ["14.2","29/12/2026",["Début de partie débloqué : lingots, alliages et charbon ne sont demandés qu’une fois la Fonderie, la Raffinerie et la Charbonnière construites"]],
  ["14.2","29/12/2026",["Nouveau sol de basalte : de vraies roches, fini le nid d’abeille"]],
