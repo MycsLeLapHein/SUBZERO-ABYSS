@@ -1861,9 +1861,9 @@ function trade(){
     const u=SPEC.speed[S.speedMax+1]; if(u) keep[u.alloy]=(keep[u.alloy]||0)+u.qty;
     for(const [r,q] of Object.entries(floorCost())) keep[r]=(keep[r]||0)+q;
     withIngots(keep);
-    const before=S.coins; GOODS.forEach(g=>sell(g,S.goods[g]-(keep[g]||0))); const won=S.coins-before;
+    const before=S.coins, sold=[]; GOODS.forEach(g=>{ const n=sell(g,S.goods[g]-(keep[g]||0)); if(n) sold.push(`${short(n)} ${unit(g,n)}`); }); const won=S.coins-before;
     if(won<=0){ toast("🧳 Rien à vendre en trop : le marchand attend."); return false; }
-    endEvent(true); sfx("coffre"); toast(`🧳 Vendu au marchand : ${coins(won)}.`,3000); return true;
+    endEvent(true); sfx("coffre"); toast(`🧳 Vendu au marchand pour ${coins(won)} :<br><small>${sold.join(" · ")}</small>`,9000); return true;
   }
   return false;
 }
@@ -3327,6 +3327,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.12","30/12/2026",["Après la vente au marchand, une notification liste ce qui a été vendu et les pièces gagnées"]],
  ["14.11","30/12/2026",["Les boutons +1, +10 et max sont sous la carte d'amélioration"]],
  ["14.10","30/12/2026",["Un mineur assommé par un piège est allongé tout de suite, avec son émoticône, au lieu de rentrer debout"]],
  ["14.9","30/12/2026",["Améliorations : le niveau actuel à gauche, les boutons +1, +10 et max à droite"]],
