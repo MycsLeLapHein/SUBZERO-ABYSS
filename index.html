@@ -1813,7 +1813,10 @@ function useSkill(k,auto){
   return true;
 }
 /** Toucher un mineur assommé : 5 s de moins à chaque fois, 10 avec le Brancard. */
-function wake(k){ const w=S.workers[k]; w.malus=Math.max(0,w.malus-(S.medic?10:5)); sfx("mineur_assomme"); if(!w.malus) toast(`⛑ ${esc(w.name)} est debout !`,1500); }
+const tapSecs = ()=>S.medic?10:5;
+/** Après un réveil à la main, les appuis qui s'enchaînent sont ignorés tant qu'ils ne s'arrêtent pas pendant CALM ms. */
+const CALM=1500; let wakeTap=0;
+function wake(k){ const w=S.workers[k]; w.malus=Math.max(0,w.malus-tapSecs()); sfx("mineur_assomme"); if(!w.malus) toast(`⛑ ${esc(w.name)} est debout !`,1500); }
 
 /** Toucher un mineur qui dort : un quinzième de sieste en moins. Réveillé à la main, il n'est pas « bien reposé ». */
 function rouse(k){
@@ -3519,6 +3522,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.28","31/12/2026",["Sur la fiche d’un mineur assommé, un bouton « Réveiller » (comme pour un mineur endormi)","Vos appuis en trop, quand il repart, n’ouvrent plus la construction au camp"]],
   ["14.27","31/12/2026",["Les boutons d'amélioration de la Taillerie, des Fonderies, de la Scierie et de la Centrale comptent vos bonus : mêmes chiffres qu'en haut de la fiche"]],
   ["14.26","31/12/2026",["Les ateliers demandent 10 MW par niveau au lieu de 2 : la Centrale brûle bien plus de charbon"]],
   ["14.25","31/12/2026",["La Taillerie, les Fonderies et les Raffineries sont branchées sur la Centrale : 2 MW par niveau quand elles travaillent","S’il manque de l’énergie, elles ralentissent sans s’arrêter ; la Scierie et la Charbonnière restent gratuites","La fiche de la Centrale montre chaque atelier branché et le total demandé sur le total fourni","La Centrale laisse du bois à la Charbonnière"]],
@@ -3835,7 +3839,7 @@ function renderMiner(k){
       `<img class="portrait" src="assets/portrait_${look(k)}.png" alt="">`+
       `<label>Nom (touchez pour modifier)<input id="mname" data-k="${k}" maxlength="12" autocomplete="off" enterkeyhint="done" value="${esc(w.name)}"></label>`+
       `<p id="mdo"></p><p id="mtime"></p>`+
-      opt("rouse","👆 Réveiller un peu","Touchez plusieurs fois, ici ou sur lui au camp. Réveillé à la main, il n’est pas « bien reposé »",false,`data-k="${k}" id="mrouse" hidden`)+`<p id="mtemp" class="warn" hidden></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
+      opt("rouse","👆 Réveiller","",false,`data-k="${k}" id="mrouse" hidden`)+`<p id="mtemp" class="warn" hidden></p><div class="gauge">Énergie : <b id="met"></b><div class="bar e"><i id="meb"></i></div></div>`+
       opt("gear","🎽 Équipement","Les 5 pièces de ce mineur",false,`data-k="${k}"`)+
       opt("wood","🪓 Bois / mine","",false,`data-k="${k}" id="mwood"`)+
       opt("see","Voir sur la mine","Fait défiler jusqu'à ce personnage",false,`data-k="${k}"`)+
@@ -3854,7 +3858,12 @@ function renderMiner(k){
   else if(w.state==="dig") time=`⏱ Temps restant sur la case : ${dur(remaining(w.goal))}`;
   else time=`Sommeil dans ${dur(Math.max(0,awake(w)-w.up))} de travail.`;
   set("mtime",time);
-  $("#mrouse").hidden=!(w.sleep>0);
+  // réveil à la main ; une fois debout, le bouton reste un instant, inactif : les appuis en trop ne tombent pas sur le bouton suivant
+  const rb=$("#mrouse"), down=w.sleep>0||w.malus>0;
+  if(down) rb._until=Date.now()+CALM;
+  rb.hidden=!(Date.now()<rb._until); rb.disabled=!down;
+  const rt=!down?"✅ Il est debout !":w.malus>0?`👆 Réveiller (−${tapSecs()} s)`:"👆 Réveiller un peu";
+  if(rb._t!==rt){ rb._t=rt; rb.innerHTML=`${rt}<small>${w.malus>0?"Assommé : touchez plusieurs fois, ici ou sur lui au camp":down?"Touchez plusieurs fois, ici ou sur lui au camp. Réveillé à la main, il n’est pas « bien reposé »":"Il repart au travail"}</small>`; }
   const felt=feltTemp(), th=$("#mtemp"); th.hidden=S.level<6;
   set("mtemp",felt==="hot"?`🔥 Il a chaud : il se fatigue plus vite et dort après ${dur(awake(w))} de travail au lieu de ${dur(awake(w)+HOT_TIRED)}.`
     :felt==="cold"?"❄ Couche froide : les Cantines brûlent 2 fois plus de charbon."
@@ -3894,7 +3903,7 @@ function act(btn){
   if(a==="introclose"){ $("#intro").hidden=true; OPTS.intro=true; saveOpts(); return; }
   if(a==="close") return closePanel();
   if(a==="trader"){ trade(); save(); return render(); }
-  if(a==="rouse"){ rouse(+btn.dataset.k); save(); return render(); }
+  if(a==="rouse"){ const k=+btn.dataset.k; if(S.workers[k]?.malus>0) wake(k); else rouse(k); save(); return render(); }
   if(a==="speed"){
     const v=+btn.dataset.v;
     if(v>S.speedMax) return openPanel({type:"up"});
@@ -4039,8 +4048,10 @@ document.addEventListener("click",e=>{
     // une case occupée par un personnage ouvre sa fiche
     const i=+b.dataset.i, k=minerEls.findIndex(m=>m.parentNode===b.children[1]);
     if(i===S.boss){ hitBoss(); return render(); }
-    if(k>=0 && S.workers[k].malus>0){ wake(k); return render(); }
-    if(k>=0 && S.workers[k].sleep>0){ rouse(k); return render(); }
+    if(k>=0 && S.workers[k].malus>0){ wakeTap=Date.now(); wake(k); return render(); }
+    if(k>=0 && S.workers[k].sleep>0){ wakeTap=Date.now(); rouse(k); return render(); }
+    // il vient de repartir sous le doigt : ne pas ouvrir la construction sur la case du camp qu'il quitte
+    if(layerOf(i)===CAMP && Date.now()-wakeTap<CALM){ wakeTap=Date.now(); return; }
     return openPanel(k<0?{type:"cell",i}:{type:"miner",k});
   }
   if(b.dataset.nav) return openPanel({type:b.dataset.nav});
