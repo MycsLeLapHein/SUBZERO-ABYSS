@@ -793,9 +793,8 @@ const FOSSILS=["Ammonite","Trilobite","Dent de requin","Fougère de pierre","Our
  "Scorpion de mer","Poisson cuirassé","Bélemnite","Corail pétrifié","Crâne à dents de sabre","Corne de tricératops",
  "Plaque de stégosaure","Bois de cerf géant","Aile de ptérosaure","Serpent enroulé","Grenouille de schiste","Araignée dans l'ambre",
  "Crotte fossile","Tronc pétrifié","Pomme de pin pétrifiée","Nageoire d'ichtyosaure","Queue à massue","Sabot de cheval nain"];
-const FOSSIL_ART=12; // images dessinées ; les suivantes ont une image provisoire
 const FOSSIL_BONUS=.05;
-const fossilImg=k=>k<FOSSIL_ART?`assets/fossil_${k+1}.png`:"assets/res_fossiles.png";
+const fossilImg=k=>`assets/fossil_${k+1}.png`;
 const MUSEUM=[ // [icône, une ligne sur la pièce], dans l'ordre de FOSSILS
  ["🐚","La mer passait ici."],["🪲","Un arpenteur des fonds, bien avant nous."],["🦷","Encore tranchante."],["🌿","Une forêt entière dans une feuille."],
  ["✴️","Ses piquants ont traversé les âges."],["🟠","Il n'a pas bougé depuis."],["🦴","La bête devait dépasser le camp."],["🐾","Quelqu'un marchait sur cette boue."],
@@ -3493,6 +3492,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.24","31/12/2026",["Les 24 nouveaux fossiles ont leur image"]],
   ["14.23","31/12/2026",["24 nouveaux fossiles (36 en tout), +5 % de production chacun au lieu de +12 % (images provisoires pour les nouveaux)","Fossiles deux fois plus fréquents en expédition (4 % par heure) et quatre fois plus en creusant (1 toutes les 400 couches)","Expéditions plus chères en charbon, selon la couche : 10 fois la couche pour 15 min, 40 fois pour 1 h, 160 fois pour 4 h","Après C400, les couches durcissent moins vite (8 % par couche au lieu de 9 %)"]],
   ["14.22","31/12/2026",["Un mineur assommé le reste au moins 5 minutes, quelles que soient les améliorations et la vitesse : seuls vos appuis raccourcissent (10 s par appui avec le Brancard)","Les mineurs ne creusent que la case à côté d’eux : ils marchent d’abord jusqu’à elle","Avec de l’eau ou de la lave, plus de coups qui cassent les cases voisines","Le gaz ralentit toujours d’au moins 40 % (40 à 50 %)"]],
   ["14.21","31/12/2026",["Tri de l'Atelier : un bouton par critère (appuyez encore pour inverser), et tri par qualité ou par quantité de lingots et d'alliages"]],
