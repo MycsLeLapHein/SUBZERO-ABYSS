@@ -104,14 +104,17 @@ section{position:relative}
 #sheet .making{background:#0b0a1a;border:1px solid #4a4680;border-radius:8px;padding:8px 10px;margin-top:8px}
 #sheet .making p{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sheet .making .bar{box-sizing:content-box;height:16px;margin-top:6px;border-style:solid;border-width:9px 14px;border-image:url(assets/ui_bar_cadre.png) 40 60 fill / 9px 14px stretch;background:none;border-radius:0}
-#sheet .making .bar i{border-radius:6px;background:repeat-x 0 0;animation:none}
-#sheet .making .bar.fast i{width:100%;animation:coule 1.2s linear infinite}
-#sheet .making .bar.f-smelter i{background-image:url(assets/ui_bar_smelter.png);background-size:167px 100%;--t:167px}
-#sheet .making .bar.f-ref i{background-image:url(assets/ui_bar_ref.png);background-size:203px 100%;--t:203px}
-#sheet .making .bar.f-cutter i{background-image:url(assets/ui_bar_cutter.png);background-size:80px 100%;--t:80px}
-#sheet .making .bar.f-sawmill i{background-image:url(assets/ui_bar_sawmill.png);background-size:179px 100%;--t:179px}
-#sheet .making .bar.f-charbo i{background-image:url(assets/ui_bar_charbo.png);background-size:88px 100%;--t:88px}
-@keyframes coule{from{background-position:0 0}to{background-position:var(--t) 0}}
+#sheet .making .bar i{position:relative;overflow:hidden;border-radius:6px;background:repeat-x 0 0;animation:none;transition:width .3s linear}
+#sheet .making .bar[data-making] i{animation:barre var(--d) linear infinite}
+#sheet .making .bar[data-making] i::after{content:"";position:absolute;top:0;bottom:0;width:36px;background:linear-gradient(100deg,#0000,#fff9,#0000);animation:reflet 1.4s linear infinite}
+#sheet .making .bar.fast i{width:100%}
+@keyframes reflet{from{left:-40px}to{left:100%}}
+#sheet .making .bar.f-smelter i{background-image:url(assets/ui_bar_smelter.png);background-size:167px 100%;--t:167px;--d:2.78s}
+#sheet .making .bar.f-ref i{background-image:url(assets/ui_bar_ref.png);background-size:203px 100%;--t:203px;--d:3.38s}
+#sheet .making .bar.f-cutter i{background-image:url(assets/ui_bar_cutter.png);background-size:80px 100%;--t:80px;--d:1.33s}
+#sheet .making .bar.f-sawmill i{background-image:url(assets/ui_bar_sawmill.png);background-size:179px 100%;--t:179px;--d:2.98s}
+#sheet .making .bar.f-charbo i{background-image:url(assets/ui_bar_charbo.png);background-size:88px 100%;--t:88px;--d:1.47s}
+@keyframes barre{from{background-position:0 0}to{background-position:var(--t) 0}}
 @keyframes flow{to{background-position-x:39.7px}}
 .miner{position:relative;width:15px;height:23px;background-size:contain;background-repeat:no-repeat;background-position:bottom}
 .miner .h{position:absolute;left:3px;top:0;width:9px;height:9px;border-radius:50%;background:#ffd9b0;border-top:4px solid var(--m)}
@@ -2029,9 +2032,9 @@ function paintMaking(){
   const b=S.b[+bar.dataset.making]; if(!b) return;
   const m=making1(b); if(m.why) return;
   const label=bar.parentNode.querySelector("small"), fill=bar.firstChild;
+  if(!fill.style.animationDelay) fill.style.animationDelay=`-${(Date.now()%60000)/1000}s`; // la fiche redessinée ne fait pas sauter le mouvement
   if(m.rate>=1){
     label.textContent=`${dec(m.rate)} par seconde`;
-    fill.style.animationDelay=`-${Date.now()%1200}ms`; // la fiche redessinée ne fait pas sauter les rayures
     return;
   }
   // fours : vrai avancement du lingot ou de l'alliage ; production continue : un cycle par objet
@@ -3377,6 +3380,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.15","31/12/2026",["Les barres de fabrication bougent pendant que le bâtiment produit"]],
   ["14.14","31/12/2026",["Les barres de fabrication ont leurs images : métal en fusion, alliage, briques, planches et charbon"]],
   ["14.13","31/12/2026",["La fiche de la Fonderie, de la Raffinerie, de la Taillerie, de la Scierie et de la Charbonnière montre ce qu'elle fabrique, avec une barre de chargement"]],
  ["14.12","30/12/2026",["Après la vente au marchand, une notification liste ce qui a été vendu et les pièces gagnées"]],
