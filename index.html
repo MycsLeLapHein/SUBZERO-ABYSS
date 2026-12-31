@@ -1040,7 +1040,7 @@ function buyUp(id){
   if(!u || upLvl(id)>=u[4] || S.shards<upCost(id)) return false;
   S.shards-=upCost(id); S.up={...S.up,[id]:upLvl(id)+1}; return true;
 }
-/** Le bloc Ascension, dans la fiche du Monument et dans l'Atelier. */
+/** Le bloc Ascension, dans la fiche du Monument seulement (Mycs). */
 function ascHTML(){
   const gain=shardGain();
   let h=`<h3>ASCENSION</h3><p>💠 Éclats d'Abysse : <b>${short(S.shards)}</b> à dépenser, ${short(S.lifetime)} gagnés à vie. Bonus permanent : minage et pièces <b>×${prestigeMult().toFixed(2)}</b>.<br><small>Ascensions : ${S.asc} · record : C${Math.max(S.record,S.level)}</small></p>`;
@@ -3160,7 +3160,7 @@ const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
 const levelsHTML = ()=>{
   const list=[...new Set(Object.values(S.b).map(b=>b.t))].sort((a,b)=>(a==="forge"?-1:b==="forge"?1:buildBase(a)-buildBase(b)))
     .flatMap(t=>BUILD[t].multi?copies(t):[t]);
-  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p><button class="opt" data-nav="bonus">📊 Mes bonus<small>Total des mineurs et des fours, avec le détail</small></button>`+speedHTML()+recruitHTML()+(S.asc||canAscend()?ascHTML():"")+``+S.workers.map(minerRow).join("")+
+  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p><button class="opt" data-nav="bonus">📊 Mes bonus<small>Total des mineurs et des fours, avec le détail</small></button>`+speedHTML()+recruitHTML()+S.workers.map(minerRow).join("")+
     list.map(levelOpt).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>");
 };
 function treeHTML(){
@@ -3198,6 +3198,7 @@ function cellHTML(i){
     if(b.t==="wardrobe") h+=gearList();
     if(b.t==="museum") h+=`<button class="opt" data-nav="museum">🏛 Voir les vitrines<small>${S.fossils.length} fossile(s)</small></button>`;
     h+=opt("move","🚚 Déplacer","Gratuit : touchez ensuite la nouvelle case");
+    if(b.t==="monument" && S.asc) return h; // seul accès aux Éclats : indémolissable
     return h+opt("demolish", armed==="demolish"?"Confirmer la démolition":"Démolir",`La case redevient libre, sans remboursement${B.multi?" ; son niveau est perdu":""}`);
   }
   if(!L) return head(KIND[i]==="tree"?"Forêt":"Entrée")+h+treeHTML();
@@ -3461,6 +3462,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.18","31/12/2026",["L'Ascension et ses bonus ne sont plus dans l'Atelier : ils sont dans la fiche du Monument","Après une Ascension, le Monument ne peut plus être démoli"]],
   ["14.17","31/12/2026",["La veine géante donne surtout les minerais qui manquent à vos prochaines améliorations et fabrications"]],
   ["14.16","31/12/2026",["Veine géante : des minerais apparaissent sur la couche, touchez-les pour les ramasser"]],
   ["14.15","31/12/2026",["Les barres de fabrication bougent pendant que le bâtiment produit"]],
