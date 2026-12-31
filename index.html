@@ -163,6 +163,10 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet h2{font-size:16px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sheet p{margin:5px 0;opacity:.85}
 #sheet .warn{color:#ff9aa8;opacity:1}
+#sheet table.grid{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
+#sheet table.grid td{padding:4px 0;border-bottom:1px solid rgba(127,231,255,.15)}
+#sheet table.grid td:last-child{text-align:right;white-space:nowrap}
+#sheet table.grid tr.total td{font-weight:700;color:#33f0ff;border-bottom:0}
 #sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}#sheet .opt[hidden]{display:none}
 #sheet .opt small{display:block;opacity:.75}
 #sheet .opt .nb{float:right;color:#ffd54a}
@@ -634,7 +638,6 @@ const SPEC={ baseCost:15, costGrowth:1.15, baseProduction:1, prodExponent:1.02, 
   oreFloor:.15,
   unlock:[1,10,25,45,75,115,165,230,310,400],
   value:[1,5.5,30.25,166.38,915.06,5032.84,27680.64,152243.52,837339.38,4605366.58],
-  energyMW:[1.2,1.98,2.76,3.54,4.32,5.1,5.88,6.66,7.44,8.22],
   alloyCoal:[1,3,4,6,7,9,10,12,13],
   alloyValue:[36.4,200.2,1101.1,6056.05,33308.28,183195.51,1007575.32,5541664.25,30479153.39],
   smelt:[2.5,3.1,3.9,4.9,6.1,7.6,9.5,11.9,14.9],
@@ -692,7 +695,7 @@ const BUILD = {
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:10, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 lingots + 2 du métal suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
-  power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau aux fours, au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
+  power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau à la Taillerie, aux Fonderies et aux Raffineries (2 MW par niveau), au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, power:true, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Chaque Entrepôt ajoute 500 × 1,25 par niveau de stock ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, cost:{Cuivre:8,Brique:6}, desc:"Multiplie les minerais et cailloux extraits selon la profondeur" },
@@ -703,7 +706,7 @@ const BUILD = {
   lift: { name:"Monte-charge", icon:"🛗", color:"#d9b36c", util:35, power:true, cost:{Cuivre:6,"Étain":4,Fer:3,Brique:8}, desc:"Trajets plus rapides : +25 % par niveau" },
   pump: { name:"Station de pompage", icon:"🚰", color:"#4db8ff", util:12, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Assèche eau et lave ; géothermie : +12 % de MW par niveau" },
   fan: { name:"Ventilation", icon:"🌀", color:"#8fd8ff", util:18, power:true, cost:{Cuivre:6,"Étain":3,Brique:6}, desc:"Chasse le gaz ; fours +8 % plus rapides par niveau" },
-  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:22, power:true, cost:{Cuivre:6,"Étain":3,Caillou:20,Brique:6}, desc:"Annule froid et chaleur ; fours −5 % de MW par niveau (−50 % au plus)" },
+  clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:22, power:true, cost:{Cuivre:6,"Étain":3,Caillou:20,Brique:6}, desc:"Annule froid et chaleur ; ateliers −5 % de MW par niveau (−50 % au plus)" },
   well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:40, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Expéditions de 15 min, 1 h ou 4 h" },
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, cost:{Cuivre:8,Brique:8}, desc:"Sommeil plus court, réveil « bien reposé » (+20 %), jeu fermé un peu plus rapide (90 % au plus)" },
   infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, cost:{Cuivre:8,Brique:6}, desc:"+2 % de vitesse par niveau ; on peut y ajouter le Brancard" },
@@ -1221,7 +1224,7 @@ const plus = x=>`+${Math.round(100*x)} %`;
 /** r = quantité par seconde de jeu. */
 const cadence = (r,u)=>{ const v=r*PACE*gameSpeed(); return v>=1?`${dec(v)} ${u}${v>=2&&!u.endsWith("s")?"s":""} par seconde`:`1 ${u} toutes les ${fmt(1/v)}`; };
 const NOW={
-  cutter:n=>`taille environ ${cadence(.5*Math.pow(n,1.05)*globalMult(),"brique")}, à ${dec(Math.max(1,3-.1*n))} cailloux la brique.`,
+  cutter:n=>`taille environ ${cadence(.5*Math.pow(n,1.05)*globalMult()*cutterEta(),"brique")}, à ${dec(Math.max(1,3-.1*n))} cailloux la brique.`,
   sawmill:n=>`donne environ ${cadence(prod(n)*globalMult(),"bois")}.`,
   charbo:n=>{ const w=prod(n)*globalMult(); return `change environ ${cadence(w,"bois")} en charbon : ${cadence(w/woodRatio(n),"charbon")} (elle laisse au moins ${WOOD_KEEP} bois en stock, plus s’il en faut pour le prochain niveau).`; },
   smelter:n=>`coule environ ${cadence(GAPS.ingotRate*Math.pow(n,1.05)*(1+.08*sq("fan"))*globalMult()*(1+.15*upLvl("trempe"))*(S.eta??1),"lingot")} par Fonderie.`,
@@ -1236,7 +1239,7 @@ const NOW={
   lift:n=>`les mineurs marchent ${dec(1+.25*n)} fois plus vite.`,
   pump:n=>`assèche environ 1 case toutes les ${dur(DRY_TIME/((1+bonus("pump"))*(S.eta||1)))} ; MW des Centrales ${plus(.12*n)}.`,
   fan:n=>`chasse une poche de gaz en ${dur(MALUS-180*bonus("fan"))} ; fours ${plus(.08*n)} plus rapides.`,
-  clim:n=>`annule le froid et la chaleur ; les fours demandent ${Math.min(50,5*n)} % de MW en moins.`,
+  clim:n=>`annule le froid et la chaleur ; les ateliers demandent ${Math.min(50,5*n)} % de MW en moins.`,
   well:n=>`un mineur en expédition rapporte ${dec(WELL_GAIN*(1+.12*n))} fois ce qu'il aurait miné.`,
   dorm:n=>`sommeil de ${dur(sleepTime())} ; jeu fermé, tout avance à ${Math.round(100*offlineRate(n))} % de la vitesse.`,
   infirm:n=>`minage ${plus(.02*n)}.`,
@@ -1336,23 +1339,32 @@ function nextNeeds(){
 let NEEDS={}; // recalculé à chaque passage des fours
 /** Bois que la Charbonnière laisse : celui du prochain niveau le plus gourmand, sauf si le charbon manque. */
 const woodKeep = ()=>S.res.Charbon<(NEEDS.Charbon||0)+50?WOOD_KEEP:Math.max(WOOD_KEEP,NEEDS.Bois||0);
-/** MW demandés par les fours qui tournent ; la Climatisation en retire jusqu'à la moitié. */
-function requiredMW(){
-  let mw=0;
-  for(const b of Object.values(S.b)){
-    if(!b.job || b.paused) continue;
-    mw+=SPEC.energyMW[b.t==="smelter"?LINGOTS.indexOf(b.job):ALLOYS.indexOf(b.job)+1]||0;
-  }
-  return mw*(sq("clim")?Math.max(.5,1-.05*sq("clim")):1);
+/** Les ateliers branchés sur la Centrale. La Scierie et la Charbonnière marchent toujours sans elle. */
+const ATELIERS=["cutter","smelter","ref"];
+const MW_PER_LEVEL=2;
+const climMW = ()=>sq("clim")?Math.max(.5,1-.05*sq("clim")):1;
+/** MW demandés par un atelier : 2 par niveau quand il travaille ; la Climatisation en retire jusqu'à la moitié. */
+function mwOf(b){
+  if(b.paused || !ATELIERS.includes(b.t)) return 0;
+  const works=b.t==="cutter" ? built("power") && S.res.Caillou>CUT_KEEP && S.res.Brique<storage() : !!b.job;
+  return works?MW_PER_LEVEL*(b.lvl||1)*climMW():0;
 }
+const requiredMW = ()=>Object.values(S.b).reduce((a,b)=>a+mwOf(b),0);
+const supplyMW = ()=>copies("power").reduce((a,i)=>a+powerCap(lvOf(i)),0)*(1+.12*sq("pump"));
+/** La Centrale fournit moins que ce qu'elle pourrait : c'est le combustible qui manque, pas sa taille. */
+const lacksFuel = ()=>S.eta<Math.min(1,supplyMW()/requiredMW())-.01;
+/** Rendement de la Taillerie : elle ne ralentit que si une Centrale est posée. */
+const cutterEta = ()=>built("power")?S.eta??1:1;
 /** La Centrale brûle le charbon (5 MW, +8 % par niveau), puis le bois (1 MW). Renvoie η. */
 function powerStep(dt){
   const need=requiredMW(); if(need<=0) return S.eta=1;
+  // la Charbonnière se sert en bois d'abord : sinon la Centrale brûle tout et le charbon ne se fait plus
+  const keepWood=Math.max(NEEDS.Bois||0,copies("charbo").some(i=>!S.b[i].paused)&&!full("Charbon")?WOOD_KEEP:0);
   const n=sq("power"), cap=copies("power").reduce((a,i)=>a+powerCap(lvOf(i)),0), geo=1+.12*sq("pump");
   let want=Math.min(need/geo,cap)*dt, got=0; // en MW·s
   const perCoal=SPEC.coalEnergyMW*(1+.08*n), coal=Math.min(want/perCoal,Math.max(0,S.res.Charbon-(NEEDS.Charbon||0)));
   S.res.Charbon-=coal; got+=coal*perCoal;
-  const wood=Math.min((want-got)/SPEC.woodEnergyMW,Math.max(0,S.res.Bois-(NEEDS.Bois||0))); if(wood>0){ S.res.Bois-=wood; got+=wood*SPEC.woodEnergyMW; }
+  const wood=Math.min((want-got)/SPEC.woodEnergyMW,Math.max(0,S.res.Bois-keepWood)); if(wood>0){ S.res.Bois-=wood; got+=wood*SPEC.woodEnergyMW; }
   const eta=clamp(dt>0?got*geo/dt/need:0,SPEC.efficiencyFloor,1);
   return S.eta=eta>.9999?1:eta; // 0,99999… vaut 100 % (arrondi des flottants)
 }
@@ -1429,7 +1441,7 @@ function furnaces(dt){
     }
     if(b.t==="cutter"){
       const each=Math.max(1,3-.1*(b.lvl||1)), free=Math.max(0,S.res.Caillou-CUT_KEEP);
-      const q=Math.min(.5*Math.pow(b.lvl||1,1.05)*global*dt, free/each, Math.max(0,storage()-S.res.Brique));
+      const q=Math.min(.5*Math.pow(b.lvl||1,1.05)*global*cutterEta()*dt, free/each, Math.max(0,storage()-S.res.Brique));
       S.res.Caillou-=q*each; S.res.Brique+=q;
       continue;
     }
@@ -2109,7 +2121,7 @@ function making1(b){
   if(b.t==="charbo") return full("Charbon")?{why:"Stock de charbon plein"}:S.res.Bois<=woodKeep()?{why:`Attend du bois (elle en laisse ${short(woodKeep())})`}
     : {item:"Charbon", rate:prod(b.lvl||1)*global*speed/woodRatio(b.lvl||1)};
   return full("Brique")?{why:"Stock de briques plein"}:S.res.Caillou<=CUT_KEEP?{why:`Attend des cailloux (elle en laisse ${CUT_KEEP})`}
-    : {item:"Brique", rate:.5*Math.pow(b.lvl||1,1.05)*global*speed};
+    : {item:"Brique", rate:.5*Math.pow(b.lvl||1,1.05)*global*cutterEta()*speed};
 }
 const MAKERS=["smelter","ref","charbo","cutter","sawmill"];
 /** La barre de fabrication, en haut de la fiche. paintMaking la fait avancer. */
@@ -2141,7 +2153,7 @@ function jobsHTML(i){
   const b=S.b[i];
   if(!["smelter","ref","charbo","cutter","sawmill"].includes(b.t)) return "";
   const furnace=b.t==="smelter"||b.t==="ref";
-  let h=(furnace?`<p>Énergie : ${requiredMW().toFixed(1)} MW demandés, rendement ${Math.round((S.eta??1)*100)} %.</p>`:"")+
+  let h=(ATELIERS.includes(b.t)&&(furnace||built("power"))?`<p>Énergie : cet atelier demande ${dec(mwOf(b))} MW, rendement ${Math.round((S.eta??1)*100)} %.</p>`:"")+
     (b.t==="sawmill"?"":opt("pause",b.paused?"▶ Remettre en route":"⏸ Mettre en pause","Aucune ressource perdue"));
   if(!furnace) return h;
   const list=b.t==="smelter"?LINGOTS.filter((l,k)=>SPEC.unlock[k]<=Math.max(1,S.level)):ALLOYS.filter((a,k)=>SPEC.unlock[k+1]<=S.level||S.goods[a]>0);
@@ -2345,7 +2357,7 @@ function wikiHTML(tab){
       `Utile dès C${B.util}${B.multi?` · ${B.max} au maximum`:""} · ${Object.entries(B.cost).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}<br>${B.desc}`);
     h+=`<h3>UNIQUES</h3>`+Object.entries(BUILD).filter(([,B])=>!B.multi).map(card).join("");
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro, et monte de niveau de son côté. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
-    h+=`<h3>ÉNERGIE</h3><p>Seuls les fours qui travaillent demandent des MW (de 1,2 à 8,2 selon le minerai). La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les fours ralentissent, jamais sous 15 %.</p>`;
+    h+=`<h3>ÉNERGIE</h3><p>La Taillerie, les Fonderies et les Raffineries demandent 2 MW par niveau quand elles travaillent. La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les ateliers ralentissent, jamais sous 15 %. La Scierie et la Charbonnière n'en ont pas besoin, et la Taillerie s'en passe tant qu'aucune Centrale n'est posée. La fiche de la Centrale liste les ateliers branchés.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force monte un peu à chaque niveau. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
     h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, plus dures que la précédente. Quand un mineur est très fort, il casse aussi les cases voisines. Sans Générateur d'O2 on ne descend pas sous C400 ; au-delà, 100 couches par niveau de Générateur.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Trou, rocher, eau et lave assomment le mineur 5 min (7 min 30 au Cœur de lave), quelle que soit la vitesse. Seuls vos appuis sur lui raccourcissent ce temps : 5 s par appui, 10 s avec le Brancard.</p>`;
@@ -2832,7 +2844,7 @@ function renderGoal(){
   if(S.choice) t=`🎁 Gardien vaincu ! <button data-act="perks">Choisir un bonus</button>`;
   else if(S.asc && !S.path) t=`🌠 Nouvelle vie : <button data-act="paths">Choisir une voie</button>`;
   else if(S.boss!==null) t=`👹 <b>Gardien de C${S.level}</b> : ${Math.ceil(100-100*(S.prog[S.boss]||0))} % · touchez-le pour frapper et appeler l'équipe.`;
-  else if((S.eta??1)<.995) t=`⚡ Les fours manquent d'énergie (${Math.round(S.eta*100)} %) : ${built("power")?"il faut du charbon ou du bois, ou monter la Centrale.":"construisez une Centrale énergétique."}`;
+  else if((S.eta??1)<.995) t=`⚡ Les ateliers manquent d'énergie (${Math.round(S.eta*100)} %) : ${!built("power")?"construisez une Centrale énergétique.":!lacksFuel()?"montez la Centrale.":"il manque du charbon ou du bois."}`;
   else if(!built("cutter") && !S.res.Brique) t=S.res.Caillou<20?`🎯 Minez 20 cailloux pour la Taillerie (${Math.floor(S.res.Caillou)}/20).`:"🎯 Construisez une Taillerie (20 cailloux) : elle fait les briques des autres bâtiments.";
   else t=nextGoal();
   el.hidden=!t;
@@ -3208,6 +3220,16 @@ function geoHTML(){
     next.cells.map((m,c)=>`<i>${c===next.fossil?"🦴":m==="Caillou"?"":`<img src="${resImg(m)}" alt="${m}">`}</i>`).join("")+`</div>`+
     `<p>Fossile de votre couche : ${here===null||S.g[(2+DEPTH)*COLS+here]?"aucun à trouver.":where(here)+"."}</p>`;
 }
+/** Le tableau de la Centrale : qui est branché, combien il demande, et le total sur ce qu'elle fournit. */
+function gridHTML(){
+  const list=ATELIERS.flatMap(t=>copies(t)), need=requiredMW(), cap=supplyMW(), eta=Math.round((S.eta??1)*100);
+  const td=(a,b)=>`<tr><td>${a}</td><td>${b}</td></tr>`;
+  return `<h3>BRANCHÉS SUR LA CENTRALE</h3><table class="grid">`+
+    (list.length?list.map(i=>{ const b=S.b[i], mw=mwOf(b); return td(`${bName(i)} <small>niv. ${b.lvl||1}</small>`, mw?`${dec(mw)} MW`:`<small>${b.paused?"en pause":"à l'arrêt"}</small>`); }).join(""):td("<small>Aucun atelier posé.</small>",""))+
+    `<tr class="total"><td>Demandé / fourni</td><td>${dec(need)} / ${dec(cap)} MW</td></tr></table>`+
+    `<p${eta<100?' class="warn"':""}>Rendement des ateliers : ${eta} %${eta<100?(lacksFuel()?" (il manque du charbon ou du bois)":" (montez la Centrale)"):""}.</p>`+
+    `<p><small>2 MW par niveau d'atelier au travail${climMW()<1?`, −${Math.round(100-100*climMW())} % avec la Climatisation`:""}. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</small></p>`;
+}
 function cellHTML(i){
   const L=layerOf(i), b=S.b[i];
   let h="";
@@ -3218,7 +3240,7 @@ function cellHTML(i){
     if(NOW[b.t]) h+=`<p class="help">📌 <b>Maintenant (niveau ${lvOf(i)})</b> : ${NOW[b.t](lvOf(i))}</p>`;
     h+=levelOpt(B.multi?i:b.t);
     if(b.t==="food") h+=`<p>${S.workers.length} mineur(s) pour ${places()} place(s).</p>`;
-    if(b.t==="power") h+=`<p>Les fours demandent ${requiredMW().toFixed(1)} MW. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</p>`;
+    if(b.t==="power") h+=gridHTML();
     if(b.t==="dorm") h+=`<p>Sommeil actuel : ${dur(sleepTime())} toutes les ${dur(AWAKE)} de travail.</p>`;
     h+=jobsHTML(i);
     if(b.t==="geo") h+=geoHTML();
@@ -3288,7 +3310,7 @@ function stockHTML(){
   const btn=n=>`<button class="res" data-act="res" data-n="${n}">${goodsImg(n)}<span>${n}</span><b>${short(have(n))}</b></button>`;
   const list=["Bois","Charbon","Caillou","Brique",...METALS.filter((m,k)=>k===0||S.res[m]>0),...GOODS.filter(g=>S.goods[g]>0)];
   return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><p><small>Place : ${short(storage()*ORE_STORE)} de chaque minerai, ${short(storage())} des autres ressources (Entrepôt : ×1,25 par niveau). Minerai ou cailloux en trop : vendus au quart du prix.</small></p><div class="reslist">${list.map(btn).join("")}</div>`+
-    `<h3>ÉNERGIE</h3><p>Les fours demandent ${requiredMW().toFixed(1)} MW, rendement ${Math.round((S.eta??1)*100)} %.</p>`+
+    `<h3>ÉNERGIE</h3><p>Les ateliers demandent ${dec(requiredMW())} MW, rendement ${Math.round((S.eta??1)*100)} %.</p>`+
     `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length} fossile(s)</small></button>`;
 }
 function backHTML({away,mined,from,to,log,won}){
@@ -3492,6 +3514,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.25","31/12/2026",["La Taillerie, les Fonderies et les Raffineries sont branchées sur la Centrale : 2 MW par niveau quand elles travaillent","S’il manque de l’énergie, elles ralentissent sans s’arrêter ; la Scierie et la Charbonnière restent gratuites","La fiche de la Centrale montre chaque atelier branché et le total demandé sur le total fourni","La Centrale laisse du bois à la Charbonnière"]],
   ["14.24","31/12/2026",["Les 24 nouveaux fossiles ont leur image"]],
   ["14.23","31/12/2026",["24 nouveaux fossiles (36 en tout), +5 % de production chacun au lieu de +12 % (images provisoires pour les nouveaux)","Fossiles deux fois plus fréquents en expédition (4 % par heure) et quatre fois plus en creusant (1 toutes les 400 couches)","Expéditions plus chères en charbon, selon la couche : 10 fois la couche pour 15 min, 40 fois pour 1 h, 160 fois pour 4 h","Après C400, les couches durcissent moins vite (8 % par couche au lieu de 9 %)"]],
   ["14.22","31/12/2026",["Un mineur assommé le reste au moins 5 minutes, quelles que soient les améliorations et la vitesse : seuls vos appuis raccourcissent (10 s par appui avec le Brancard)","Les mineurs ne creusent que la case à côté d’eux : ils marchent d’abord jusqu’à elle","Avec de l’eau ou de la lave, plus de coups qui cassent les cases voisines","Le gaz ralentit toujours d’au moins 40 % (40 à 50 %)"]],

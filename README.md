@@ -38,3 +38,6 @@ unlock 1,10,25,45,75,115,165,230,310,400 ; peakAfter 30, sigma 45 ; PV 1,09 ; O2
 ## 13.0 : rythme et contenu
 Pièges 20 à 75 s, assèchement 12 s, dureté par repères (HP_KNOTS), force en trop sur les cases voisines, prix des bâtiments et mineurs étalés. Nouveautés : gardiens et bonus, compétences, événements, régions, contrats, voies d'Ascension.
 Simulé avec un joueur automatique : C100 en 3 h (actif) ou 7 h 30 (sans toucher l'écran), première Ascension vers 5 à 6 h, deuxième vie jusqu'à C160 en 1 h 25.
+
+## 14.25 : ateliers branchés sur la Centrale
+La Taillerie, les Fonderies et les Raffineries demandent 2 MW par niveau au travail ; rendement de 15 % au moins. La Scierie et la Charbonnière n'en demandent pas, et la Taillerie s'en passe tant qu'aucune Centrale n'est posée. La Centrale laisse 50 bois à la Charbonnière. La fiche de la Centrale liste les ateliers branchés.
