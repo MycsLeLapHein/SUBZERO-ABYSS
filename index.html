@@ -101,6 +101,12 @@ section{position:relative}
 #sheet .gauge{margin-top:9px}
 #sheet .gauge .bar{height:9px}
 .bar.f i{background:#6dff8a}
+#sheet .making{background:#0b0a1a;border:1px solid #4a4680;border-radius:8px;padding:8px 10px;margin-top:8px}
+#sheet .making p{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
+#sheet .making .bar{height:12px;border-radius:6px;background:#ffffff1f;margin-top:6px}
+#sheet .making .bar i{background:#ffd166}
+#sheet .making .bar.fast i{width:100%;background:repeating-linear-gradient(115deg,#ffd166 0 9px,#d99a2b 9px 18px);background-size:39.7px 100%;animation:flow .6s linear infinite}
+@keyframes flow{to{background-position-x:39.7px}}
 .miner{position:relative;width:15px;height:23px;background-size:contain;background-repeat:no-repeat;background-position:bottom}
 .miner .h{position:absolute;left:3px;top:0;width:9px;height:9px;border-radius:50%;background:#ffd9b0;border-top:4px solid var(--m)}
 .miner .b{position:absolute;left:2px;top:9px;width:11px;height:14px;border-radius:4px 4px 2px 2px;background:var(--m)}
@@ -1983,18 +1989,56 @@ function nextLevel(){
   else toast(`⬇ Couche C${done} terminée !<br><small>Place à la couche C${S.level}.${fresh.length?" Désormais utile : "+fresh.join(", ")+".":""}${S.boss!==null?" 👹 Un gardien bloque la route !":""}${S.level%50===0?`<br>🗺 Nouvelle région : <b>${region().name}</b>. ${region().text}`:""}</small>`,6000);
   save();
 }
+/** Ce qu'un bâtiment fabrique en ce moment : objet, avancement (0 à 1), temps restant ou cadence. Sinon, pourquoi il est arrêté. */
+function making1(b){
+  const speed=PACE*gameSpeed(), global=globalMult();
+  if(b.paused) return {why:"En pause"};
+  if(b.t==="smelter"||b.t==="ref"){
+    if(!b.job){
+      if(b.al) return {why:full(b.al)?`Stock de ${b.al} plein`:`Il manque de quoi faire : ${b.al}`};
+      return {why:b.t==="ref"?"Attend des lingots ou du charbon (ou stock plein)":`Attend du minerai (${GAPS.oresPerIngot} par lingot) ou stock plein`};
+    }
+    const time=b.t==="smelter" ? 1/(GAPS.ingotRate*Math.pow(b.lvl||1,1.05)) : SPEC.smelt[ALLOYS.indexOf(b.job)];
+    const rate=(S.eta??1)*(1+.08*sq("fan"))*global*(1+.15*upLvl("trempe"))*(S.perk==="fours"?1.6:1)*(S.path==="fondeur"?2:1)*speed/time;
+    return {item:b.job, p:b.p||0, rate};
+  }
+  if(b.t==="sawmill") return full("Bois")?{why:"Stock de bois plein"}:{item:"Bois", rate:prod(b.lvl||1)*global*speed};
+  if(b.t==="charbo") return full("Charbon")?{why:"Stock de charbon plein"}:S.res.Bois<=woodKeep()?{why:`Attend du bois (elle en laisse ${short(woodKeep())})`}
+    : {item:"Charbon", rate:prod(b.lvl||1)*global*speed/woodRatio(b.lvl||1)};
+  return full("Brique")?{why:"Stock de briques plein"}:S.res.Caillou<=CUT_KEEP?{why:`Attend des cailloux (elle en laisse ${CUT_KEEP})`}
+    : {item:"Brique", rate:.5*Math.pow(b.lvl||1,1.05)*global*speed};
+}
+const MAKERS=["smelter","ref","charbo","cutter","sawmill"];
+/** La barre de fabrication, en haut de la fiche. paintMaking la fait avancer. */
+function makingHTML(i){
+  const b=S.b[i];
+  if(!MAKERS.includes(b.t)) return "";
+  const m=making1(b);
+  if(m.why) return `<div class="making"><p><b>⏸ ${m.why}</b></p><div class="bar"><i></i></div></div>`;
+  const fast=m.rate>=1; // plus d'un objet par seconde : la barre défile au lieu de se remplir
+  return `<div class="making"><p><span>${goodsImg(m.item)} Fabrique : <b>${m.item}</b></span><small></small></p><div class="bar${fast?" fast":""}" data-making="${i}"><i></i></div></div>`;
+}
+function paintMaking(){
+  const bar=$("#sheet [data-making]"); if(!bar) return;
+  const b=S.b[+bar.dataset.making]; if(!b) return;
+  const m=making1(b); if(m.why) return;
+  const label=bar.parentNode.querySelector("small"), fill=bar.firstChild;
+  if(m.rate>=1){
+    label.textContent=`${dec(m.rate)} par seconde`;
+    fill.style.animationDelay=`-${Date.now()%600}ms`; // la fiche redessinée ne fait pas sauter les rayures
+    return;
+  }
+  // fours : vrai avancement du lingot ou de l'alliage ; production continue : un cycle par objet
+  const p=m.p ?? (Date.now()/1000*m.rate)%1;
+  fill.style.width=`${Math.round(100*p)}%`;
+  label.textContent=m.p===undefined?`1 toutes les ${fmt(1/m.rate)}`:`encore ${fmt((1-p)/m.rate)}`;
+}
 /** Les fiches des fours : ce qu'ils font et ce qu'on leur demande. */
 function jobsHTML(i){
   const b=S.b[i];
   if(!["smelter","ref","charbo","cutter","sawmill"].includes(b.t)) return "";
   const furnace=b.t==="smelter"||b.t==="ref";
-  let now;
-  if(b.paused) now="En pause.";
-  else if(b.t==="charbo") now=full("Charbon")?"Réserve de charbon pleine.":S.res.Bois<=woodKeep()?`Attend du bois (il en laisse ${short(woodKeep())}).`:"Fait du charbon.";
-  else if(b.t==="cutter") now=full("Brique")?"Stock de briques plein.":S.res.Caillou<=CUT_KEEP?`Laisse ${CUT_KEEP} cailloux de côté : attend d'en avoir plus.`:"Taille des briques.";
-  else if(b.t==="sawmill") now=full("Bois")?"Stock de bois plein.":"Fait du bois.";
-  else now=b.job?`En cours : ${b.job}.`:"Attend : rien à produire, ou il manque des minerais.";
-  let h=`<p>${now}</p>`+(furnace?`<p>Énergie : ${requiredMW().toFixed(1)} MW demandés, rendement ${Math.round((S.eta??1)*100)} %.</p>`:"")+
+  let h=(furnace?`<p>Énergie : ${requiredMW().toFixed(1)} MW demandés, rendement ${Math.round((S.eta??1)*100)} %.</p>`:"")+
     (b.t==="sawmill"?"":opt("pause",b.paused?"▶ Remettre en route":"⏸ Mettre en pause","Aucune ressource perdue"));
   if(!furnace) return h;
   const list=b.t==="smelter"?LINGOTS.filter((l,k)=>SPEC.unlock[k]<=Math.max(1,S.level)):ALLOYS.filter((a,k)=>SPEC.unlock[k+1]<=S.level||S.goods[a]>0);
@@ -3050,7 +3094,7 @@ function cellHTML(i){
   if(i===moleCell()) h+=moleHTML();
   if(b){
     const B=BUILD[b.t];
-    h=head(`${bName(i)} · niveau ${lvOf(i)}`)+h+`<p>${B.desc}.</p>`;
+    h=head(`${bName(i)} · niveau ${lvOf(i)}`)+makingHTML(i)+h+`<p>${B.desc}.</p>`;
     if(NOW[b.t]) h+=`<p class="help">📌 <b>Maintenant (niveau ${lvOf(i)})</b> : ${NOW[b.t](lvOf(i))}</p>`;
     h+=levelOpt(B.multi?i:b.t);
     if(b.t==="food") h+=`<p>${S.workers.length} mineur(s) pour ${places()} place(s).</p>`;
@@ -3327,6 +3371,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.13","31/12/2026",["La fiche de la Fonderie, de la Raffinerie, de la Taillerie, de la Scierie et de la Charbonnière montre ce qu'elle fabrique, avec une barre de chargement"]],
  ["14.12","30/12/2026",["Après la vente au marchand, une notification liste ce qui a été vendu et les pièces gagnées"]],
  ["14.11","30/12/2026",["Les boutons +1, +10 et max sont sous la carte d'amélioration"]],
  ["14.10","30/12/2026",["Un mineur assommé par un piège est allongé tout de suite, avec son émoticône, au lieu de rentrer debout"]],
@@ -3671,6 +3716,7 @@ function renderSheet(){
   const h = t==="builds"?buildsHTML() : t==="mole"?moleSheet() : t==="cell"?cellHTML(panel.i) : t==="up"?upHTML() : t==="stock"?stockHTML() : t==="bonus"?bonusHTML() : t==="back"?backHTML(panel)
     : t==="museum"?museumHTML() : t==="gear"?gearHTML(panel.k,panel.tab) : t==="res"?resHTML(panel.n,panel.from) : t==="ach"?achHTML(panel.filter) : t==="wiki"?wikiHTML(panel.tab||"res") : t==="perks"?perksHTML() : t==="paths"?head("🌠 Votre voie")+pathsHTML() : t==="pacts"?pactsHTML() : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
+  paintMaking();
   if(changed && t==="menu") { $("#vol").value=OPTS.vol; $("#sfxvol").value=OPTS.sfxVol; showVolumes(); }
 }
 
