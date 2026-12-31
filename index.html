@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<meta name="theme-color" content="#0b0a1a">
+<meta name="theme-color" content="#17110d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SUBZERO : ABYSS">
@@ -14,36 +14,23 @@
 <link rel="icon" href="icon-192.png">
 <style>
 *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overflow:hidden;background:#0b0a1a;color:#eef2ff;font:14px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-button{font:inherit;color:inherit;background:#23213f;border:1px solid #4a4680;border-radius:10px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
+html,body{height:100%;overflow:hidden;background:#17110d;color:#f6ead2;font:14px/1.35 Texte,system-ui,sans-serif}
+button{font:inherit;color:inherit;background:#38271a;border:1px solid #6b4b31;border-radius:10px;padding:8px 10px;cursor:pointer;touch-action:manipulation}
 button:disabled{opacity:.4;cursor:default}
-button.on{background:#4b2f8f;border-color:#a66bff}
+button.on{background:#7a4f1e;border-color:#ffb53d}
 #app{display:flex;flex-direction:column;height:100%;max-width:560px;margin:0 auto}
 /* calé sur la zone visible : la barre de boutons du téléphone ne passe plus sur les onglets, même après une mise à jour */
 body:not(.wide) #app{position:fixed;inset:0;height:auto}
-header{position:relative;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#12102a;border-bottom:1px solid #322e5c}
+header{position:relative;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:#2a1d14;border-bottom:1px solid #573b27}
 h1{text-align:center;line-height:0}h1 img{height:38px;max-width:100%}
-#chips{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;padding:5px 0}
-button.chip{border:1px solid #a66bff;color:inherit;font-family:inherit;line-height:inherit}
-.chip{flex:none;background:#1d1b38;border-radius:20px;padding:2px 9px;font-size:12px;white-space:nowrap}
-.chip.bad{background:#7a1f35}
 
-.reslist{display:grid;grid-template-columns:repeat(2,1fr);gap:6px;margin-top:6px}
-.reslist button{display:flex;align-items:center;gap:6px;text-align:left}.reslist span{flex:1;min-width:0}
-#crew{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
-.card{background:#1d1b38;border-radius:10px;padding:5px 7px;font-size:11px;min-width:0;text-align:left;border:1px solid transparent}
-.card b{font-size:12px}
-.card.locked{opacity:.4}
-.card.buy{border-color:#ffcf4a}
-.card .st{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
 .bar{height:5px;background:#000a;border-radius:3px;margin-top:3px;overflow:hidden}
 .bar i{display:block;height:100%;width:0}
-.bar.o i{background:#7fe7ff}.bar.e i{background:#ffd166}
+.bar.o i{background:#a8dde8}.bar.e i{background:#ffd166}
 
 main{flex:1;overflow-y:auto;overflow-x:hidden;color-scheme:dark;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
-.lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#1b2350;border-block:2px solid #6c86e8;color:#fff}
+.lh{display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 8px;background:#17110d;border-block:2px solid #573b27;color:#fff}
 .lh span{text-align:right}
-#clock{position:absolute;right:6px;top:calc(4px + env(safe-area-inset-top));font-size:11px;color:#fff;opacity:.6;white-space:nowrap;pointer-events:none;text-shadow:0 1px 2px #000}
 .row{display:grid;grid-template-columns:repeat(12,1fr)}
 section{position:relative}
 .cell{position:relative;aspect-ratio:1;border:0;border-radius:0;padding:0;background:var(--k);overflow:visible;min-width:0}
@@ -53,7 +40,7 @@ section{position:relative}
  .cell.ground{background:none}
 #surface .row{position:relative;z-index:1}
 /* la surface est plus large que l'écran : on la fait défiler de gauche à droite (au doigt, ou en la tirant à la souris) */
-#pan{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#6f6aa8 #0000;cursor:grab}
+#pan{overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;scrollbar-width:thin;scrollbar-color:#8a6644 #0000;cursor:grab}
 #panin{position:relative;display:flex;align-items:flex-end;width:100%;aspect-ratio:1170/518;overflow:hidden}
 /* zoom voulu en surface : bâtiments, mineurs et marchand bien visibles */
 #surface .miners{scale:1.35;transform-origin:center bottom}
@@ -68,12 +55,11 @@ section{position:relative}
 #surface{position:relative}
 #astre{position:absolute;width:32px;height:32px;background:url(assets/sun.png) center/contain no-repeat;pointer-events:none;transform:translate(-50%,-50%)}
 
-#goal{background:#2a2450;border:1px solid #a66bff;border-radius:10px;padding:5px 9px;margin-bottom:6px;font-size:12px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{flex:1}
 #sheet .retour{margin-bottom:8px;padding:6px 14px}
-#sheet h3{font-size:13px;margin-top:14px;color:#7fe7ff;letter-spacing:1px}
-#sheet input[type=range]{padding:0;margin-top:10px;accent-color:#a66bff}
-#sheet .help{background:#23213f;border-radius:10px;padding:8px 10px;margin-top:8px}
+#sheet h3{font-size:13px;margin-top:14px;color:#a8dde8;letter-spacing:1px}
+#sheet input[type=range]{padding:0;margin-top:10px;accent-color:#ffb53d}
+#sheet .help{background:#38271a;border-radius:10px;padding:8px 10px;margin-top:8px}
 .cell .deco{position:absolute;inset:14%;pointer-events:none}
 #astre.moon{background-image:url(assets/moon.png)}
 
@@ -83,7 +69,7 @@ section{position:relative}
 
 .cell.tree .deco{inset:-25% -8% 4%;background:url(assets/tree.png) bottom/contain no-repeat}
 
-.cell.build{background:#111027;box-shadow:inset 0 0 0 2px var(--c)}
+.cell.build{background:#1d140e;box-shadow:inset 0 0 0 2px var(--c)}
 .cell.build .deco{inset:2px;display:flex;align-items:center;justify-content:center;font-size:7.5px;line-height:1.1;text-align:center;font-weight:700;color:var(--c)}
 .cell.wobble .deco{animation:wobble .18s infinite alternate}
 @keyframes wobble{from{transform:translateX(-2px) rotate(-7deg)}to{transform:translateX(2px) rotate(7deg)}}
@@ -97,11 +83,11 @@ section{position:relative}
 .pg i{display:block;height:100%;background:#a6ff7a}
 .miners{position:absolute;inset:0;display:flex;justify-content:center;align-items:flex-end;pointer-events:none;z-index:2}
 .miners .miner{margin:0 -3px}
-#sheet input{width:100%;font:inherit;font-size:16px;color:#fff;background:#0b0a1a;border:1px solid #4a4680;border-radius:8px;padding:8px;margin-top:4px}
+#sheet input{width:100%;font:inherit;font-size:16px;color:#fff;background:#17110d;border:1px solid #6b4b31;border-radius:8px;padding:8px;margin-top:4px}
 #sheet .gauge{margin-top:9px}
 #sheet .gauge .bar{height:9px}
 .bar.f i{background:#6dff8a}
-#sheet .making{background:#0b0a1a;border:1px solid #4a4680;border-radius:8px;padding:8px 10px;margin-top:8px}
+#sheet .making{background:#17110d;border:1px solid #6b4b31;border-radius:8px;padding:8px 10px;margin-top:8px}
 #sheet .making p{margin:0;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sheet .making .bar{box-sizing:content-box;height:16px;margin-top:6px;border-style:solid;border-width:9px 14px;border-image:url(assets/ui_bar_cadre.png) 40 60 fill / 9px 14px stretch;background:none;border-radius:0}
 #sheet .making .bar i{position:relative;overflow:hidden;border-radius:6px;background:repeat-x 0 0;animation:none;transition:width .3s linear}
@@ -145,28 +131,28 @@ section{position:relative}
 .cell.dug.zone{box-shadow:inset 0 0 0 2px var(--z),inset 0 0 0 99px #000b}
 .cell.dug.zone.sel{box-shadow:inset 0 0 0 3px var(--z),inset 0 0 0 40px color-mix(in srgb,var(--z) 38%,transparent),inset 0 0 0 99px #000b}
 .cell.dug.corner{box-shadow:inset 0 0 0 4px #fff,inset 0 0 0 99px #000b}
-#picker{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:2px solid var(--z,#a66bff);text-align:center}
+#picker{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#2a1d14;border-top:2px solid var(--z,#ffb53d);text-align:center}
 #picker p{font-size:12px;margin-bottom:6px}
 #picker div{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
 #picker button{padding:8px 2px}
 body.wide #picker div{grid-template-columns:repeat(2,1fr)}
 #picker[hidden],nav[hidden],#mover[hidden]{display:none}
-#mover{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:2px solid #6dff8a;text-align:center}
+#mover{padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#2a1d14;border-top:2px solid #6dff8a;text-align:center}
 #mover p{font-size:12px;margin-bottom:6px}
 #mover button{width:100%}
-body.wide #mover{grid-area:2/1;border-left:1px solid #322e5c}
-nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#12102a;border-top:1px solid #322e5c}
+body.wide #mover{grid-area:2/1;border-left:1px solid #573b27}
+nav{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#2a1d14;border-top:1px solid #573b27}
 nav button{white-space:nowrap;padding:8px 2px}
 #veil{position:fixed;inset:0;background:#0009;display:none;align-items:flex-end;justify-content:center;z-index:5}
 #veil.show{display:flex}
-#sheet{width:100%;max-width:560px;max-height:78dvh;overflow-y:auto;background:#17152f;border-radius:18px 18px 0 0;border-top:2px solid #a66bff;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
+#sheet{width:100%;max-width:560px;max-height:78dvh;overflow-y:auto;background:#2a1d14;border-radius:18px 18px 0 0;border-top:2px solid #ffb53d;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
 #sheet h2{font-size:16px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sheet p{margin:5px 0;opacity:.85}
 #sheet .warn{color:#ff9aa8;opacity:1}
 #sheet table.grid{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
 #sheet table.grid td{padding:4px 0;border-bottom:1px solid rgba(127,231,255,.15)}
 #sheet table.grid td:last-child{text-align:right;white-space:nowrap}
-#sheet table.grid tr.total td{font-weight:700;color:#33f0ff;border-bottom:0}
+#sheet table.grid tr.total td{font-weight:700;color:#a8dde8;border-bottom:0}
 #sheet .opt{display:block;width:100%;text-align:left;margin-top:7px}#sheet .opt[hidden]{display:none}
 #sheet .opt small{display:block;opacity:.75}
 #sheet .opt .nb{float:right;color:#ffd54a}
@@ -175,48 +161,38 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet .bld i{width:40px;font-size:24px;font-style:normal;text-align:center}
 #sheet.low{max-height:46dvh}
 #sheet .three{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}
-textarea{width:100%;height:84px;background:#0b0a1a;color:#fff;border:1px solid #4a4680;border-radius:8px;padding:6px;font:11px monospace;margin-top:6px}
-#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(86%,360px);box-sizing:border-box;font-size:12px;line-height:1.3;background:#2a2358;border:1px solid #a66bff;border-radius:12px;padding:6px 10px;text-align:center;z-index:9;display:none}
+textarea{width:100%;height:84px;background:#17110d;color:#fff;border:1px solid #6b4b31;border-radius:8px;padding:6px;font:11px monospace;margin-top:6px}
+#toast{pointer-events:none;position:fixed;left:50%;bottom:calc(72px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:min(86%,360px);box-sizing:border-box;font-size:12px;line-height:1.3;background:#38271a;border:1px solid #ffb53d;border-radius:12px;padding:6px 10px;text-align:center;z-index:9;display:none}
 .ri{vertical-align:-4px}
 .ni{width:26px;height:26px;vertical-align:-8px;margin-right:4px}
 nav button{font-size:12px;display:flex;flex-direction:column;align-items:center;gap:1px;padding:5px 2px}
 nav .ni{margin:0;line-height:26px;font-size:21px}
 .museum{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
-.piece{background:#23213f;border:1px solid #c9a35b;border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;font-size:11px}
+.piece{background:#38271a;border:1px solid #c9a35b;border-radius:10px;padding:6px 4px;text-align:center;display:flex;flex-direction:column;gap:2px;font-size:11px}
 .piece i{font-style:normal;font-size:26px;line-height:32px}
 .piece small{opacity:.7;font-size:10px;line-height:1.25}
-.piece.empty{border:1px dashed #4a4680;opacity:.6}
+.piece.empty{border:1px dashed #6b4b31;opacity:.6}
 
-.card{position:relative;padding-left:34px}
-.card::before{content:"";position:absolute;left:2px;top:50%;translate:0 -50%;width:31px;height:31px;background:var(--face) center/contain no-repeat}
-.card[data-crew="0"]{--face:url(assets/portrait_nova.png)}
-.card[data-crew="1"]{--face:url(assets/portrait_brick.png)}
-.card[data-crew="2"]{--face:url(assets/portrait_iris.png)}
-.card[data-crew="3"]{--face:url(assets/portrait_max.png)}
-.card[data-crew="4"]{--face:url(assets/portrait_rosa.png)}
 .portrait{display:block;width:96px;height:96px;margin:4px auto}
-.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center;padding:24px 16px calc(32px + env(safe-area-inset-bottom));background:#0b0a1a}
+.screen{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:10px;text-align:center;padding:24px 16px calc(32px + env(safe-area-inset-bottom));background:#17110d}
 .screen[hidden]{display:none}
 #intro{position:fixed;inset:0;z-index:15;display:flex;align-items:center;justify-content:center;padding:16px;background:#000b}
 #intro[hidden]{display:none}
-#intro>div{width:100%;max-width:420px;max-height:100%;overflow-y:auto;background:#17152f;border:2px solid #a66bff;border-radius:16px;padding:16px;line-height:1.45}
-#intro h2{font-size:18px;text-align:center;color:#7fe7ff}
+#intro>div{width:100%;max-width:420px;max-height:100%;overflow-y:auto;background:#2a1d14;border:2px solid #ffb53d;border-radius:16px;padding:16px;line-height:1.45}
+#intro h2{font-size:18px;text-align:center;color:#a8dde8}
 #intro p{margin-top:10px}
 #intro button{display:block;width:100%;margin-top:14px}
 body.wide #intro>div{zoom:var(--ui);max-height:calc((100dvh - 32px) / var(--ui))}
-#splash{justify-content:space-between;background:#0b0a1a url(assets/loading.jpg) center/cover;transition:opacity .5s}
+#splash{justify-content:space-between;background:#17110d url(assets/loading.jpg) center/cover;transition:opacity .5s}
 #splash img{width:min(92%,460px);margin-top:4vh}
 #splash p{font-weight:700;text-shadow:0 0 6px #000,0 0 6px #000}
 
 /* grand écran (PC) : panneau à gauche, mine à droite, le tout agrandi (--ui, calculé par fitScreen) */
 body.wide #app{display:grid;grid-template-columns:300px 560px;grid-template-rows:minmax(0,1fr) auto;justify-content:center;max-width:none;zoom:var(--ui)}
-body.wide header{grid-area:1/1;overflow-y:auto;border:0;border-left:1px solid #322e5c}
+body.wide header{grid-area:1/1;overflow-y:auto;border:0;border-left:1px solid #573b27}
 body.wide h1 img{height:52px}
-body.wide #crew{grid-template-columns:1fr;margin-top:8px}
-body.wide .card{font-size:12px;min-height:54px;padding-left:46px}
-body.wide .card::before{width:40px;height:40px}
-body.wide main{grid-area:1/2/span 2;min-height:0;border-inline:1px solid #322e5c}
-body.wide nav,body.wide #picker{grid-area:2/1;border-left:1px solid #322e5c}
+body.wide main{grid-area:1/2/span 2;min-height:0;border-inline:1px solid #573b27}
+body.wide nav,body.wide #picker{grid-area:2/1;border-left:1px solid #573b27}
 body.wide nav{grid-template-columns:repeat(2,1fr)}
 body.wide #sheet{zoom:var(--ui);max-height:calc(78dvh / var(--ui))}
 body.wide #sheet.low{max-height:calc(46dvh / var(--ui))}
@@ -238,15 +214,15 @@ body.wide:has(#banner.show) #toast{bottom:126px}
 body.wide #banner{zoom:var(--ui);bottom:12px}
 /* fiche ouverte : elle occupe le bas, les messages repassent au-dessus d'elle */
 body:has(#veil.show) #toast{top:calc(6px + env(safe-area-inset-top));bottom:auto}
-body:has(#veil.show) #banner{top:calc(8px + env(safe-area-inset-top));bottom:auto}
-body:has(#veil.show):has(#banner.show) #toast{top:calc(96px + env(safe-area-inset-top));bottom:auto}
+body:not(.xl):has(#veil.show) #banner{top:calc(8px + env(safe-area-inset-top));bottom:auto}
+body:not(.xl):has(#veil.show):has(#banner.show) #toast{top:calc(96px + env(safe-area-inset-top));bottom:auto}
 .ach{position:relative;max-width:400px;margin:8px auto 0;aspect-ratio:932/365;background:url(assets/ui_succes_lock.webp) center/100% 100% no-repeat;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
 .ach.got{background-image:url(assets/ui_succes_ok.webp)}
 .ach>div{position:absolute;left:32%;right:7%;top:13%;bottom:15%;display:flex;flex-direction:column;justify-content:center;overflow:hidden;line-height:1.2}
 .ach b{font-size:13px}
 .ach small{font-size:11.5px;margin-top:2px}
-.ach .bar{height:5px;margin-top:4px;flex:none;border-radius:3px;background:#0b0a1acc;overflow:hidden}
-.ach .bar u{display:block;height:100%;background:#c79bff}
+.ach .bar{height:5px;margin-top:4px;flex:none;border-radius:3px;background:#17110dcc;overflow:hidden}
+.ach .bar u{display:block;height:100%;background:#ffcf4a}
 
 /* sous terre, les rangées se recouvrent d'un pixel : sinon le fond de la page dépasse en traits noirs sur certains écrans */
 section:not(#surface) .row+.row{margin-top:-1px}
@@ -261,9 +237,9 @@ section:not(#surface) #campfond .row{background:none}
 #campfond .cell.camp.build:has(.deco.art){background:none;box-shadow:inset .5px .5px 0 #0006}
 .cell.camp .deco.art{inset:-6% 0 2%} /* un bâtiment tient dans sa case */
 .versions ul{margin:2px 0 6px 18px;font-size:12px;opacity:.85}
-.versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
+.versions summary{cursor:pointer;margin-top:6px;color:#a8dde8}
 .wtabs{display:flex;gap:6px;margin-top:8px}.wtabs button{flex:1;padding:7px 2px;font-size:12px}.wtabs.sorts{display:grid;grid-template-columns:repeat(3,1fr)}.wtabs.sorts button{min-height:40px}.wtabs.sorts button:first-child{grid-column:1/-1}
-.entry{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:8px;padding:8px 10px;border-radius:10px;background:#23213f;border:0}
+.entry{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:8px;padding:8px 10px;border-radius:10px;background:#38271a;border:0}
 .entry>img,.entry>i{width:56px;height:56px;flex:none;object-fit:contain;font-style:normal;font-size:28px;text-align:center;line-height:56px}
 .entry>span{flex:1;min-width:0}
 .entry b{display:block}
@@ -273,7 +249,7 @@ section:not(#surface) #campfond .row{background:none}
 .cell.moving{outline:3px solid #fff;outline-offset:-3px;z-index:3}
 button.ach{display:block;width:100%;padding:0;border:0;border-radius:0;text-align:left}
 .ach.fresh::after{content:"NOUVEAU";position:absolute;right:4%;top:2%;padding:1px 7px;border-radius:9px;background:#ff5d73;font:bold 10px/15px sans-serif;text-shadow:none}
-#updbar{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(94%,440px);display:flex;align-items:center;gap:8px;padding:8px 10px;background:#2a2358;border:2px solid #6dff8a;border-radius:12px;box-shadow:0 4px 14px #000a;z-index:8;font-size:13px}
+#updbar{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translateX(-50%);box-sizing:border-box;width:min(94%,440px);display:flex;align-items:center;gap:8px;padding:8px 10px;background:#38271a;border:2px solid #6dff8a;border-radius:12px;box-shadow:0 4px 14px #000a;z-index:8;font-size:13px}
 #updbar[hidden]{display:none}
 #updbar span{flex:1;min-width:0}
 #updbar button{flex:none;padding:7px 9px}
@@ -324,8 +300,6 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 .geomap{display:grid;grid-template-columns:repeat(12,1fr);gap:1px;margin:6px 0}
 .geomap i{aspect-ratio:1;background:#5b5566;display:flex;align-items:center;justify-content:center;font-size:11px}
 .geomap img{width:100%;height:100%;object-fit:contain}
-.card{position:relative}
-.card b.boost{position:absolute;top:2px;right:4px;color:#a6ff7a;font:bold 10px/12px sans-serif}
 .mole.sleep::after{content:"";position:absolute;right:-6px;bottom:100%;width:16px;height:16px;background:url(assets/ico_zzz.png) center/contain no-repeat;pointer-events:none}
 .mole.found::before{content:"";position:absolute;right:6px;bottom:100%;width:40px;height:40px;background:url(assets/ico_boost.png) 50% 24%/30px 30px no-repeat,url(assets/ico_bulle.png) center/contain no-repeat;pointer-events:none;animation:boostpret .4s ease-in-out infinite alternate}
 @keyframes boostpret{from{transform:scale(.95)}to{transform:scale(1.2)}}
@@ -340,11 +314,10 @@ body.wide #updbar{zoom:var(--ui);bottom:12px}
 img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertical-align:-.3em;display:inline-block;margin:0}
 .piece img.emo{width:40px!important;height:40px!important}
 .ach img.emo{width:30px!important;height:30px!important;vertical-align:middle}
-#speed{position:absolute;left:6px;top:calc(6px + env(safe-area-inset-top));display:flex;gap:2px;z-index:3}#speed button{min-width:27px;background:#1d1b38;border:1px solid #4b4580;border-radius:10px;padding:5px 3px;font-size:12px;font-weight:bold;line-height:1}#speed button.lock{opacity:.4}#speed button.on{background:#a66bff;border-color:#a66bff;color:#12102a}
 .cell.gold{outline:2px solid #ffd54a;outline-offset:-2px;animation:orfilon .5s infinite alternate}
 .cell.gold::after{content:"";position:absolute;inset:8%;background:url(assets/ico_goldvein.png) center/contain no-repeat;z-index:4;pointer-events:none}
 @keyframes orfilon{from{box-shadow:inset 0 0 4px #ffd54a}to{box-shadow:inset 0 0 18px #ffd54a}}
-#sheet .uprow>div.opt{background:#1f1d38;border:1px solid #37345f;border-radius:10px;padding:8px 10px}#sheet .uprow>.buys{display:flex;gap:6px;margin-top:6px}#sheet .buys>.opt{flex:1 1 0;width:auto;min-width:0;min-height:44px;margin:0;text-align:center}#sheet .buys>.opt small{display:inline;margin-left:5px}
+#sheet .uprow>div.opt{background:#38271a;border:1px solid #573b27;border-radius:10px;padding:8px 10px}#sheet .uprow>.buys{display:flex;gap:6px;margin-top:6px}#sheet .buys>.opt{flex:1 1 0;width:auto;min-width:0;min-height:44px;margin:0;text-align:center}#sheet .buys>.opt small{display:inline;margin-left:5px}
 /* veine géante : minerais à ramasser */
 .cell .vore{position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 30%,#ffd23f 50%,#ff9d0080 62%,#ff9d0000 72%);pointer-events:none;z-index:5;animation:vore .5s ease-in-out infinite alternate}
 .vore::before{content:"";position:absolute;inset:17%;background:var(--ore) center/contain no-repeat;filter:drop-shadow(0 1px 1px #000a)}
@@ -365,42 +338,153 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 @keyframes piece{to{top:-24px}}
 @keyframes pas{0%,24.9%{background-image:url(assets/merchant_walk_1.png)}25%,49.9%{background-image:url(assets/merchant_walk_2.png)}50%,74.9%{background-image:url(assets/merchant_walk_3.png)}75%,100%{background-image:url(assets/merchant_walk_4.png)}}
 .cell.fallen{outline:2px dashed #ffb627;outline-offset:-2px;animation:wobble .12s infinite alternate}
-#skills{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:6px}
-#skills button{position:relative;padding:4px 0;font-size:16px;line-height:1.1;border-color:#ffcf4a;overflow:hidden}
-#skills button small{display:block;font-size:9.5px;white-space:nowrap}
-#skills button.wait{border-color:#4a4680;opacity:.6}
-#skills button.live{background:#2f7d32;border-color:#a6ff7a;opacity:1}
-#skills button[hidden],#event[hidden]{display:none}
+#event[hidden]{display:none}
 #event{display:block;width:100%;margin-bottom:6px;padding:6px 9px;font-size:12px;text-align:left;background:#4a3410;border-color:#ffcf4a}
-#goal button{padding:3px 9px;margin-left:4px;background:#4b2f8f;border-color:#ffcf4a}
 section[data-region]:not([data-region="0"]) .cell.dirt{background-color:var(--rg);background-blend-mode:soft-light}
 section[data-region="1"]{--rg:#8fb4d6}section[data-region="2"]{--rg:#c98a78}section[data-region="3"]{--rg:#b79ad0}section[data-region="4"]{--rg:#86c2ae}
+
+/* ============ INTERFACE « MINE » (14.29) ============ */
+@font-face{font-family:Titre;src:url(assets/font_titre.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texte;font-weight:400;src:url(assets/font_texte.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Texte;font-weight:700;src:url(assets/font_texte_gras.woff2) format("woff2");font-display:swap}
+h1,h2,h3,.titre,.card b,.lh b,#coins,#mats,.price{font-family:Titre,system-ui,sans-serif;font-weight:400}
+button.on{color:#2a1705;background:#ffb53d;border-color:#ffb53d}
+header{padding:calc(8px + env(safe-area-inset-top)) 10px 8px;border-bottom:3px solid #573b27}
+body:not(.wide) h1{display:none}
+#bar{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#bar button{background:none;border:0;padding:0;display:flex;align-items:center;gap:3px;white-space:nowrap}
+body:not(.wide) #coins{font-size:min(22px,5.6vw)}#coins img{width:24px;height:24px}
+#mats{display:contents}#mats button{font-size:14px}body:not(.wide) #mats button{font-size:min(14px,3.6vw)}#mats img{width:17px;height:17px}
+#timebox{display:flex;flex-direction:column;align-items:center;gap:1px}
+#bar #speed{background:#17110d;border-radius:10px;padding:5px 10px;font:400 15px Titre,sans-serif}
+#clock{font-size:10px;line-height:1;opacity:.6;white-space:nowrap}
+#crew{display:flex;justify-content:space-between;align-items:flex-start;gap:4px;margin-top:8px}
+.who{display:flex;align-items:flex-start;gap:4px;min-width:0}
+.who[hidden]{display:none}
+.card{position:relative;display:flex;flex-direction:column;align-items:center;width:54px;background:none;border:0;padding:0;font-size:10px;line-height:1.15;text-align:center}
+.card::before{content:"";order:-1;box-sizing:border-box;width:46px;height:46px;border-radius:50%;border:3px solid transparent;background:linear-gradient(#46311f,#46311f) padding-box,conic-gradient(#ffb53d var(--e,100%),#17110d 0) border-box;margin-bottom:2px}
+.card::after{content:"";position:absolute;top:3px;left:50%;translate:-50% 0;width:40px;height:40px;border-radius:50%;background:var(--face) center/90% no-repeat}
+.card[data-crew="0"]{--face:url(assets/portrait_nova.png)}
+.card[data-crew="1"]{--face:url(assets/portrait_brick.png)}
+.card[data-crew="2"]{--face:url(assets/portrait_iris.png)}
+.card[data-crew="3"]{--face:url(assets/portrait_max.png)}
+.card[data-crew="4"]{--face:url(assets/portrait_rosa.png)}
+.card b{font-size:13px}
+.card .st{max-width:64px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d9c6a5}
+.card .bar{display:none}
+.card.locked{opacity:.55}.card.locked::after{background-image:url(assets/ui_lock.png);background-size:60%}
+.card.buy::before{border-color:#ffb53d;box-shadow:0 0 10px #ffb53d}
+.card.buy::after{background-image:var(--face)}
+.card b.boost{position:absolute;top:-3px;right:0;color:#a6ff7a;font:700 10px/12px Texte,sans-serif;z-index:1}
+.sk{width:42px;height:46px;border-radius:12px;background:#17110d;border:2px solid #ffb53d;padding:0;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;font-size:17px;line-height:1.1}
+.sk small{display:block;font-size:9px;white-space:nowrap}
+.sk.wait{border-color:#6b4b31;opacity:.6}.sk.live{background:#2f7d32;border-color:#a6ff7a}
+.sk[hidden]{display:none}
+/* à partir de 4 mineurs : la compétence passe sous le portrait, tout tient en largeur */
+#crew.many .who{flex-direction:column;align-items:center}
+#crew.many .sk{width:54px;height:32px;flex-direction:row;gap:2px}
+.lh{background:#17110d;border:0;font-size:12px;padding:6px 12px;color:#f6ead2}
+.lh b{font-size:15px}
+#dock{flex:none;background:#2a1d14;border-top:3px solid #573b27;min-width:0}
+#goalbar{display:flex;align-items:center;gap:8px;padding:7px 10px 0}
+#goalbar:not(:has(> :not([hidden]))){display:none}
+#goal{flex:1;min-width:0;background:none;border:0;border-radius:0;padding:0;margin:0;font-size:12px}
+#goal button{margin:2px 0 0 4px}
+#goalbar>button{flex:none;font:400 14px Titre,sans-serif;background:#ffb53d;color:#2a1705;border:0;border-radius:10px;padding:8px 10px;box-shadow:0 3px 0 #a8650f}
+#goalbar>button[hidden]{display:none}
+#goalbar #pactsbtn{background:#38271a;color:#f6ead2;box-shadow:0 3px 0 #17110d;border:1px solid #6b4b31}
+#goalbar #pactsbtn.live{background:#2f7d32;border-color:#a6ff7a}
+#event{margin:7px 10px 0;width:calc(100% - 20px)}
+#dock:has(#picker:not([hidden])) #goalbar,#dock:has(#mover:not([hidden])) #goalbar{display:none}
+nav{grid-template-columns:repeat(5,1fr);border:0;background:none;padding:5px 4px calc(6px + env(safe-area-inset-bottom))}
+nav button{background:none;border:0;font-weight:700;font-size:11px;color:#d9c6a5}
+nav button.on{background:none;color:#ffb53d}
+nav .ni{width:32px;height:32px}
+#picker,#mover{border-left:0!important}
+/* fiches : des lignes séparées plutôt que des cadres */
+#sheet{border-top:4px solid #8a5a35}
+#sheet h2{font:400 24px Titre,sans-serif;margin-bottom:8px}
+#sheet h2 button{background:none;border:0;color:#bfa98c;font-size:22px}
+#sheet h3{font-size:17px;letter-spacing:0;margin-top:16px;text-transform:none}
+#sheet .opt{background:none;border:0;border-bottom:1px solid #47321f;border-radius:0;padding:10px 2px;font-family:Titre,sans-serif;font-size:16px}
+#sheet .opt small{font:400 12px/1.35 Texte,sans-serif;color:#bfa98c;opacity:1;margin-top:2px}
+#sheet .opt .nb{font-size:13px}
+#sheet .opt.bld{display:flex;align-items:center;gap:11px}
+#sheet .bld img{width:48px;height:48px}
+#sheet .bld span{flex:1;min-width:0}
+.row2{display:flex;align-items:center;gap:11px;padding:9px 0;border-bottom:1px solid #47321f}
+.row2>img{width:48px;height:48px;flex:none;object-fit:contain}
+.row2>.txt{flex:1;min-width:0}
+.row2 .titre{display:block;font-size:16px;line-height:1.2}
+.row2 small{display:block;font-size:12px;color:#bfa98c}
+.row2.lock>img{filter:grayscale(1);opacity:.5}
+.row2 .price{flex:none;min-width:84px;min-height:40px;background:#ffb53d;color:#2a1705;border:0;border-radius:12px;box-shadow:0 3px 0 #a8650f;font-size:15px}
+.row2 .price:disabled{background:#4a382a;color:#bfa98c;box-shadow:0 3px 0 #17110d;opacity:1}
+.row2 .price small{color:inherit;font-size:11px}
+.row2.build small.desc{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.tools{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 2px}
+.seg3{display:inline-flex;background:#17110d;border-radius:12px;padding:3px}
+.seg3 button{background:none;border:0;padding:5px 14px;font:400 14px Titre,sans-serif;color:#bfa98c;border-radius:9px}
+.seg3 button.on{background:#6b4b31;color:#f6ead2}
+.tools .lien{background:none;border:0;color:#a8dde8;font-weight:700;font-size:12px}
+.tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.tiles button{background:#17110d;border:0;border-radius:12px;padding:8px 2px 6px;text-align:center;display:flex;flex-direction:column;align-items:center}
+.tiles img{width:34px;height:34px;object-fit:contain;margin:0}
+.tiles b{font:400 17px Titre,sans-serif}
+.tiles small{font-size:11px;line-height:1.15;color:#bfa98c}
+body:has(#veil.show):not(.xl) #toast{top:calc(6px + env(safe-area-inset-top));bottom:auto}
+#toast{bottom:calc(140px + env(safe-area-inset-bottom))}
+#updbar{bottom:calc(140px + env(safe-area-inset-bottom))}
+#banner{bottom:calc(150px + env(safe-area-inset-bottom))}
+/* petit téléphone ou gros nombres : les matériaux passent sur leur propre ligne */
+body:not(.wide) #bar.long{flex-wrap:wrap;row-gap:4px}body:not(.wide) #bar.long #mats{display:flex;order:3;width:100%;justify-content:space-between}body:not(.wide) #bar.long #mats button{font-size:14px}body:not(.wide) #bar.long #coins{font-size:22px}
+/* grand écran */
+body.wide h1 img{height:52px}
+body.wide #dock{grid-area:2/1;border:0;border-top:1px solid #573b27}
+body.wide header{border-bottom:0}
+body.wide #bar{flex-wrap:wrap;justify-content:flex-start;gap:12px;margin-top:8px}
+body.wide #coins{width:100%}
+body.wide #crew{flex-direction:column;align-items:stretch;gap:8px;margin-top:14px}
+body.wide .who,body.wide #crew.many .who{flex-direction:row;align-items:center;gap:10px}
+body.wide .card{flex:1;width:auto;display:grid;grid-template-columns:56px 1fr;align-items:center;text-align:left;font-size:12px}
+body.wide .card::before{grid-row:span 2;width:52px;height:52px;order:-1;margin:0}
+body.wide .card::after{left:26px;top:50%;translate:-50% -50%;width:46px;height:46px}
+body.wide .card b{font-size:17px;align-self:end}
+body.wide .card .st{max-width:none;align-self:start;min-height:16px}
+body.wide .card b.boost{font-size:11px}
+body.wide .sk,body.wide #crew.many .sk{width:44px;height:46px;flex-direction:column}
+body.wide nav{grid-template-columns:repeat(5,1fr);padding-inline:2px}
+/* très grand écran : la fiche reste ouverte à droite */
+body.xl #app{grid-template-columns:300px 560px 400px}
+body.xl header{grid-area:1/1/span 2/auto}
+body.xl main{grid-area:1/2/span 2}
+body.xl #veil{grid-area:1/3;position:static;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;background:#2a1d14;min-height:0;border-left:3px solid #573b27}
+body.xl #sheet,body.xl #sheet.low{zoom:1;flex:1;min-height:0;max-height:none;max-width:none;border:0;border-radius:0}
+body.xl #dock{grid-area:2/3;border-left:3px solid #573b27}
+body.xl #sheet h2 [data-act=close].auto{display:none}
 </style>
 </head>
 <body>
 <div id="app">
   <header>
-    <time id="clock" title="Heure réelle, celle de votre appareil"></time>
-    <div id="speed" role="group" aria-label="Vitesse du jeu"><button data-act="speed" data-v="1">x1</button><button data-act="speed" data-v="2">x2</button><button data-act="speed" data-v="3">x3</button></div>
     <h1><img src="assets/logo.png" alt="SUBZERO : ABYSS"></h1>
-    <div id="chips"></div>
-    <div id="goal" hidden></div>
-    <button id="event" data-act="event" hidden></button>
-    <div id="skills"><button data-act="skill" data-k="0" hidden></button><button data-act="skill" data-k="1" hidden></button><button data-act="skill" data-k="2" hidden></button><button data-act="skill" data-k="3" hidden></button><button data-act="skill" data-k="4" hidden></button><button data-act="pacts" hidden></button></div>
+    <div id="bar"><button id="coins" data-nav="bonus" aria-label="Mes bonus"></button><div id="mats"></div><div id="timebox"><button id="speed" data-act="speed" aria-label="Vitesse du jeu"></button><time id="clock" title="Heure réelle, celle de votre appareil"></time></div></div>
     <div id="crew"></div>
   </header>
   <main id="mine"></main>
+  <div id="dock">
+  <button id="event" data-act="event" hidden></button>
+  <div id="goalbar"><div id="goal" hidden></div><button id="goalgo" hidden></button><button id="pactsbtn" data-act="pacts" hidden></button></div>
   <nav>
-    <button data-nav="builds"><img class="ni" src="assets/ui_batiments.png" alt="">Bâtiments</button>
+    <button data-nav="builds"><img class="ni" src="assets/ui_batiments.png" alt="">Camp</button>
     <button data-nav="up"><img class="ni" src="assets/ui_atelier.png" alt="">Atelier</button>
     <button data-nav="stock"><img class="ni" src="assets/ui_stocks.png" alt="">Stocks</button>
-    <button data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt="">Musée</button>
     <button data-nav="ach"><img class="ni" src="assets/ui_succes.png" alt="">Succès<em id="achnew"></em></button>
-    <button data-nav="wiki"><span class="ni" id="wikiicon">📖</span>Encyclo</button>
-    <button data-nav="menu"><img class="ni" src="assets/ui_options.png" alt="">Options</button>
+    <button data-nav="plus"><img class="ni" src="assets/ui_options.png" alt="">Plus</button>
   </nav>
   <div id="picker" hidden><p></p><div><button data-pick="rect">▭ Rectangle</button><button data-pick="cancel">Annuler</button><button data-pick="clear">Tout effacer</button><button data-pick="ok" class="on">Valider</button></div></div>
   <div id="mover" hidden><p></p><button data-act="stopmove">Annuler le déplacement</button></div>
+  </div>
 </div>
 <div id="veil"><div id="sheet"></div></div>
 <div id="toast"></div>
@@ -412,7 +496,7 @@ section[data-region="1"]{--rg:#8fb4d6}section[data-region="2"]{--rg:#c98a78}sect
   <p>🎯 <b>Trois zones :</b> l'<b>entrée</b> en surface, le <b>camp</b> juste en dessous, puis la <b>couche 0</b>. Quand ses 144 cases sont cassées, la couche 1 la remplace, et ainsi de suite.</p>
   <p>⛏ La couche est la seule zone à miner. Vos mineurs creusent seuls ; touchez une case pour les y envoyer, ou touchez un mineur pour choisir sa zone ou l'envoyer couper du bois.</p>
   <p>🏗 Vous pouvez construire au camp dès la couche 0 et couper du bois. Les bâtiments se paient avec des briques : la Taillerie (20 cailloux) les fabrique. À partir de la couche 1, la taupe passe de temps en temps à partir de C10 : touchez-la.</p>
-  <p><small>Tous les 10 niveaux de profondeur, un gardien : touchez-le pour l'affaiblir. Les boutons sous les mineurs lancent leurs compétences. Jeu fermé, les mineurs travaillent à 75 % de leur vitesse pendant 2 h (plus avec l'Entrepôt), puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Options.</small></p>
+  <p><small>Tous les 10 niveaux de profondeur, un gardien : touchez-le pour l'affaiblir. Le bouton à côté d'un mineur lance sa compétence. Jeu fermé, les mineurs travaillent à 75 % de leur vitesse pendant 2 h (plus avec l'Entrepôt), puis vous attendent. L'Encyclo détaille tout, et ce texte reste dans Plus, puis Options.</small></p>
   <button class="on" data-act="introclose">C'est parti !</button>
 </div></div>
 <div id="splash" class="screen"><img src="assets/logo.png" alt="SUBZERO : ABYSS"><p>Chargement…</p></div>
@@ -2049,16 +2133,16 @@ function pactsHTML(){
 /** La rangée de compétences et l'annonce d'un événement. */
 function renderPlay(){
   renderVein();
-  const row=$("#skills").children;
   SKILLS.forEach((K,k)=>{
-    const w=S.workers[k], b=row[k]; b.hidden=!w; if(!w) return;
+    const w=S.workers[k], b=$("#crew").children[k].lastChild; b.hidden=!w; if(!w) return;
     const live=K.fx&&fxOn(K.fx);
     b.classList.toggle("live",!!live); b.classList.toggle("wait",!live&&!skillReady(w)); b.title=`${K.name} : ${K.text}`; b.setAttribute("aria-label",`${w.name}, ${K.name} : ${K.text}`);
     setHTML(b,`${K.icon}<small>${live?fmt(S.fx[K.fx]):w.cd>0?fmt(w.cd):w.sleep>0||w.away>0?"absent":"Prêt"}</small>`);
   });
-  const p=row[5]; p.hidden=S.level<3;
+  $("#crew").classList.toggle("many",S.workers.length>3||innerWidth<380);
+  const p=$("#pactsbtn"); p.hidden=S.level<3;
   if(!p.hidden){ const c=pacts(), all=[...c.list,c.week], ready=all.filter(x=>!x.done&&pactDone(x)>=x.goal).length;
-    p.classList.toggle("live",ready>0); setHTML(p,`📋<small>${ready?"À prendre":all.filter(x=>x.done).length+"/4"}</small>`); }
+    p.classList.toggle("live",ready>0); setHTML(p,`📋 ${ready?"À prendre":all.filter(x=>x.done).length+"/4"}`); }
   const e=$("#event"), left=ev.k?fmt(ev.t):""; e.hidden=!ev.k;
   if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Les tuiles qui tremblent vont tomber · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez les minerais sur la carte pour les ramasser (${ev.ores.size} restants) · ${left}`:`🧳 <b>Marchand de passage</b> à l’Entrée : touchez-le pour vendre votre surplus à ×1,5 · ${left}`);
 }
@@ -2384,7 +2468,6 @@ function wikiHTML(tab){
   return h;
 }
 // logo de l'encyclopédie, quand l'image existe ; sinon l'emoji reste
-{ const img=new Image(); img.className="ni"; img.alt=""; img.onload=()=>$("#wikiicon").replaceWith(img); img.src="assets/ui_encyclo.png"; }
 
 /* ============ LA TAUPE (moleSystem) : elle passe, on la touche, c'est la frénésie et le tunnel ============ */
 const MOLE_LEVEL=10;
@@ -2794,7 +2877,7 @@ function buildMine(){
     m.innerHTML='<i class="b"></i><i class="h"></i><i class="p"></i>'; return m;
   });
   $("#crew").innerHTML = CREW.map(([n,c],k)=>
-    `<button class="card" data-crew="${k}" style="--face:url(assets/portrait_${look(k)}.png)"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button>`).join("");
+    `<div class="who"><button class="card" data-crew="${k}"><b style="color:${c}"></b><div class="st"></div><div class="bar o"><i></i></div><div class="bar e"><i></i></div></button><button class="sk" data-act="skill" data-k="${k}" hidden></button></div>`).join("");
 }
 /** Tirer la surface à la souris (au doigt, le défilement est natif). Au départ, on montre le milieu du camp. */
 function dragPan(pan){
@@ -2846,8 +2929,9 @@ function stateTxt(w){
   return "En attente";
 }
 /** La consigne du début de partie, en haut de l'écran. */
+let goalGo=null; // [nom du bouton, fiche à ouvrir]
 function renderGoal(){
-  const el=$("#goal");
+  const el=$("#goal"); goalGo=null;
   let t="";
   if(S.choice) t=`🎁 Gardien vaincu ! <button data-act="perks">Choisir un bonus</button>`;
   else if(S.asc && !S.path) t=`🌠 Nouvelle vie : <button data-act="paths">Choisir une voie</button>`;
@@ -2857,30 +2941,32 @@ function renderGoal(){
   else t=nextGoal();
   el.hidden=!t;
   if(t) setHTML(el,t);
+  const go=$("#goalgo"); go.hidden=!goalGo;
+  if(goalGo){ setHTML(go,goalGo[0]); go.dataset.nav=goalGo[1]; }
 }
 /** Le prochain but utile : le moins cher de ce qui manque au camp, à l'équipe ou à la vitesse. */
 function nextGoal(){
   const list=[];
-  for(const k in BUILD) if(!built(k) && S.level>=BUILD[k].util && k!=="monument") list.push([buildPrice(k),BUILD[k].name,buildCost(k)]);
+  for(const k in BUILD) if(!built(k) && S.level>=BUILD[k].util && k!=="monument") list.push([buildPrice(k),BUILD[k].name,buildCost(k),["Construire","builds"]]);
   const m=S.workers.length+1;
-  if(m<=CREW.length) list.push(m<=places()?[recruitPrice(m),`recruter ${CREW[m-1][0]}`,recruitMats(m)]:[nextPrice(buildBase("food"),bLevel("food"),"food"),`Cantine niveau ${bLevel("food")+1}`,levelMats(bLevel("food")+1,"food")]);
-  const v=S.speedMax+1, u=SPEC.speed[v]; if(u && S.level>=20) list.push([u.coins,`vitesse x${v}`,{[u.alloy]:u.qty}]);
+  if(m<=CREW.length) list.push(m<=places()?[recruitPrice(m),`recruter ${CREW[m-1][0]}`,recruitMats(m),["Recruter","up"]]:[nextPrice(buildBase("food"),bLevel("food"),"food"),`Cantine niveau ${bLevel("food")+1}`,levelMats(bLevel("food")+1,"food"),["Améliorer","up"]]);
+  const v=S.speedMax+1, u=SPEC.speed[v]; if(u && S.level>=20) list.push([u.coins,`vitesse x${v}`,{[u.alloy]:u.qty},["Débloquer","up"]]);
   if(S.level>=ASC_MIN_LAYER-30 && !S.prest) list.push([floorPrice(),"1er étage du Monument",floorCost()]);
   if(!list.length) return canAscend()?"🌠 L'Ascension est prête : voyez le Monument.":`🎯 Prochain gardien : C${10*(Math.floor(S.level/10)+1)}.`;
-  const [cost,name,mats]=list.sort((a,b)=>a[0]-b[0])[0], miss=Object.entries(mats).filter(([r,q])=>have(r)<q);
+  const [cost,name,mats,go]=list.sort((a,b)=>a[0]-b[0])[0], miss=Object.entries(mats).filter(([r,q])=>have(r)<q);
+  if(go && !miss.length && S.coins>=cost) goalGo=go;
   return `🎯 Prochain : <b>${name}</b> · 🪙 ${short(Math.min(S.coins,cost))}/${short(cost)}${miss.length?" · manque "+miss.map(([r,q])=>`${short(Math.ceil(q-have(r)))} ${unit(r,2)}`).join(", "):S.coins>=cost?" ✅":""}`;
 }
 function render(){
   renderGoal();
   const sum=(list,src)=>list.reduce((a,n)=>a+(src[n]||0),0);
   const icon=n=>`<img class="ri" src="${resImg(n)}" alt="${n}">`;
-  setHTML($("#chips"),[
-    [`${coins(S.coins)}`],
-    [`${icon("Bois")}${short(S.res.Bois)}`], [`${icon("Charbon")}${short(S.res.Charbon)}`, false], [`${icon("Caillou")}${short(S.res.Caillou)}`], [`${icon("Brique")}${short(S.res.Brique)}`],
-    [`${ui("ore")}Minerais ${short(sum(METALS,S.res))}`], [`<img class="ri" src="assets/ico_lingot.png" alt="">Lingots ${short(sum(LINGOTS,S.goods))}`], [`${ui("alliage")}Alliages ${short(sum(ALLOYS,S.goods))}`]
-  ].map(([t,bad])=>`<span class="chip${bad?" bad":""}">${t}</span>`).join("")+`<button class="chip" data-nav="bonus">📊 Bonus</button>`);
-
-  for(const b of $("#speed").children){ const v=+b.dataset.v; b.classList.toggle("on",v===gameSpeed()); b.classList.toggle("lock",v>S.speedMax); }
+  setHTML($("#coins"),coins(S.coins));
+  setHTML($("#mats"),["Bois","Charbon","Caillou","Brique"].map(n=>`<button data-nav="stock" aria-label="${n}"><img src="${resImg(n)}" alt="">${short(S.res[n])}</button>`).join(""));
+  $("#bar").classList.toggle("long",innerWidth<380||$("#coins").textContent.length+$("#mats").textContent.length>21);
+  const sp=$("#speed"); if(sp.textContent!=="x"+gameSpeed()) sp.textContent="x"+gameSpeed();
+  const cur=panel&&({builds:"builds",up:"up",stock:"stock",res:"stock",ach:"ach",menu:"plus",plus:"plus",wiki:"plus",museum:"plus",bonus:"plus"})[panel.type];
+  for(const b of document.querySelectorAll("nav button")) b.classList.toggle("on",b.dataset.nav===cur);
   const pins=new Set(S.workers.map(w=>w.man));
   const zones=new Map();
   if(picking) picking.cells.forEach(i=>zones.set(i," zone sel z"+picking.k));
@@ -2893,11 +2979,11 @@ function render(){
       sec._level=S.level; sec.dataset.region=regionNo(); sec.firstChild.firstChild.textContent=LAYERS[L].name;
       cellsOf(L).forEach(i=>{ const el=cellEls[i]; if(KIND[i]==="gem") el.style.setProperty("--res",`url("${resImg(gemName(i))}")`); else el.style.removeProperty("--res"); el.className=""; });
     }
-    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : L===CAMP ? "Bâtiments" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(S.mole.here>0?"🐹 Touchez la taupe ! · ":S.mole.frenzy>0?`🐹 ×${moleFrenzy().toFixed(1)} · `:""):"")+`${mineDug()}/${MINE_CELLS}`;
+    const head = !L ? (skyState().night?"🌙 Nuit":"☀️ Jour") : L===CAMP ? "" : (L===MINE&&S.level>=6?`${TEMPS[layerTemp()]}${layerTemp()!=="mild"&&powered("clim")?" (climatisée)":""} · `:"")+(S.mole?(S.mole.here>0?"🐹 Touchez la taupe ! · ":S.mole.frenzy>0?`🐹 ×${moleFrenzy().toFixed(1)} · `:""):"")+`${mineDug()}/${MINE_CELLS}`;
     setHTML(sec.firstChild.lastChild, head);
     cellsOf(L).forEach(i=>{
       const el=cellEls[i], B=S.b[i]&&BUILD[S.b[i].t];
-      const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)?" target":"")+(pins.has(i)?" pinned":"")+(gold.i===i?" gold":"")+(S.boss===i?" boss"+(Date.now()<bossHit?" hit":""):"")+(ev.cells.has(i)?" fallen":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
+      const cls=cellClass(i,gas)+(moving===i?" moving":moving!==null&&canMove(moving,i)||placing&&canBuild(i)?" target":"")+(pins.has(i)?" pinned":"")+(gold.i===i?" gold":"")+(S.boss===i?" boss"+(Date.now()<bossHit?" hit":""):"")+(ev.cells.has(i)?" fallen":"")+(zones.get(i)||"")+(picking&&picking.corner===i?" corner":"");
       if(el.className!==cls){
         el.className=cls;
         const tex=L!==MINE?"":`assets/sol_${solOf(S.level)}.jpg`, st=el.style; // une case = une image entière du sol de la couche
@@ -2918,16 +3004,16 @@ function render(){
   if(drops){ drops.forEach(([i,d])=>cellEls[i].animate?.([{transform:`translateY(${-d*100}%)`},{transform:"none"}],{duration:450,easing:"ease-in"})); drops=null; }
 
   CREW.forEach(([name],k)=>{ // le prochain mineur, pas encore arrivé
-    const card=$("#crew").children[k], locked=!S.workers[k];
-    card.hidden=locked && k>S.workers.length;
+    const who=$("#crew").children[k], card=who.firstChild, locked=!S.workers[k];
+    who.hidden=locked && k>S.workers.length;
     const buy=locked && k<places() && canRecruit(k+1);
     card.classList.toggle("locked",locked && !buy); card.classList.toggle("buy",buy);
     card.children[2].hidden=true;
     card.children[3].hidden=locked;
     if(!locked) return;
     minerEls[k].remove(); card.title="";
-    card.children[0].textContent="● "+name; card.children[0]._t=null;
-    setHTML(card.children[1], ui("lock")+(k<places()?short(recruitPrice(k+1))+" or"+(buy?" · Recruter":""):"Cantine"));
+    card.children[0].textContent=name; card.children[0]._t=null; card.style.setProperty("--e","0%");
+    setHTML(card.children[1], k<places()?(buy?"Recruter":`${short(recruitPrice(k+1))} 🪙`):"Cantine");
   });
   S.workers.forEach((w,k)=>{
     const m=minerEls[k];
@@ -2940,13 +3026,15 @@ function render(){
     const cls = "miner "+st+(img?" img":"")+(skin?" skin"+(m._left?" left":""):""); if(m.className!==cls){ m.className=cls;
       m.style.animationDelay = st==="dig" ? `-${Date.now()%1000}ms` : ""; }
     m.style.backgroundImage = img?`url("${img}")`:"";
-    const card=$("#crew").children[k];
-    const label="● "+w.name; if(card.children[0]._t!==label) card.children[0].textContent=card.children[0]._t=label;
+    const card=$("#crew").children[k].firstChild;
+    const label=w.name; if(card.children[0]._t!==label) card.children[0].textContent=card.children[0]._t=label;
     const help=boosted(w);
-    setHTML(card.children[1], (feltTemp()==="hot"&&S.level>=6?"🔥 ":"")+icons(stateTxt(w))+(help?` <b class="boost">×${moleFrenzy().toFixed(1)}</b>`:""));
+    // sous le portrait : seulement ce qui sort de l'ordinaire (tout l'état sur grand écran)
+    const usual=w.state==="walk"||w.state==="dig"||w.state==="idle"&&!(w.away>0)&&!(w.malus>0);
+    setHTML(card.children[1], (feltTemp()==="hot"&&S.level>=6?"🔥 ":"")+(usual&&!document.body.classList.contains("wide")?"":icons(stateTxt(w).replace(/ \((En expédition )?/," (")))+(help?` <b class="boost">×${moleFrenzy().toFixed(1)}</b>`:""));
     m.classList.toggle("boost",help); if(help) m.dataset.boost=`×${moleFrenzy().toFixed(1)}`;
     const left=clamp(100-100*w.up/awake(w));
-    card.children[3].firstChild.style.width=left+"%";
+    card.children[3].firstChild.style.width=left+"%"; card.style.setProperty("--e",left+"%");
     card.title=`Énergie ${Math.round(left)} %`;
   });
   renderMole();
@@ -2955,6 +3043,8 @@ function render(){
   renderPicker();
   renderMover();
   renderSky();
+  // grand écran : la colonne de droite n'est jamais vide
+  if(document.body.classList.contains("xl") && !panel && !picking && moving===null && !placing) openPanel({type:"up"});
   renderSheet();
 }
 
@@ -3038,16 +3128,18 @@ function moveBuilding(to){
   moving=null; sfx("bloc_casse"); toast(`🚚 ${BUILD[S.b[to].t].name} déplacé.`,2500); save(); render();
 }
 function renderMover(){
-  const bar=$("#mover"); bar.hidden=moving===null;
-  if(moving===null) return;
+  const bar=$("#mover"), was=!bar.hidden; bar.hidden=moving===null&&!placing;
+  if(bar.hidden){ if(was && !picking) $("nav").hidden=false; return; }
   $("nav").hidden=true;
+  bar.querySelector("button").textContent=placing?"Annuler la construction":"Annuler le déplacement";
+  if(placing) return setHTML(bar.firstElementChild,`<b>Construire : ${BUILD[placing].name}</b><br>Touchez une case du camp entourée de vert.`);
   setHTML(bar.firstElementChild,`<b>Déplacer : ${S.b[moving]?BUILD[S.b[moving].t].name:DECK[S.deck[moving]].name}</b><br>Touchez une case entourée de vert. C'est gratuit.`);
 }
 
 /* ---------- choix d'une zone de minage ---------- */
 const selectable = i=>layerOf(i)===MINE && toMine(i);
 function startPicking(k){
-  closePanel(); moving=null;
+  closePanel(); moving=null; placing=null;
   picking={k,cells:new Set(S.workers[k].zone.filter(selectable)),rect:false,corner:null};
   layerEls[MINE].scrollIntoView({behavior:"smooth",block:"start"});
   render();
@@ -3086,16 +3178,35 @@ function renderPicker(){
 let panel = null; // {type:"cell",i} | {type:"up"|"stock"|"menu"}
 let armed = null;  // confirmation en deux touches
 /* ---------- onglet Bâtiments : tout ce qui est construit, couche par couche ---------- */
+/** Une ligne « à construire » : image, nom, ce que ça fait, prix. */
+function buildRow(key,act){
+  const B=BUILD[key], c=buildCost(key), lock=buildLock(key), n=count_(key), price=buildPrice(key), art=artOf(key,4)||artOf(key,1);
+  return `<div class="row2 build${lock?" lock":""}">${art?`<img src="${art}" alt="">`:""}<div class="txt"><span class="titre">${B.name}${n?` x${n}`:""}</span>`+
+    `<small class="desc">${lock?ui("lock")+lock:B.desc+(B.util>S.level?` · utile dès C${B.util}`:"")}</small>${lock?"":`<small>${costTxt(c)}</small>`}</div>`+
+    `<button class="price" data-act="${act}" data-b="${key}" ${!!lock||!affordable(c)||S.coins<price?"disabled":""}>${price?coins(price):"Gratuit"}</button></div>`;
+}
+/** Ce qu'on peut encore bâtir : un bâtiment unique déjà construit n'est plus proposé. */
+const buildList = ()=>{ const rank=k=>(buildLock(k)?2:0)+(BUILD[k].util>S.level?1:0); return Object.keys(BUILD).filter(k=>BUILD[k].multi||!built(k)).sort((a,b)=>rank(a)-rank(b)); };
 function buildsHTML(){
   const list=Object.keys(S.b).map(Number).sort((a,b)=>a-b);
-  let h=head('<img class="ni" src="assets/ui_batiments.png" alt=""> Bâtiments');
-  if(!list.length) return h+"<p>Aucun bâtiment pour l'instant. Touchez une case du camp pour construire.</p>";
-  for(const i of list){
-    const b=S.b[i], B=BUILD[b.t], art=artOf(b.t,artLevel(b.t));
-
-    h+=`<button class="opt bld" data-act="goto" data-i="${i}">${art?`<img src="${art}" alt="">`:`<i>${B.icon}</i>`}<span>${bName(i)}<small>${b.paused?"En pause":`Niveau ${lvOf(i)}`}</small></span></button>`;
+  let h=head("Camp");
+  if(list.length){
+    h+="<h3>Déjà construits</h3><div class=\"tiles\">";
+    for(const i of list){
+      const b=S.b[i], B=BUILD[b.t], art=artOf(b.t,artLevel(b.t));
+      h+=`<button data-act="goto" data-i="${i}">${art?`<img src="${art}" alt="">`:`<i>${B.icon}</i>`}<small>${bName(i)}<br>${b.paused?"En pause":`niv. ${lvOf(i)}`}</small></button>`;
+    }
+    h+="</div>";
   }
-  return h;
+  return h+"<h3>Construire</h3>"+buildList().map(k=>buildRow(k,"place")).join("");
+}
+let placing=null; // bâtiment choisi dans Camp, en attente de sa case
+/** La case du camp touchée reçoit le bâtiment choisi. */
+function placeBuilding(i){
+  const key=placing;
+  if(!canBuild(i)) return toast("Impossible ici : choisissez une case du camp entourée de vert.",2500);
+  if(buildLock(key)||!payBuild(key)){ placing=null; toast("Il manque des ressources."); return render(); }
+  S.b[i]=BUILD[key].multi?{t:key,lvl:startLvl(key)}:{t:key}; delete S.prog[i]; placing=null; sfx("batiment"); save(); render();
 }
 /** Aller à un bâtiment : sa couche à l'écran, sa fiche en dessous. */
 function gotoBuilding(i){
@@ -3105,7 +3216,7 @@ function gotoBuilding(i){
   cellEls[i].scrollIntoView({behavior:"smooth",block:"start"});
 }
 function openPanel(p){
-  picking=null; moving=null;
+  picking=null; moving=null; placing=null;
   if(p.type==="miner") count("poke");
   panel=p; armed=null; $("#sheet")._h=null;
   $("#veil").classList.add("show"); $("#sheet").classList.toggle("low",!!p.low); renderSheet();
@@ -3146,7 +3257,7 @@ function monumentHTML(){
   return `<p>Étages : <b>${n-1}</b>. Toute la production : <b>×${short(Math.pow(2,S.prest))}</b>.</p>${n>1?`<div class="floors">${tower}</div>`:""}`+
     opt("floor",`🗿 Construire l'étage ${n}`,priceTxt(floorPrice())+" · "+costTxt(c),S.coins<floorPrice()||!affordable(c))+ascHTML();
 }
-const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
+const head = t=>`<h2><span>${t}</span><button data-act="close" class="${panel?.type==="up"?"auto":""}" aria-label="Fermer">✕</button></h2>`;
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
 
 const gearSummary = w=>STUFF.PIECES.map(p=>`${PIECE[p].icon} ${lvl(w,p)||"–"}`).join("  ");
@@ -3160,23 +3271,30 @@ function gearHTML(k,tab="mains"){
   if(!list.length) h+=`<p>${L>=GEAR_MAX?"Palier maximum.":`Montez le Vestiaire au niveau ${L/2} pour l'alliage suivant.`}</p>`;
   return h;
 }
-/** Une ligne d'amélioration : le niveau actuel à gauche, les achats +1, +10 et max en dessous. */
-function upRow(act,key,title,sub,base,L){
+const buyN = ()=>[1,10,"max"].includes(OPTS.buyN)?OPTS.buyN:1;
+const buySeg = ()=>`<div class="seg3" role="group" aria-label="Combien de niveaux">${[[1,"+1"],[10,"+10"],["max","Max"]].map(([v,t])=>`<button data-act="buyn" data-v="${v}" class="${buyN()===v?"on":""}">${t}</button>`).join("")}</div>`;
+/** Une ligne d'amélioration : image, niveau, effet, ressources, et le prix des niveaux choisis (+1, +10 ou max). */
+function upRow(act,key,title,sub,base,L,img){
   const miner=act!=="upb", data=miner?`data-k="${key}"`:`data-r="${key}"`;
-  const mats=miner?minerMats(L+1):levelMats(L+1,typeOf(key));
-  const price=nextPrice(base,L,miner?null:typeOf(key));
-  const count=n=>miner?planMiner(key,n).n:plan(key,n).n;
-  const buy=(n,label,ok,small="")=>`<button class="opt" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${label}${small?`<small>${small}</small>`:""}</button>`;
-  const one=S.coins>=price && affordable(mats), many=one?count("max"):0;
-  return `<div class="uprow"><div class="opt">${title}<small>${sub}<br>+1 : ${priceTxt(price)} · ${costTxt(mats)}</small></div>`+
-    `<div class="buys">${buy(1,"+1",one)}${buy(10,"+10",one && count(10)===10)}${buy("max","max",one,many?`+${many}`:"")}</div></div>`;
+  const n=buyN(), priceAt=l=>nextPrice(base,l,miner?null:typeOf(key)), matsAt=l=>miner?minerMats(l):levelMats(l,typeOf(key));
+  let cost=priceAt(L), mats=matsAt(L+1), levels=1, ok;
+  if(n===10){
+    mats={}; cost=0; levels=10;
+    for(let k=0;k<10;k++){ cost+=priceAt(L+k); for(const [r,q] of Object.entries(matsAt(L+k+1))) mats[r]=(mats[r]||0)+q; }
+    ok=(miner?planMiner(key,10):plan(key,10)).n===10;
+  } else {
+    ok=S.coins>=cost && affordable(mats);
+    if(n==="max" && ok){ const p=miner?planMiner(key,"max"):plan(key,"max"); cost=p.cost; mats=p.mats; levels=p.n; }
+  }
+  return `<div class="row2 uprow">${img?`<img src="${img}" alt="">`:""}<div class="txt"><span class="titre">${title}</span><small>${sub}</small><small>${costTxt(mats)}</small></div>`+
+    `<button class="price" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${levels>1?`<small>+${levels}</small> `:""}${coins(cost)}</button></div>`;
 }
 const recruitHTML = ()=>{
   const m=S.workers.length+1;
   if(m>CREW.length) return "";
   return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m}) · puis ${priceTxt(recruitPrice(m))} · ${costTxt(recruitMats(m))}`:`${priceTxt(recruitPrice(m))} · ${costTxt(recruitMats(m))}`,m>places()||!canRecruit(m));
 };
-const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} niveau ${pickLvl(w)}`,`force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
+const minerRow = (w,k)=>upRow("upminer",k,`${esc(w.name)}, niveau ${pickLvl(w)}`,`force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w),`assets/portrait_${look(k)}.png`);
 const tileFmt = s=>s<.1?"&lt; 0,1 s":s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(key){
   const t=typeOf(key), one=typeof key==="number";
@@ -3184,7 +3302,7 @@ function levelOpt(key){
   const L=lvOf(key), B=BUILD[t], next=10*(Math.floor(L/10)+1);
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next,t)).map(([c,q])=>`${short(q)} ${unit(c,q)}`).join(", ")}`:"";
   const does=EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:"";
-  let h=upRow("upb",key,`${one?bName(key):B.name} niveau ${L}`,does+palier,buildBase(t),L);
+  let h=upRow("upb",key,`${one?bName(key):B.name}, niveau ${L}`,does+palier,buildBase(t),L,artOf(t,artLevel(t)));
   if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : chaque appui sur un mineur assommé retire 10 s.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Chaque appui sur un mineur assommé retire 10 s au lieu de 5 · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
@@ -3209,9 +3327,11 @@ const levelsHTML = ()=>{
     .flatMap(t=>BUILD[t].multi?copies(t):[t]);
   const rows=[...S.workers.map((w,k)=>({key:k,miner:true,html:minerRow(w,k)})),...list.map(key=>({key,miner:false,html:levelOpt(key)}))].filter(r=>r.html);
   if(sort!=="def"){ rows.forEach(r=>r.v=sortValue(r.key,r.miner,sort)); rows.sort((a,b)=>a.v===b.v?0:a.v===null?1:b.v===null?-1:(a.v-b.v)*dir); }
-  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p><button class="opt" data-nav="bonus">📊 Mes bonus<small>Total des mineurs et des fours, avec le détail</small></button>`+speedHTML()+recruitHTML()+
-    `<h3>TRIER</h3><div class="wtabs sorts">${SORTS.map(([k,t])=>`<button data-act="usort" data-s="${k}" class="${sort===k?"on":""}">${t}${sort===k&&k!=="def"?(dir>0?" ↑":" ↓"):""}</button>`).join("")}</div>`+
-    rows.map(r=>r.html).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>");
+  const name=SORTS.find(([k])=>k===sort)[1]+(sort!=="def"?(dir>0?" ↑":" ↓"):"");
+  return `<div class="tools">${buySeg()}<button class="lien" data-act="sortmenu">Trier : ${name}</button></div>`+
+    (panel.sortOpen?`<div class="wtabs sorts">${SORTS.map(([k,t])=>`<button data-act="usort" data-s="${k}" class="${sort===k?"on":""}">${t}</button>`).join("")}</div>`:"")+
+    rows.map(r=>r.html).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>")+
+    `<h3>Vitesse, recrues et bonus</h3><p><small>Force du camp x${short(campPower())}.</small></p>`+speedHTML()+recruitHTML()+`<button class="opt" data-nav="bonus">📊 Mes bonus<small>Total des mineurs et des fours, avec le détail</small></button>`;
 };
 function treeHTML(){
   const grow=S.cut.length?` Prochain dans ${dur(Math.min(...S.cut))}.`:"";
@@ -3246,7 +3366,7 @@ function cellHTML(i){
     const B=BUILD[b.t];
     h=head(`${bName(i)} · niveau ${lvOf(i)}`)+makingHTML(i)+h+`<p>${B.desc}.</p>`;
     if(NOW[b.t]) h+=`<p class="help">📌 <b>Maintenant (niveau ${lvOf(i)})</b> : ${NOW[b.t](lvOf(i))}</p>`;
-    h+=levelOpt(B.multi?i:b.t);
+    const up=levelOpt(B.multi?i:b.t); if(up) h+=`<div class="tools">${buySeg()}</div>`+up;
     if(b.t==="food") h+=`<p>${S.workers.length} mineur(s) pour ${places()} place(s).</p>`;
     if(b.t==="power") h+=gridHTML();
     if(b.t==="dorm") h+=`<p>Sommeil actuel : ${dur(sleepTime())} toutes les ${dur(AWAKE)} de travail.</p>`;
@@ -3274,23 +3394,15 @@ function cellHTML(i){
       opt("all","Envoyer toute l'équipe","Plusieurs mineurs sur la même case = plus rapide");
   }
   if(canBuild(i)){
-    h+=`<p><b>Construire ici</b></p>`;
-    const rank=([,B])=>B.util>S.level?1:0;
-    // un bâtiment unique déjà construit n'est plus proposé
-    const list=Object.entries(BUILD).filter(([k,B])=>B.multi||!built(k)).sort((a,b)=>rank(a)-rank(b));
-    for(const [key,B] of list){
-      const c=buildCost(key), lock=buildLock(key);
-      const n=count_(key);
-      h+=opt("build",B.name+(n?` <b class="nb">x${n}</b>`:""), lock?ui("lock")+lock:`${buildPrice(key)?priceTxt(buildPrice(key))+" · ":""}${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c)||S.coins<buildPrice(key), `data-b="${key}"`);
-    }
+    h+=`<h3>Construire ici</h3>`+buildList().map(k=>buildRow(k,"build")).join("");
   }
   return h;
 }
 function upHTML(){
   const team=S.workers.map((w,k)=>opt("wood",`${w.job==="wood"?"🪓":"⛏"} ${esc(w.name)}`,w.job==="wood"?"Coupe du bois : touchez pour le renvoyer creuser":"Creuse : touchez pour l'envoyer au bois",false,`data-k="${k}"`)).join("");
-  return head(ui("atelier")+"Atelier")+levelsHTML()+`<h3>LA TAUPE</h3>`+(S.mole
+  return head("Atelier")+levelsHTML()+`<h3>La taupe</h3>`+(S.mole
       ? moleHTML()+`<p><small>Niche niveau ${moleN()} : ×${SPEC.mole.mult(moleN()).toFixed(2)} et ${SPEC.mole.burst(moleN())} tuiles à chaque passage${sq("niche")>=SPEC.mole.auto?", sans rien toucher":""}.</small></p>`
-      : `<p>Pas encore là. Elle arrive à la couche C${MOLE_LEVEL}, ou dès que vous construisez la Niche de la taupe.</p>`)+`<h3>L'ÉQUIPE</h3><p><small>${S.workers.length} mineur(s) · ${places()} place(s) à la Cantine · 🌲 ${standing()}/${TREE_COUNT}</small></p>`+team+(built("wardrobe")?gearList():"");
+      : `<p>Pas encore là. Elle arrive à la couche C${MOLE_LEVEL}, ou dès que vous construisez la Niche de la taupe.</p>`)+`<h3>L'équipe</h3><p><small>${S.workers.length} mineur(s) · ${places()} place(s) à la Cantine · 🌲 ${standing()}/${TREE_COUNT}</small></p>`+team+(built("wardrobe")?gearList():"");
 }
 /** Tout ce qui multiplie le minage, les fours et les gains, avec le détail. */
 function bonusHTML(){
@@ -3315,11 +3427,17 @@ function bonusHTML(){
     `<h3>GAINS</h3>`+rows([["🪙 Pièces par case",coinMult()],["📦 Minerai par case",wagonMult()*oreBonus()]]);
 }
 function stockHTML(){
-  const btn=n=>`<button class="res" data-act="res" data-n="${n}">${goodsImg(n)}<span>${n}</span><b>${short(have(n))}</b></button>`;
-  const list=["Bois","Charbon","Caillou","Brique",...METALS.filter((m,k)=>k===0||S.res[m]>0),...GOODS.filter(g=>S.goods[g]>0)];
-  return head(ui("stocks")+"Stocks")+`<p>Touchez une ressource pour voir à quoi elle sert.</p><p><small>Place : ${short(storage()*ORE_STORE)} de chaque minerai, ${short(storage())} des autres ressources (Entrepôt : ×1,25 par niveau). Minerai ou cailloux en trop : vendus au quart du prix.</small></p><div class="reslist">${list.map(btn).join("")}</div>`+
-    `<h3>ÉNERGIE</h3><p>Les ateliers demandent ${dec(requiredMW())} MW, rendement ${Math.round((S.eta??1)*100)} %.</p>`+
-    `<button class="opt" data-nav="museum"><img class="ni" src="assets/ui_musee.png" alt=""> Musée<small>${S.fossils.length} fossile(s)</small></button>`;
+  const tile=n=>`<button data-act="res" data-n="${n}">${goodsImg(n)}<b>${short(have(n))}</b><small>${n.replace(/^Lingot d(e |')/,"")}</small></button>`;
+  const group=(t,list)=>list.length?`<h3>${t}</h3><div class="tiles">${list.map(tile).join("")}</div>`:"";
+  return head("Stocks")+group("Matériaux",["Bois","Charbon","Caillou","Brique"])+group("Minerais",METALS.filter((m,k)=>k===0||S.res[m]>0))+
+    group("Lingots",LINGOTS.filter(g=>S.goods[g]>0))+group("Alliages",ALLOYS.filter(g=>S.goods[g]>0))+
+    `<p><small>Touchez une ressource pour voir à quoi elle sert. Place : ${short(storage()*ORE_STORE)} de chaque minerai, ${short(storage())} des autres (Entrepôt : ×1,25 par niveau). Minerai ou cailloux en trop : vendus au quart du prix.</small></p>`+
+    `<p><small>⚡ Les ateliers demandent ${dec(requiredMW())} MW, rendement ${Math.round((S.eta??1)*100)} %.</small></p>`;
+}
+function plusHTML(){
+  const row=(nav,img,title,sub)=>`<button class="opt bld" data-nav="${nav}"><img src="assets/${img}.png" alt=""><span>${title}<small>${sub}</small></span></button>`;
+  return head("Plus")+row("bonus","ico_boost","Mes bonus","Total des mineurs et des fours")+(S.level>=3?row("pacts","ico_contrat","Contrats","Du jour et de la semaine"):"")+
+    row("museum","ui_musee","Musée",`${S.fossils.length} fossile(s)`)+row("wiki","ui_encyclo","Encyclopédie","Minerais, bâtiments, personnages")+row("menu","ui_options","Options","Son, écran, sauvegarde, nouveautés");
 }
 function backHTML({away,mined,from,to,log,won}){
   const loot=Object.entries(log.loot).filter(([,q])=>q>=1).map(([n,q])=>`${n} +${short(q)}`).join(" · ");
@@ -3522,6 +3640,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.29","31/12/2026",["Nouvelle interface aux couleurs de la mine : moins de cadres, la mine prend plus de place","En bas : Camp, Atelier, Stocks, Succès et Plus (Mes bonus, Contrats, Musée, Encyclopédie, Options)","La compétence de chaque mineur est à côté de son portrait ; la vitesse se change d’un appui en haut à droite","Camp : choisissez un bâtiment puis touchez sa case","Atelier : un seul choix +1, +10 ou Max pour toutes les améliorations","Sur grand écran, l’Atelier reste ouvert à droite"]],
   ["14.28","31/12/2026",["Sur la fiche d’un mineur assommé, un bouton « Réveiller » (comme pour un mineur endormi)","Vos appuis en trop, quand il repart, n’ouvrent plus la construction au camp"]],
   ["14.27","31/12/2026",["Les boutons d'amélioration de la Taillerie, des Fonderies, de la Scierie et de la Centrale comptent vos bonus : mêmes chiffres qu'en haut de la fiche"]],
   ["14.26","31/12/2026",["Les ateliers demandent 10 MW par niveau au lieu de 2 : la Centrale brûle bien plus de charbon"]],
@@ -3884,7 +4003,7 @@ function renderSheet(){
   if(!panel || (pressing && $("#sheet")._h)) return;
   if(panel.type==="miner") return renderMiner(panel.k);
   const t=panel.type;
-  const h = t==="builds"?buildsHTML() : t==="mole"?moleSheet() : t==="cell"?cellHTML(panel.i) : t==="up"?upHTML() : t==="stock"?stockHTML() : t==="bonus"?bonusHTML() : t==="back"?backHTML(panel)
+  const h = t==="builds"?buildsHTML() : t==="plus"?plusHTML() : t==="mole"?moleSheet() : t==="cell"?cellHTML(panel.i) : t==="up"?upHTML() : t==="stock"?stockHTML() : t==="bonus"?bonusHTML() : t==="back"?backHTML(panel)
     : t==="museum"?museumHTML() : t==="gear"?gearHTML(panel.k,panel.tab) : t==="res"?resHTML(panel.n,panel.from) : t==="ach"?achHTML(panel.filter) : t==="wiki"?wikiHTML(panel.tab||"res") : t==="perks"?perksHTML() : t==="paths"?head("🌠 Votre voie")+pathsHTML() : t==="pacts"?pactsHTML() : menuHTML();
   const sheet=$("#sheet"), changed=sheet._h!==h; setHTML(sheet,h);
   paintMaking();
@@ -3905,9 +4024,8 @@ function act(btn){
   if(a==="trader"){ trade(); save(); return render(); }
   if(a==="rouse"){ const k=+btn.dataset.k; if(S.workers[k]?.malus>0) wake(k); else rouse(k); save(); return render(); }
   if(a==="speed"){
-    const v=+btn.dataset.v;
-    if(v>S.speedMax) return openPanel({type:"up"});
-    S.speed=v; save(); return render();
+    if(S.speedMax<2) return openPanel({type:"up"});
+    S.speed=gameSpeed()>=S.speedMax?1:gameSpeed()+1; save(); return render();
   }
   if(a==="buyspeed"){ if(buySpeed(+btn.dataset.v)){ sfx("amelioration"); save(); } return render(); }
   if(a==="sell"){ if(sell(btn.dataset.n,+btn.dataset.q)){ sfx("coffre",.2); save(); } return render(); }
@@ -3943,6 +4061,9 @@ function act(btn){
   if(a==="mm"){ S.mm=btn.dataset.m; save(); return render(); }
   if(a==="floor"){ if(built("monument") && S.coins>=floorPrice() && pay(floorCost())){ S.coins-=floorPrice(S.prest+1); S.prest++; sfx("batiment"); save(); } return render(); }
   if(a==="goto") return gotoBuilding(+btn.dataset.i);
+  if(a==="place"){ closePanel(); placing=btn.dataset.b; layerEls[CAMP].scrollIntoView({behavior:"smooth",block:"start"}); return render(); }
+  if(a==="buyn"){ OPTS.buyN=btn.dataset.v==="max"?"max":+btn.dataset.v; saveOpts(); return renderSheet(); }
+  if(a==="sortmenu"){ panel.sortOpen=!panel.sortOpen; return renderSheet(); }
   if(a==="see"){ const w=S.workers[+btn.dataset.k]; closePanel(); return cellEls[w.pos].scrollIntoView({behavior:"smooth",block:"center"}); }
   if(a==="cell") return openPanel({type:"cell",i:S.workers[+btn.dataset.k].pos});
   if(a==="auto"){ const w=S.workers[+btn.dataset.k]; w.man=null; w.goal=null; w.zone=[]; w.aim=null; save(); return render(); }
@@ -3954,7 +4075,7 @@ function act(btn){
   if(a==="check") return checkUpdate();
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
-  if(a==="stopmove"){ moving=null; return render(); }
+  if(a==="stopmove"){ moving=null; placing=null; return render(); }
   if(a==="usort"){ const k=btn.dataset.s; OPTS.sortDir=OPTS.sort===k&&OPTS.sortDir!==-1?-1:1; OPTS.sort=k; saveOpts(); return renderSheet(); }
   if(a==="achfilter"){ panel.filter=btn.dataset.f; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="achseen"){
@@ -4040,6 +4161,7 @@ document.addEventListener("click",e=>{
     return endPicking(b.dataset.pick==="ok");
   }
   if(b.dataset.i!==undefined && moving!==null) return moveBuilding(+b.dataset.i);
+  if(b.dataset.i!==undefined && placing) return placeBuilding(+b.dataset.i);
   if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
   if(ev.k==="vein" && ev.ores.has(+b.dataset.i)){ pickOre(+b.dataset.i); save(); return render(); }
   if(gold.i!==null && +b.dataset.i===gold.i){ takeGold(); save(); return render(); }
@@ -4077,10 +4199,14 @@ document.addEventListener("keydown",e=>{ if(e.target.id==="mname" && e.key==="En
 const wideScreen=matchMedia("(min-width:900px) and (min-height:560px)");
 /** Sur PC, agrandit l'interface selon la fenêtre ; le téléphone garde sa mise en page. */
 function fitScreen(){
-  const wide=wideScreen.matches, ui=wide?clamp(Math.min(innerWidth/880,innerHeight/720),1,2):1;
-  document.body.classList.toggle("wide",wide);
+  const wide=wideScreen.matches, xl=wide && innerWidth>=1200;
+  const ui=wide?clamp(Math.min(innerWidth/(xl?1260:880),innerHeight/720),1,2):1;
+  document.body.classList.toggle("wide",wide); document.body.classList.toggle("xl",xl);
   document.documentElement.style.setProperty("--ui",ui);
   $("#app").style.height=wide?innerHeight/ui+"px":"";
+  // très grand écran : la fiche entre dans la grille, à droite de la mine
+  const veil=$("#veil"), home=xl?$("#app"):document.body;
+  if(veil.parentNode!==home) home===document.body?$("#app").after(veil):home.append(veil);
 }
 addEventListener("resize",fitScreen);
 fitScreen();
