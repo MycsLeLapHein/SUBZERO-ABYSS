@@ -977,6 +977,8 @@ const short = n=>{
   return (n>=100?String(Math.floor(n)):n.toFixed(n>=10?1:2).replace(".",","))+" "+u[k];
 };
 const coins = n=>`🪙 ${short(n)}`;
+/** Un prix en pièces : s'il en manque, on dit entre parenthèses ce qu'on a, comme pour les ressources. */
+const priceTxt = n=>coins(n)+(S.coins<n?` (vous : ${short(S.coins)})`:"");
 /** Paliers de prix (Mycs, 28/12) : C0(T) = 15 × 38^(T−1). */
 const PRICE_TIER={cutter:1,sawmill:1,warehouse:1,food:1, charbo:2,smelter:2,cart:2, infirm:2.2,power:2.4,forge:2.6,pump:2.7,dorm:2.8,
   ref:3,wardrobe:3.2,fan:3.4,niche:3.5,clim:3.6,geo:3.7,tavern:3.8,counter:4,lift:4.2,well:4.25,market:4.3,museum:4.4,lab:4.7,o2:5.5,monument:5.2};
@@ -3111,7 +3113,7 @@ function monumentHTML(){
   const c=floorCost(), n=S.floors+S.prest+1;
   const tower=Array.from({length:Math.min(n-1,30)},(_,k)=>`<i style="width:${Math.max(34,160-k*4)}px"></i>`).join("");
   return `<p>Étages : <b>${n-1}</b>. Toute la production : <b>×${short(Math.pow(2,S.prest))}</b>.</p>${n>1?`<div class="floors">${tower}</div>`:""}`+
-    opt("floor",`🗿 Construire l'étage ${n}`,coins(floorPrice())+" · "+costTxt(c),S.coins<floorPrice()||!affordable(c))+ascHTML();
+    opt("floor",`🗿 Construire l'étage ${n}`,priceTxt(floorPrice())+" · "+costTxt(c),S.coins<floorPrice()||!affordable(c))+ascHTML();
 }
 const head = t=>`<h2><span>${t}</span><button data-act="close">✕</button></h2>`;
 const opt = (act,title,sub,dis,extra="")=>`<button class="opt" data-act="${act}" ${extra} ${dis?"disabled":""}>${title}<small>${sub}</small></button>`;
@@ -3135,13 +3137,13 @@ function upRow(act,key,title,sub,base,L){
   const count=n=>miner?planMiner(key,n).n:plan(key,n).n;
   const buy=(n,label,ok,small="")=>`<button class="opt" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${label}${small?`<small>${small}</small>`:""}</button>`;
   const one=S.coins>=price && affordable(mats), many=one?count("max"):0;
-  return `<div class="uprow"><div class="opt">${title}<small>${sub}<br>+1 : ${coins(price)} · ${costTxt(mats)}</small></div>`+
+  return `<div class="uprow"><div class="opt">${title}<small>${sub}<br>+1 : ${priceTxt(price)} · ${costTxt(mats)}</small></div>`+
     `<div class="buys">${buy(1,"+1",one)}${buy(10,"+10",one && count(10)===10)}${buy("max","max",one,many?`+${many}`:"")}</div></div>`;
 }
 const recruitHTML = ()=>{
   const m=S.workers.length+1;
   if(m>CREW.length) return "";
-  return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m}) · puis ${coins(recruitPrice(m))} · ${costTxt(recruitMats(m))}`:`${coins(recruitPrice(m))} · ${costTxt(recruitMats(m))}`,m>places()||!canRecruit(m));
+  return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m}) · puis ${priceTxt(recruitPrice(m))} · ${costTxt(recruitMats(m))}`:`${priceTxt(recruitPrice(m))} · ${costTxt(recruitMats(m))}`,m>places()||!canRecruit(m));
 };
 const minerRow = (w,k)=>upRow("upminer",k,`⛏ ${esc(w.name)} niveau ${pickLvl(w)}`,`force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w));
 const tileFmt = s=>s<.1?"&lt; 0,1 s":s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
@@ -3156,7 +3158,7 @@ function levelOpt(key){
   return h;
 }
 const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
-  return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${coins(u.coins)} · ${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
+  return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${priceTxt(u.coins)} · ${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
 /** Tri de l'Atelier (Mycs) : par niveau, ou par coût du prochain niveau, du moins cher au plus cher. */
 const SORTS=[["def","Par défaut"],["up","Niveau ↑"],["down","Niveau ↓"],["coins","Coût pièces"],["ingot","Coût lingots"],["alloy","Coût alliages"]];
 function sortValue(key,miner,sort){
@@ -3235,7 +3237,7 @@ function cellHTML(i){
     for(const [key,B] of list){
       const c=buildCost(key), lock=buildLock(key);
       const n=count_(key);
-      h+=opt("build",B.name+(n?` <b class="nb">x${n}</b>`:""), lock?ui("lock")+lock:`${buildPrice(key)?coins(buildPrice(key))+" · ":""}${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c)||S.coins<buildPrice(key), `data-b="${key}"`);
+      h+=opt("build",B.name+(n?` <b class="nb">x${n}</b>`:""), lock?ui("lock")+lock:`${buildPrice(key)?priceTxt(buildPrice(key))+" · ":""}${costTxt(c)} — ${B.desc}${B.util>S.level?` · utile dès C${B.util}`:""}`, !!lock||!affordable(c)||S.coins<buildPrice(key), `data-b="${key}"`);
     }
   }
   return h;
@@ -3476,6 +3478,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.20","31/12/2026",["Quand il manque des pièces d'or, le prix le dit entre parenthèses : « (vous : …) »"]],
  ["14.19","31/12/2026",["Atelier : on peut trier les améliorations par niveau, ou par coût en pièces, en lingots ou en alliages"]],
   ["14.18","31/12/2026",["L'Ascension et ses bonus ne sont plus dans l'Atelier : ils sont dans la fiche du Monument","Après une Ascension, le Monument ne peut plus être démoli"]],
   ["14.17","31/12/2026",["La veine géante donne surtout les minerais qui manquent à vos prochaines améliorations et fabrications"]],
