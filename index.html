@@ -1204,14 +1204,20 @@ const bestWith = (i,n)=>copies(S.b[i].t).reduce((a,j)=>j===i?a:Math.max(a,lvOf(j
 /** Niveau de départ d'un exemplaire neuf (Mémoire des galeries). */
 const startLvl = t=>["cutter","sawmill","warehouse"].includes(t)?1+5*upLvl("memoire"):1;
 const powerCap = n=>25*n*Math.pow(1.15,n/10);
+/* Débits par seconde de jeu, tous bonus compris : la fiche, les boutons, la barre et les fours lisent les mêmes. */
+const ovenBoost = ()=>(1+.08*sq("fan"))*globalMult()*(1+.15*upLvl("trempe"))*(S.perk==="fours"?1.6:1)*(S.path==="fondeur"?2:1);
+const ingotRate = n=>GAPS.ingotRate*Math.pow(n,1.05)*ovenBoost()*(S.eta??1);
+const brickRate = n=>.5*Math.pow(n,1.05)*globalMult()*cutterEta();
+/** Version courte pour les boutons : « 123 lingots/s ». */
+const perSec = (r,u)=>{ const v=r*PACE*gameSpeed(); return v>=1?`${dec(v)} ${u}${v>=2&&u!=="bois"?"s":""}/s`:`1 ${u} toutes les ${fmt(1/v)}`; };
 /** Ce que donne un bâtiment à un niveau donné (fiches). */
 const EFFECT={
   forge:n=>`pioche ×${short(forgeMult(n))}`, cart:n=>`minerai ×${(1+.03*S.level*(1+.10*(n-1))).toFixed(1)} à cette couche`,
   food:n=>`${Math.min(5,n)} place(s), vitesse +${4*n} %`, warehouse:(n,i)=>`stock ${short(storage(i,n))} (minerais ${short(storage(i,n)*ORE_STORE)}), hors-ligne ${dec(Math.min(12,2+.5*(copies("warehouse").length-1+bestWith(i,n))))} h`,
-  lab:n=>`pièces ×${short(Math.pow(1.08,n))}`, sawmill:n=>`${short(prod(n))} bois/s`,
-  charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>`${(.5*Math.pow(n,1.05)).toFixed(1)} brique/s`,
-  smelter:n=>`${(GAPS.ingotRate*Math.pow(n,1.05)).toFixed(2)} lingot/s`, ref:n=>`double coulée ${Math.min(80,2*n)} %`,
-  power:(n,i)=>`${short(powerCap(n))} MW, charbon +${8*bestWith(i,n)} %`,
+  lab:n=>`pièces ×${short(Math.pow(1.08,n))}`, sawmill:n=>perSec(prod(n)*globalMult(),"bois"),
+  charbo:n=>`${woodRatio(n).toFixed(2)} bois pour 1 charbon`, cutter:n=>perSec(brickRate(n),"brique"),
+  smelter:n=>perSec(ingotRate(n),"lingot"), ref:n=>`double coulée ${Math.min(80,2*n)} %`,
+  power:(n,i)=>`${short(powerCap(n)*(1+.12*sq("pump")))} MW, charbon +${8*bestWith(i,n)} %`,
   o2:n=>`jusqu'à C${Math.max(GAPS.depthNoO2,100*n)}, +${3*n} % au fond`, pump:n=>`géothermie +${12*n} %`, fan:n=>`fours +${8*n} %`,
   clim:n=>`MW −${Math.min(50,5*n)} %`, lift:n=>`trajets ×${(1+.25*n).toFixed(2)}`, geo:n=>`filons riches ${Math.min(50,3*n)} %, minage +${3*n} %`,
   infirm:n=>`vitesse +${2*n} %`, dorm:n=>`sommeil ${dur(3600/(1+.2*n))}, jeu fermé ${Math.round(100*offlineRate(n))} %`,
@@ -1224,10 +1230,10 @@ const plus = x=>`+${Math.round(100*x)} %`;
 /** r = quantité par seconde de jeu. */
 const cadence = (r,u)=>{ const v=r*PACE*gameSpeed(); return v>=1?`${dec(v)} ${u}${v>=2&&!u.endsWith("s")?"s":""} par seconde`:`1 ${u} toutes les ${fmt(1/v)}`; };
 const NOW={
-  cutter:n=>`taille environ ${cadence(.5*Math.pow(n,1.05)*globalMult()*cutterEta(),"brique")}, à ${dec(Math.max(1,3-.1*n))} cailloux la brique.`,
+  cutter:n=>`taille environ ${cadence(brickRate(n),"brique")}, à ${dec(Math.max(1,3-.1*n))} ${Math.max(1,3-.1*n)>=2?"cailloux":"caillou"} la brique.`,
   sawmill:n=>`donne environ ${cadence(prod(n)*globalMult(),"bois")}.`,
   charbo:n=>{ const w=prod(n)*globalMult(); return `change environ ${cadence(w,"bois")} en charbon : ${cadence(w/woodRatio(n),"charbon")} (elle laisse au moins ${WOOD_KEEP} bois en stock, plus s’il en faut pour le prochain niveau).`; },
-  smelter:n=>`coule environ ${cadence(GAPS.ingotRate*Math.pow(n,1.05)*(1+.08*sq("fan"))*globalMult()*(1+.15*upLvl("trempe"))*(S.eta??1),"lingot")} par Fonderie.`,
+  smelter:n=>`coule environ ${cadence(ingotRate(n),"lingot")} par Fonderie.`,
   ref:n=>`${Math.min(80,2*n)} % de chances de couler 2 alliages au lieu d'un.`,
   power:n=>`fournit jusqu'à ${short(powerCap(n)*(1+.12*sq("pump")))} MW ; 1 charbon vaut ${dec(SPEC.coalEnergyMW*(1+.08*bLevel("power")))} MW pendant 1 s.`,
   food:()=>`${places()} place(s) de mineur, minage ${plus(.04*bLevel("food"))}.`,
@@ -1429,7 +1435,7 @@ function pickJob(b){
 }
 function furnaces(dt){
   NEEDS=nextNeeds();
-  const eta=powerStep(dt), global=globalMult(), air=1+.08*sq("fan");
+  const eta=powerStep(dt), global=globalMult();
   // Scierie : bois en continu
   if(built("sawmill")){ const q=copies("sawmill").reduce((a,i)=>a+prod(lvOf(i)),0)*global*dt, got=addRes("Bois",q); logLoot("Bois",got); }
   for(const b of Object.values(S.b)){
@@ -1446,7 +1452,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t!=="smelter" && b.t!=="ref") continue;
-    let left=dt*eta*air*global*(1+.15*upLvl("trempe"))*(S.perk==="fours"?1.6:1)*(S.path==="fondeur"?2:1);
+    let left=dt*eta*ovenBoost();
     for(let n=0;n<50 && left>0;n++){
       if(!b.job){
         const out=pickJob(b); if(!out) break;
@@ -2113,15 +2119,14 @@ function making1(b){
       if(b.al) return {why:full(b.al)?`Stock de ${b.al} plein`:`Il manque de quoi faire : ${b.al}`};
       return {why:b.t==="ref"?"Attend des lingots ou du charbon (ou stock plein)":`Attend du minerai (${GAPS.oresPerIngot} par lingot) ou stock plein`};
     }
-    const time=b.t==="smelter" ? 1/(GAPS.ingotRate*Math.pow(b.lvl||1,1.05)) : SPEC.smelt[ALLOYS.indexOf(b.job)];
-    const rate=(S.eta??1)*(1+.08*sq("fan"))*global*(1+.15*upLvl("trempe"))*(S.perk==="fours"?1.6:1)*(S.path==="fondeur"?2:1)*speed/time;
+    const rate=b.t==="smelter" ? ingotRate(b.lvl||1)*speed : (S.eta??1)*ovenBoost()*speed/SPEC.smelt[ALLOYS.indexOf(b.job)];
     return {item:b.job, p:b.p||0, rate};
   }
   if(b.t==="sawmill") return full("Bois")?{why:"Stock de bois plein"}:{item:"Bois", rate:prod(b.lvl||1)*global*speed};
   if(b.t==="charbo") return full("Charbon")?{why:"Stock de charbon plein"}:S.res.Bois<=woodKeep()?{why:`Attend du bois (elle en laisse ${short(woodKeep())})`}
     : {item:"Charbon", rate:prod(b.lvl||1)*global*speed/woodRatio(b.lvl||1)};
   return full("Brique")?{why:"Stock de briques plein"}:S.res.Caillou<=CUT_KEEP?{why:`Attend des cailloux (elle en laisse ${CUT_KEEP})`}
-    : {item:"Brique", rate:.5*Math.pow(b.lvl||1,1.05)*global*cutterEta()*speed};
+    : {item:"Brique", rate:brickRate(b.lvl||1)*speed};
 }
 const MAKERS=["smelter","ref","charbo","cutter","sawmill"];
 /** La barre de fabrication, en haut de la fiche. paintMaking la fait avancer. */
@@ -3514,6 +3519,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.27","31/12/2026",["Les boutons d'amélioration de la Taillerie, des Fonderies, de la Scierie et de la Centrale comptent vos bonus : mêmes chiffres qu'en haut de la fiche"]],
   ["14.26","31/12/2026",["Les ateliers demandent 10 MW par niveau au lieu de 2 : la Centrale brûle bien plus de charbon"]],
   ["14.25","31/12/2026",["La Taillerie, les Fonderies et les Raffineries sont branchées sur la Centrale : 2 MW par niveau quand elles travaillent","S’il manque de l’énergie, elles ralentissent sans s’arrêter ; la Scierie et la Charbonnière restent gratuites","La fiche de la Centrale montre chaque atelier branché et le total demandé sur le total fourni","La Centrale laisse du bois à la Charbonnière"]],
   ["14.24","31/12/2026",["Les 24 nouveaux fossiles ont leur image"]],
