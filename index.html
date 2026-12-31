@@ -483,8 +483,8 @@ const TAILLE_NAPPE = 24;       // couche inondée ou couche de lave
 const CHANCE_SPECIALE = 1 / 8; // à partir de C11
 
 // Fossiles : cachés sous une tuile de roche, qui donne alors 1 caillou + 1 fossile.
-// Très rares : exactement 1 par tranche de 1600 couches, soit 2 ou 3 jusqu'à C4000.
-const TRANCHE_FOSSILE = 1600;
+// Rares : exactement 1 par tranche de 400 couches.
+const TRANCHE_FOSSILE = 400;
 
 function rng(a) { return () => { a = a + 0x6D2B79F5 | 0;
   let t = Math.imul(a ^ a >>> 15, 1 | a);
@@ -661,8 +661,8 @@ const bulkCost=(base,n,k)=>costAt(base,n)*(Math.pow(COST_UP,k)-1)/(COST_UP-1);
 /** P(n) = baseProd × n^1,02 × 2^(n/25) */
 const prod=(n,tier=0)=>n<=0?0:SPEC.baseProduction*Math.pow(SPEC.tierProdScale,tier)*Math.pow(n,SPEC.prodExponent)*Math.pow(SPEC.milestoneMultiplier,n/SPEC.milestoneStep); // sans saut : la hausse est étalée sur les niveaux
 /** Dureté d'une tuile : la même hausse à chaque couche (14.3). */
-const HP0=14, HP_UP=1.09;
-const tileHP=L=>HP0*Math.pow(HP_UP,L);
+const HP0=14, HP_UP=1.09, HP_DEEP=400, HP_UP_DEEP=1.08; // 14.23 : après C400, la dureté monte moins vite
+const tileHP=L=>HP0*Math.pow(HP_UP,Math.min(L,HP_DEEP))*Math.pow(HP_UP_DEEP,Math.max(0,L-HP_DEEP));
 const oreWeight=(t,L)=>L<SPEC.unlock[t]?0:Math.exp(-Math.pow(L-(SPEC.unlock[t]+GAPS.peakAfter),2)/(2*GAPS.sigma*GAPS.sigma))+SPEC.oreFloor;
 /** La couche Cn mise au format du jeu : contenu de chaque tuile, roche, pièges et fossile. */
 function genLayer(n,seed){
@@ -713,7 +713,7 @@ const BUILD = {
   lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:65, cost:{Cuivre:6,"Étain":4,Fer:3,Argent:2,Brique:8}, desc:"Pièces ×1,08 par niveau ; vente automatique au niveau 5" },
   counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:30, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : une pièce de collection (+5 % global chacune)" },
   market: { name:"Marché", icon:"⚖", color:"#a8d672", util:50, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant" },
-  museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:55, cost:{Cuivre:20,Brique:12}, desc:"+12 % global par fossile, ×2 par collection complète" },
+  museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:55, cost:{Cuivre:20,Brique:12}, desc:"+5 % global par fossile, ×2 par collection complète" },
   monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:70, cost:{Cuivre:30,Brique:30}, desc:"Chaque étage double toute la production" }
 };
 // pose des bâtiments de milieu et de fin de jeu : ressources doublées (Mycs, 29/12)
@@ -788,11 +788,22 @@ const SAVE_KEY = "subzero-abyss-v8";
 const OLD_KEY = "subzero-abyss-v2base"; // parties d'avant ces règles : laissées intactes
 
 /* ============ FOSSILES ============ */
-const FOSSILS=["Ammonite","Trilobite","Dent de requin","Fougère de pierre","Oursin fossile","Ambre à moustique","Vertèbre géante","Empreinte à trois doigts","Œuf pétrifié","Nautile","Crâne inconnu","Plume"];
+const FOSSILS=["Ammonite","Trilobite","Dent de requin","Fougère de pierre","Oursin fossile","Ambre à moustique","Vertèbre géante","Empreinte à trois doigts","Œuf pétrifié","Nautile","Crâne inconnu","Plume",
+ "Défense de mammouth","Griffe de raptor","Carapace de tortue","Étoile de mer","Lys de mer","Libellule géante",
+ "Scorpion de mer","Poisson cuirassé","Bélemnite","Corail pétrifié","Crâne à dents de sabre","Corne de tricératops",
+ "Plaque de stégosaure","Bois de cerf géant","Aile de ptérosaure","Serpent enroulé","Grenouille de schiste","Araignée dans l'ambre",
+ "Crotte fossile","Tronc pétrifié","Pomme de pin pétrifiée","Nageoire d'ichtyosaure","Queue à massue","Sabot de cheval nain"];
+const FOSSIL_ART=12; // images dessinées ; les suivantes ont une image provisoire
+const FOSSIL_BONUS=.05;
+const fossilImg=k=>k<FOSSIL_ART?`assets/fossil_${k+1}.png`:"assets/res_fossiles.png";
 const MUSEUM=[ // [icône, une ligne sur la pièce], dans l'ordre de FOSSILS
  ["🐚","La mer passait ici."],["🪲","Un arpenteur des fonds, bien avant nous."],["🦷","Encore tranchante."],["🌿","Une forêt entière dans une feuille."],
  ["✴️","Ses piquants ont traversé les âges."],["🟠","Il n'a pas bougé depuis."],["🦴","La bête devait dépasser le camp."],["🐾","Quelqu'un marchait sur cette boue."],
- ["🥚","Personne n'ose le secouer."],["🐌","Une spirale parfaite."],["💀","Aucun livre du camp ne le nomme."],["🪶","Légère, et pourtant trouvée tout en bas."]
+ ["🥚","Personne n'ose le secouer."],["🐌","Une spirale parfaite."],["💀","Aucun livre du camp ne le nomme."],["🪶","Légère, et pourtant trouvée tout en bas."],
+ ["🦣","Plus longue qu'un mineur couché."],["🦖","Elle coupe encore la corde."],["🐢","Une maison portable, abandonnée."],["⭐","Cinq bras, aucun ne manque."],["🌷","Une fleur qui était un animal."],["🪰","Des ailes larges comme une pelle."],
+ ["🦂","Il nageait, et c'est tant mieux."],["🐟","Un poisson en armure."],["🚀","On dirait une balle de pierre."],["🪸","Un récif, sous la glace."],["🐅","Deux sabres, zéro sourire."],["🦏","Une des trois, au moins."],
+ ["🛡","Lourde comme une porte."],["🦌","Il passait mal les galeries."],["🦇","Il volait avant les oiseaux."],["🐍","Il s'est endormi en rond."],["🐸","Aplatie, mais contente."],["🕷","Personne ne la réveillera."],
+ ["💩","Oui, c'est bien ça."],["🪵","Du bois devenu pierre. Inutile au feu."],["🌲","Elle n'a jamais germé."],["🐬","Un dauphin avant l'heure."],["🔨","Une arme fournie avec la bête."],["🐴","Un tout petit cheval."]
 ];
 const newLog = ()=>({dug:0,loot:{},fossils:0,hurt:0,surplus:0});
 
@@ -954,7 +965,7 @@ const forgeMult = (n=sq("forge"))=>n?Math.pow(1.15,n/10)*(1+.05*n):1;
 /** Monument, Musée, Comptoir : les bonus permanents de toute la production. */
 function globalMult(){
   const sets=(S.fossils.length>=FOSSILS.length?1:0)+(S.pieces.length>=PIECES12.length?1:0);
-  return Math.pow(2,S.prest)*(built("museum")?(1+.12*S.fossils.length)*Math.pow(2,sets):1)*Math.pow(1.05,S.pieces.length);
+  return Math.pow(2,S.prest)*(built("museum")?(1+FOSSIL_BONUS*S.fossils.length)*Math.pow(2,sets):1)*Math.pow(1.05,S.pieces.length);
 }
 function campPower(){ return forgeMult()*globalMult()*prestigeMult(); }
 function coinMult(){ return Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult()*coinBonus(); }
@@ -1236,7 +1247,7 @@ const NOW={
   lab:n=>`pièces gagnées ×${dec(Math.pow(1.08,n))}${n>=GAPS.labAutoSell?" ; vente automatique active":` ; vente automatique au niveau ${GAPS.labAutoSell}`}.`,
   counter:()=>`${S.pieces.length} pièce(s) de collection : toute la production ×${dec(Math.pow(1.05,S.pieces.length))}.`,
   market:()=>`${ADJ} minerais contre 1 du palier suivant ; bois, charbon et cailloux à ${SWAP} contre 1.`,
-  museum:()=>{ const sets=(S.fossils.length>=FOSSILS.length?1:0)+(S.pieces.length>=PIECES12.length?1:0); return `${S.fossils.length} fossile(s) exposés : toute la production ×${dec((1+.12*S.fossils.length)*Math.pow(2,sets))}.`; },
+  museum:()=>{ const sets=(S.fossils.length>=FOSSILS.length?1:0)+(S.pieces.length>=PIECES12.length?1:0); return `${S.fossils.length} fossile(s) exposés : toute la production ×${dec((1+FOSSIL_BONUS*S.fossils.length)*Math.pow(2,sets))}.`; },
   monument:()=>`${S.prest} étage(s) : toute la production ×${short(Math.pow(2,S.prest))}.`
 };
 /** Le n-ième exemplaire d'un bâtiment multiple coûte sa pose × 2^(n−1). */
@@ -1516,7 +1527,7 @@ function retarget(w){
 function discover(i){
   if(S.secrets[i]!=="fossil") return "";
   delete S.secrets[i]; S.log.fossils++; sfx("fossile",.3);
-  const all=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k)), here=all.filter(k=>Math.floor(k/3)===Math.floor(S.level/50)%4), left=here.length?here:all; // chaque région a ses 3 fossiles
+  const all=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k)), here=all.filter(k=>Math.floor(k/3)%4===Math.floor(S.level/50)%4), left=here.length?here:all; // chaque région a ses fossiles, par groupes de 3
   if(!left.length) return "🦴 Encore un fossile !";
   const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k);
   return `🦴 Fossile : <b>${FOSSILS[k]}</b><br><small>Il sera exposé au Musée.</small>`;
@@ -1645,7 +1656,7 @@ function hazardTick(dt){
 }
 
 /* ---------- Puits d'expédition, Taverne, Comptoir, Marché, Monument ---------- */
-const WELL_TIMES=[900,3600,14400], WELL_COAL=5, WELL_GAIN=1.8, QUEST_TILES=150, TAVERN_BOOST=1800, ORDER_QTY=10, SWAP=3, ADJ=Math.ceil(2*5.5), BASICS=["Bois","Charbon","Caillou"];
+const WELL_TIMES=[900,3600,14400], WELL_COAL={900:10,3600:40,14400:160}, WELL_GAIN=1.8, QUEST_TILES=150, TAVERN_BOOST=1800, ORDER_QTY=10, SWAP=3, ADJ=Math.ceil(2*5.5), BASICS=["Bois","Charbon","Caillou"];
 const PIECES12=[["🪔","La lampe du premier mineur"],["⛏","La pioche d'honneur"],["🧭","La boussole gelée"],["🗺","La carte au trésor"],["🏮","La lanterne de cristal"],["⛑","Le casque doré"],
   ["⌚","La montre du contremaître"],["🗝","La clé de la première mine"],["🎖","La médaille de la taupe"],["🍺","La chope de la Taverne"],["🔔","La cloche du camp"],["⏳","Le sablier des profondeurs"]];
 /** Les minerais déjà découverts : jusqu'au plus rare vu dans la couche ou en stock. */
@@ -1671,11 +1682,13 @@ function questDig(){
   const a=ALLOYS[Math.max(0,SPEC.unlock.filter(u=>u<=S.level).length-2)]; S.goods[a]+=3;
   sfx("contrat"); toast(`🍺 Quête du jour réussie !<br><small>Minage ×${(1.75+.25*sq("tavern")).toFixed(2)} pendant ${dur(TAVERN_BOOST)}, et 3 ${a}.</small>`,6000);
 }
+/** Charbon d'une expédition : suit la couche, sans jamais dépasser ce que le stock peut garder. */
+const wellCoal = time=>Math.min(storage(), WELL_COAL[time]*Math.max(1,S.level));
 const canLeave = w=>w.sleep<=0 && !(w.malus>0) && !(w.away>0);
 function expedition(k,time=3600){
   const w=S.workers[k];
-  if(!built("well") || !w || !canLeave(w) || S.res.Charbon<WELL_COAL || !WELL_TIMES.includes(time)) return false;
-  S.res.Charbon-=WELL_COAL; w.away=time; w.trip=time; w.state="away"; w.pos=START; w.goal=null; w.man=null; w.dry=null; w.chop=0;
+  if(!built("well") || !w || !canLeave(w) || !WELL_TIMES.includes(time) || S.res.Charbon<wellCoal(time)) return false;
+  S.res.Charbon-=wellCoal(time); w.away=time; w.trip=time; w.state="away"; w.pos=START; w.goal=null; w.man=null; w.dry=null; w.chop=0;
   return true;
 }
 /** Gain = 1,8 × production horaire × (1 + 0,12 n), au prorata de la durée. */
@@ -1690,7 +1703,7 @@ function comeBack(w){
   w.away=0; w.state="idle"; count("trip"); sfx("coffre",.2);
   earn(h.coins); got.unshift(coins(h.coins));
   const left=FOSSILS.map((_,k)=>k).filter(k=>!S.fossils.includes(k));
-  if(left.length && Math.random()<.02*time/3600){ const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k); got.push("🦴 "+FOSSILS[k]); }
+  if(left.length && Math.random()<.04*time/3600){ const k=left[Math.floor(Math.random()*left.length)]; S.fossils.push(k); got.push("🦴 "+FOSSILS[k]); }
   sfx("colon"); toast(`🧭 ${esc(w.name)} revient d'expédition<br><small>${got.join(" · ")}</small>`,6000);
 }
 /** Le Comptoir : 10 lingots contre une pièce de collection, une fois par jour. */
@@ -3081,9 +3094,9 @@ function openPanel(p){
 function closePanel(){ panel=null; $("#veil").classList.remove("show"); }
 function wellHTML(){
   const w0=S.workers[0];
-  return `<p>Un mineur part et rapporte 1,8 fois ce qu'il aurait miné (+${12*sq("well")} % avec le niveau), pour ${WELL_COAL} charbons. Charbon : ${short(S.res.Charbon)}.</p>`+
+  return `<p>Un mineur part et rapporte 1,8 fois ce qu'il aurait miné (+${12*sq("well")} % avec le niveau), contre du charbon. Chance de fossile : 4 % par heure. Charbon : ${short(S.res.Charbon)}.</p>`+
     S.workers.map((w,k)=>w.away>0?`<p>🧭 ${esc(w.name)} revient dans ${dur(w.away)}</p>`:`<p><b>${esc(w.name)}</b></p><div class="three">`+
-      WELL_TIMES.map(t=>`<button data-act="well" data-k="${k}" data-t="${t}" ${!canLeave(w)||S.res.Charbon<WELL_COAL?"disabled":""}>${t<3600?"15 min":t/3600+" h"}</button>`).join("")+`</div>`).join("")+
+      WELL_TIMES.map(t=>`<button data-act="well" data-k="${k}" data-t="${t}" ${!canLeave(w)||S.res.Charbon<wellCoal(t)?"disabled":""}>${t<3600?"15 min":t/3600+" h"}<br><small>${short(wellCoal(t))} charbon</small></button>`).join("")+`</div>`).join("")+
     `<p><small>En 1 h : environ ${coins(wellHaul(w0).coins)}.</small></p>`;
 }
 function tavernHTML(){
@@ -3258,7 +3271,7 @@ function bonusHTML(){
   const camp=1+.04*sq("food")+.02*sq("infirm")+.03*sq("geo")+(S.level>=SPEC.unlock[3]?.03*sq("o2"):0);
   const tavern=S.boost>0?1.75+.25*sq("tavern"):1;
   const shared=camp*moleFrenzy()*tavern*digBonus()*campPower();
-  const museum=built("museum")?(1+.12*S.fossils.length)*Math.pow(2,sets):1;
+  const museum=built("museum")?(1+FOSSIL_BONUS*S.fossils.length)*Math.pow(2,sets):1;
   const source=[
     ["💠 Ascension",prestigeMult()],["⚒ Forge",forgeMult()],["🏛 Étages du Monument",Math.pow(2,S.prest)],["🦴 Musée",museum],["Pièces de collection",Math.pow(1.05,S.pieces.length)]];
   const fours=(S.eta??1)*(1+.08*sq("fan"))*globalMult()*(1+.15*upLvl("trempe"))*(S.perk==="fours"?1.6:1)*(S.path==="fondeur"?2:1);
@@ -3290,9 +3303,9 @@ function backHTML({away,mined,from,to,log,won}){
 function museumHTML(){
   if(!built("museum")) return head("🏛 Musée")+`<p>Construisez le Musée au camp (${costTxt(BUILD.museum.cost)}). ${S.fossils.length+S.pieces.length?`${S.fossils.length} fossile(s) et ${S.pieces.length} pièce(s) attendent leur vitrine.`:""}</p>`;
   const show=(got,img,name,text,empty)=>`<div class="piece${got?"":" empty"}"><i>${got?img:"?"}</i><b>${got?name:"Vitrine vide"}</b><small>${got?text:empty}</small></div>`;
-  const cases=FOSSILS.map((name,k)=>show(S.fossils.includes(k),`<img class="emo" src="assets/fossil_${k+1}.png" alt="">`,name,MUSEUM[k][1],"Caché dans la roche")).join("");
+  const cases=FOSSILS.map((name,k)=>show(S.fossils.includes(k),`<img class="emo" src="${fossilImg(k)}" alt="">`,name,MUSEUM[k][1],"Caché dans la roche")).join("");
   const coll=PIECES12.map(([,name],k)=>show(S.pieces.includes(k),`<img class="emo" src="assets/piece_${k+1}.png" alt="">`,name,"Obtenue au Comptoir","Une commande du Comptoir")).join("");
-  return head("🏛 Musée")+`<p><b>${S.fossils.length}</b> fossile(s) et <b>${S.pieces.length}</b> pièce(s) exposés. Production : +12 % par fossile et +5 % par pièce, ×2 par collection complète.</p><h3>FOSSILES</h3><div class="museum">${cases}</div><h3>COLLECTION</h3><div class="museum">${coll}</div>`;
+  return head("🏛 Musée")+`<p><b>${S.fossils.length}</b> fossile(s) et <b>${S.pieces.length}</b> pièce(s) exposés. Production : +5 % par fossile et +5 % par pièce, ×2 par collection complète.</p><h3>FOSSILES</h3><div class="museum">${cases}</div><h3>COLLECTION</h3><div class="museum">${coll}</div>`;
 }
 
 /* ============ OPTIONS ============ */
@@ -3480,6 +3493,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.23","31/12/2026",["24 nouveaux fossiles (36 en tout), +5 % de production chacun au lieu de +12 % (images provisoires pour les nouveaux)","Fossiles deux fois plus fréquents en expédition (4 % par heure) et quatre fois plus en creusant (1 toutes les 400 couches)","Expéditions plus chères en charbon, selon la couche : 10 fois la couche pour 15 min, 40 fois pour 1 h, 160 fois pour 4 h","Après C400, les couches durcissent moins vite (8 % par couche au lieu de 9 %)"]],
   ["14.22","31/12/2026",["Un mineur assommé le reste au moins 5 minutes, quelles que soient les améliorations et la vitesse : seuls vos appuis raccourcissent (10 s par appui avec le Brancard)","Les mineurs ne creusent que la case à côté d’eux : ils marchent d’abord jusqu’à elle","Avec de l’eau ou de la lave, plus de coups qui cassent les cases voisines","Le gaz ralentit toujours d’au moins 40 % (40 à 50 %)"]],
   ["14.21","31/12/2026",["Tri de l'Atelier : un bouton par critère (appuyez encore pour inverser), et tri par qualité ou par quantité de lingots et d'alliages"]],
   ["14.20","31/12/2026",["Quand il manque des pièces d'or, le prix le dit entre parenthèses : « (vous : …) »"]],
