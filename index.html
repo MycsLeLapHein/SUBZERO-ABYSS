@@ -695,7 +695,7 @@ const BUILD = {
   charbo: { name:"Charbonnière", icon:"♨", color:"#c98a5a", util:0, multi:true, max:2, cost:{Cuivre:6,Brique:5}, desc:"Fait du charbon avec le bois : 3 bois pour 1, puis 2 pour 1" },
   smelter: { name:"Fonderie", icon:"🏭", color:"#ff9a52", util:0, multi:true, max:10, cost:{Cuivre:6,Brique:5}, desc:"Fond les minerais en lingots, qui valent 1,5 fois le minerai" },
   ref: { name:"Raffinerie", icon:"RAF", color:"#ff8a3d", util:10, multi:true, max:9, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"3 lingots + 2 du métal suivant + charbon donnent 1 alliage, avec une chance de double coulée" },
-  power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau à la Taillerie, aux Fonderies et aux Raffineries (2 MW par niveau), au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
+  power: { name:"Centrale énergétique", icon:"NRJ", color:"#33f0ff", util:0, multi:true, max:2, cost:{Cuivre:8,Brique:8}, desc:"Fournit jusqu’à 25 MW par niveau à la Taillerie, aux Fonderies et aux Raffineries (10 MW par niveau), au charbon (5 MW) ou au bois (1 MW) ; +8 % de rendement du charbon par niveau" },
   food: { name:"Cantine", icon:"FOOD", color:"#6dff8a", util:0, power:true, cost:{Cuivre:6,Brique:5}, desc:"1 place de mineur par niveau (5 au plus), +4 % de vitesse par niveau" },
   warehouse: { name:"Entrepôt", icon:"📦", color:"#b98d5e", util:0, multi:true, max:10, cost:{Cuivre:10,Brique:10}, desc:"Chaque Entrepôt ajoute 500 × 1,25 par niveau de stock ; +30 min de gains hors-ligne par niveau (12 h au plus)" },
   cart: { name:"Wagonnet", icon:"🛒", color:"#9aa4b5", util:0, cost:{Cuivre:8,Brique:6}, desc:"Multiplie les minerais et cailloux extraits selon la profondeur" },
@@ -1341,9 +1341,9 @@ let NEEDS={}; // recalculé à chaque passage des fours
 const woodKeep = ()=>S.res.Charbon<(NEEDS.Charbon||0)+50?WOOD_KEEP:Math.max(WOOD_KEEP,NEEDS.Bois||0);
 /** Les ateliers branchés sur la Centrale. La Scierie et la Charbonnière marchent toujours sans elle. */
 const ATELIERS=["cutter","smelter","ref"];
-const MW_PER_LEVEL=2;
+const MW_PER_LEVEL=10;
 const climMW = ()=>sq("clim")?Math.max(.5,1-.05*sq("clim")):1;
-/** MW demandés par un atelier : 2 par niveau quand il travaille ; la Climatisation en retire jusqu'à la moitié. */
+/** MW demandés par un atelier : 10 par niveau quand il travaille ; la Climatisation en retire jusqu'à la moitié. */
 function mwOf(b){
   if(b.paused || !ATELIERS.includes(b.t)) return 0;
   const works=b.t==="cutter" ? built("power") && S.res.Caillou>CUT_KEEP && S.res.Brique<storage() : !!b.job;
@@ -2357,7 +2357,7 @@ function wikiHTML(tab){
       `Utile dès C${B.util}${B.multi?` · ${B.max} au maximum`:""} · ${Object.entries(B.cost).map(([c,q])=>`${q} ${unit(c,q)}`).join(", ")}<br>${B.desc}`);
     h+=`<h3>UNIQUES</h3>`+Object.entries(BUILD).filter(([,B])=>!B.multi).map(card).join("");
     h+=`<h3>MULTIPLES</h3><p>Chaque exemplaire en plus coûte (10 cuivre + 2 briques) × son numéro, et monte de niveau de son côté. Les briques viennent de la Taillerie.</p>`+Object.entries(BUILD).filter(([,B])=>B.multi).map(card).join("");
-    h+=`<h3>ÉNERGIE</h3><p>La Taillerie, les Fonderies et les Raffineries demandent 2 MW par niveau quand elles travaillent. La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les ateliers ralentissent, jamais sous 15 %. La Scierie et la Charbonnière n'en ont pas besoin, et la Taillerie s'en passe tant qu'aucune Centrale n'est posée. La fiche de la Centrale liste les ateliers branchés.</p>`;
+    h+=`<h3>ÉNERGIE</h3><p>La Taillerie, les Fonderies et les Raffineries demandent 10 MW par niveau quand elles travaillent. La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les ateliers ralentissent, jamais sous 15 %. La Scierie et la Charbonnière n'en ont pas besoin, et la Taillerie s'en passe tant qu'aucune Centrale n'est posée. La fiche de la Centrale liste les ateliers branchés.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force monte un peu à chaque niveau. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
     h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, plus dures que la précédente. Quand un mineur est très fort, il casse aussi les cases voisines. Sans Générateur d'O2 on ne descend pas sous C400 ; au-delà, 100 couches par niveau de Générateur.</p>`;
     h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Trou, rocher, eau et lave assomment le mineur 5 min (7 min 30 au Cœur de lave), quelle que soit la vitesse. Seuls vos appuis sur lui raccourcissent ce temps : 5 s par appui, 10 s avec le Brancard.</p>`;
@@ -3228,7 +3228,7 @@ function gridHTML(){
     (list.length?list.map(i=>{ const b=S.b[i], mw=mwOf(b); return td(`${bName(i)} <small>niv. ${b.lvl||1}</small>`, mw?`${dec(mw)} MW`:`<small>${b.paused?"en pause":"à l'arrêt"}</small>`); }).join(""):td("<small>Aucun atelier posé.</small>",""))+
     `<tr class="total"><td>Demandé / fourni</td><td>${dec(need)} / ${dec(cap)} MW</td></tr></table>`+
     `<p${eta<100?' class="warn"':""}>Rendement des ateliers : ${eta} %${eta<100?(lacksFuel()?" (il manque du charbon ou du bois)":" (montez la Centrale)"):""}.</p>`+
-    `<p><small>2 MW par niveau d'atelier au travail${climMW()<1?`, −${Math.round(100-100*climMW())} % avec la Climatisation`:""}. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</small></p>`;
+    `<p><small>${MW_PER_LEVEL} MW par niveau d'atelier au travail${climMW()<1?`, −${Math.round(100-100*climMW())} % avec la Climatisation`:""}. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</small></p>`;
 }
 function cellHTML(i){
   const L=layerOf(i), b=S.b[i];
@@ -3514,6 +3514,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.26","31/12/2026",["Les ateliers demandent 10 MW par niveau au lieu de 2 : la Centrale brûle bien plus de charbon"]],
   ["14.25","31/12/2026",["La Taillerie, les Fonderies et les Raffineries sont branchées sur la Centrale : 2 MW par niveau quand elles travaillent","S’il manque de l’énergie, elles ralentissent sans s’arrêter ; la Scierie et la Charbonnière restent gratuites","La fiche de la Centrale montre chaque atelier branché et le total demandé sur le total fourni","La Centrale laisse du bois à la Charbonnière"]],
   ["14.24","31/12/2026",["Les 24 nouveaux fossiles ont leur image"]],
   ["14.23","31/12/2026",["24 nouveaux fossiles (36 en tout), +5 % de production chacun au lieu de +12 % (images provisoires pour les nouveaux)","Fossiles deux fois plus fréquents en expédition (4 % par heure) et quatre fois plus en creusant (1 toutes les 400 couches)","Expéditions plus chères en charbon, selon la couche : 10 fois la couche pour 15 min, 40 fois pour 1 h, 160 fois pour 4 h","Après C400, les couches durcissent moins vite (8 % par couche au lieu de 9 %)"]],
