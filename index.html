@@ -706,7 +706,7 @@ const BUILD = {
   clim: { name:"Climatisation", icon:"❄", color:"#bfefff", util:22, power:true, cost:{Cuivre:6,"Étain":3,Caillou:20,Brique:6}, desc:"Annule froid et chaleur ; fours −5 % de MW par niveau (−50 % au plus)" },
   well: { name:"Puits d'expédition", icon:"🕳", color:"#7d8bb5", util:40, cost:{Cuivre:8,"Étain":2,Brique:8}, desc:"Expéditions de 15 min, 1 h ou 4 h" },
   dorm: { name:"Dortoir", icon:"🛏", color:"#b7a6ff", util:17, cost:{Cuivre:8,Brique:8}, desc:"Sommeil plus court, réveil « bien reposé » (+20 %), jeu fermé un peu plus rapide (90 % au plus)" },
-  infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, cost:{Cuivre:8,Brique:6}, desc:"Assommé moins longtemps (×0,85 par niveau) ; +2 % de vitesse par niveau" },
+  infirm: { name:"Infirmerie", icon:"➕", color:"#ff7d8e", util:6, cost:{Cuivre:8,Brique:6}, desc:"+2 % de vitesse par niveau ; on peut y ajouter le Brancard" },
   wardrobe: { name:"Vestiaire", icon:"🎽", color:"#e58fc0", util:10, cost:{Cuivre:6,"Étain":4,Brique:6}, desc:"Ouvre les alliages du stuff (1 par niveau), qualités aux niveaux 5, 12, 20 et 30" },
   niche: { name:"Niche de la taupe", icon:"🐾", color:"#c8a27a", util:14, cost:{Cuivre:6,Brique:4}, desc:"La taupe revient plus souvent et frappe plus fort ; automatique au niveau 10" },
   tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:20, cost:{Cuivre:10,Brique:8}, desc:"Quête du jour : minage multiplié pendant 30 min et des alliages" },
@@ -777,8 +777,7 @@ const WOOD_START=30, TREE_COUNT=12, TREE_WOOD=25, TREE_GROW=3600, CHOP_TIME=60;
 const CUT_KEEP=20; // cailloux que la Taillerie laisse toujours, pour construire et les fours
 const STORE=500, STORE_UP=1.25; // stock : 500 × 1,25 par niveau d'Entrepôt
 const ORE_STORE=5, SURPLUS=.25; // les minerais ont 5 fois plus de place ; le surplus part à 25 % de leur valeur
-const AWAKE=4*3600, MALUS=300, WALK=24; // en secondes de jeu : à diviser par PACE pour le temps réel
-const TRAP_MALUS={t:20, r:45, w:60, l:75}; // assommage par piège : trou, rocher, eau, lave
+const AWAKE=4*3600, MALUS=300, WALK=2.5; // MALUS : durée d'un assommage ; WALK : cases par seconde (0,4 s par case), comme le dessin
 const TRAP_MIN=10, FLOW_TIME=120, DRY_TIME=12, GAS_SIZE=8, HOT_TIRED=3600;
 const CREW = [["Nova","#ff5d73"],["Brick","#ffb627"],["Iris","#47d1ff"],["Max","#9dff6a"],["Rosa","#d98bff"]];
 const LOOK = ["nova","brick","iris","max","rosa"];
@@ -929,6 +928,7 @@ const digTime = w=>Math.max(MIN_DIG,digRaw(w));
 const SPLASH_MAX=3;
 const splashOf = w=>Math.min(SPLASH_MAX,Math.max(0,MIN_DIG/digRaw(w)-1));
 function splash(w,i){
+  if(Object.keys(S.water).length){ w.over=0; return; } // eau ou lave : il ne casse que la case à côté de lui
   const level=S.level; w.over=(w.over||0)+splashOf(w);
   const list=NB[i].filter(j=>layerOf(j)===MINE && !S.g[j] && !S.water[j] && j!==S.boss && trapAt(j)<0);
   while(w.over>=1 && S.level===level){
@@ -1201,7 +1201,7 @@ const EFFECT={
   power:(n,i)=>`${short(powerCap(n))} MW, charbon +${8*bestWith(i,n)} %`,
   o2:n=>`jusqu'à C${Math.max(GAPS.depthNoO2,100*n)}, +${3*n} % au fond`, pump:n=>`géothermie +${12*n} %`, fan:n=>`fours +${8*n} %`,
   clim:n=>`MW −${Math.min(50,5*n)} %`, lift:n=>`trajets ×${(1+.25*n).toFixed(2)}`, geo:n=>`filons riches ${Math.min(50,3*n)} %, minage +${3*n} %`,
-  infirm:n=>`assommé −${Math.round(100*(1-Math.pow(.85,n)))} %, vitesse +${2*n} %`, dorm:n=>`sommeil ${dur(3600/(1+.2*n))}, jeu fermé ${Math.round(100*offlineRate(n))} %`,
+  infirm:n=>`vitesse +${2*n} %`, dorm:n=>`sommeil ${dur(3600/(1+.2*n))}, jeu fermé ${Math.round(100*offlineRate(n))} %`,
   wardrobe:n=>`${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages −${Math.round(100-100*Math.max(.6,1-.04*n))} %`,
   well:n=>`gains +${12*n} %`, tavern:n=>`quête : ×${(1.75+.25*n).toFixed(2)}`,
   niche:n=>`toutes les ${dur(SPEC.mole.cooldown(n))} : ×${SPEC.mole.mult(n).toFixed(2)} pendant ${dur(SPEC.mole.duration(n))}, ${SPEC.mole.burst(n)} tuiles${n>=10?", automatique":""}` };
@@ -1229,7 +1229,7 @@ const NOW={
   clim:n=>`annule le froid et la chaleur ; les fours demandent ${Math.min(50,5*n)} % de MW en moins.`,
   well:n=>`un mineur en expédition rapporte ${dec(WELL_GAIN*(1+.12*n))} fois ce qu'il aurait miné.`,
   dorm:n=>`sommeil de ${dur(sleepTime())} ; jeu fermé, tout avance à ${Math.round(100*offlineRate(n))} % de la vitesse.`,
-  infirm:n=>`assommé : trou ${dur(trapMalus("t"))}, rocher ${dur(trapMalus("r"))}, eau ${dur(trapMalus("w"))}, lave ${dur(trapMalus("l"))} ; minage ${plus(.02*n)}.`,
+  infirm:n=>`minage ${plus(.02*n)}.`,
   wardrobe:n=>`stuff jusqu'à l'alliage ${ALLOYS[Math.min(9,n)-1]}, qualité ${quality(n)[0]}, alliages demandés −${Math.round(100-100*Math.max(.6,1-.04*n))} %.`,
   niche:n=>`la taupe revient toutes les ${dur(SPEC.mole.cooldown(n))} : minage ×${dec(SPEC.mole.mult(n))} pendant ${dur(SPEC.mole.duration(n))}, ${SPEC.mole.burst(n)} tuiles creusées.`,
   tavern:n=>`la quête du jour donne un minage ×${dec(1.75+.25*n)} pendant ${dur(TAVERN_BOOST)}.`,
@@ -1522,10 +1522,9 @@ function discover(i){
   return `🦴 Fossile : <b>${FOSSILS[k]}</b><br><small>Il sera exposé au Musée.</small>`;
 }
 /* ---------- pièges : cachés dans la roche, les mineurs les subissent toujours ---------- */
-/** Rocher et trou : secondes où le mineur reste assommé. L'Infirmerie d'abord, puis les minutes des autres. 30 s au moins. */
-function trapMalus(t){
-  return Math.round((TRAP_MALUS[t]||MALUS)*Math.pow(.85,sq("infirm"))*(S.medic?.5:1)*(S.perk==="abri"?.4:1)*region().trap); // Brancard : moitié moins longtemps
-}
+/** Secondes où un piège assomme : 5 min au moins, aucune amélioration ne les raccourcit (le Cœur de lave les allonge).
+    Seuls les appuis du joueur sur le mineur les abrègent. */
+const trapMalus = ()=>Math.round(MALUS*Math.max(1,region().trap));
 /** Le mineur remonte au bas du camp et ne fait plus rien pendant ce temps. */
 function stun(w,time){
   w.pos=restSpot(S.workers.indexOf(w));
@@ -1552,7 +1551,7 @@ function springTrap(i,w){
   }
   if(!w) return "";
   if(fxOn("shield")){ if(t==="w"||t==="l") evacuate(w); w.goal=null; return `🛡 ${name} ! ${esc(w.name)} s'en sort sans une égratignure.`; }
-  const time=trapMalus(t);
+  const time=trapMalus();
   stun(w,time); count(t==="l"?"burn":"hurt"); if(t!=="l") count({r:"rock",t:"hole",w:"splash"}[t]);
   if(t==="w"||t==="l") evacuate(w);
   const icon={r:"💥",t:"🕳",w:"💧",l:"🌋"}[t];
@@ -1579,7 +1578,7 @@ function spread(k){
   if(!pick) return false;
   const j=pick[Math.floor(Math.random()*pick.length)];
   S.water[j]=t;
-  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ if(fxOn("shield")) return evacuate(w); const time=trapMalus(t); stun(w,time); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${dur(time)}.`); } });
+  S.workers.forEach(w=>{ if(w.pos===j && w.sleep<=0 && !(w.away>0)){ if(fxOn("shield")) return evacuate(w); const time=trapMalus(); stun(w,time); evacuate(w); count(t==="l"?"burn":"hurt"); if(t==="w") count("splash"); toast(`${t==="l"?"🌋":"💧"} ${esc(w.name)} est ${t==="l"?"brûlé":"emporté par l'eau"} ! Assommé pendant ${dur(time)}.`); } });
   return true;
 }
 function dryTile(i){ delete S.water[i]; delete S.wetProg[i]; if(S.dryAim===i) S.dryAim=null; }
@@ -1609,8 +1608,8 @@ function handDry(w,dt){
   return true;
 }
 /* ---------- gaz : il se répand sur 8 cases vides ---------- */
-/** Ralentissement d'une poche : de 25 à 50 %, fixé par la couche. */
-const gasSlow = k=>(25+(Math.abs(Math.imul(S.seed+S.level*7919+ +k*104729,2654435761))>>>8)%26)/100;
+/** Ralentissement d'une poche : de 40 à 50 %, fixé par la couche. Aucune amélioration ne le réduit. */
+const gasSlow = k=>(40+(Math.abs(Math.imul(S.seed+S.level*7919+ +k*104729,2654435761))>>>8)%11)/100;
 /** Les cases creusées que touche une poche : 8 au plus, de proche en proche depuis ses tuiles. */
 function gasCells(k){
   const list=LAYER.groups[k].cells.map(c=>(2+DEPTH)*COLS+c).filter(i=>S.g[i] && !S.water[i]), seen=new Set(list);
@@ -1732,7 +1731,7 @@ const region = ()=>REGIONS[regionNo()];
 const BOSS_HP=30;
 const PERKS={
   force:["⛏","Bras d'acier","Minage +40 %"], or:["🪙","Main heureuse","Pièces +40 %"], filon:["💎","Bon filon","Minerai +60 %"],
-  fours:["🔥","Grand feu","Fours 60 % plus rapides"], abri:["⛑","Casques neufs","Mineurs assommés 60 % moins longtemps, minage +15 %"]};
+  fours:["🔥","Grand feu","Fours 60 % plus rapides"], abri:["⛑","Casques neufs","Minage +15 %"]};
 function placeBoss(){
   S.boss=null; if(S.level<10 || S.level%10) return;
   const mid=(2+DEPTH)*COLS+Math.floor(DEPTH/2)*COLS+COLS/2, far=i=>Math.abs(rowOf(i)-rowOf(mid))+Math.abs(i%COLS-mid%COLS);
@@ -1770,7 +1769,7 @@ const SKILL_CD=300, FX_TIME={shield:120, lynx:90, rage:45, deal:90};
 const SKILLS=[
   {icon:"💥", name:"Coup d'éclat", text:"casse 8 cases d'un coup", run(){ const level=S.level, w=S.workers[0], d=i=>Math.abs(rowOf(i)-rowOf(w.pos))+Math.abs(i%COLS-w.pos%COLS);
     cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]&&i!==S.boss&&trapAt(i)<0).sort((a,b)=>d(a)-d(b)).slice(0,8).forEach(i=>{ if(S.level===level && !S.g[i]) complete(i,null); }); }},
-  {icon:"🛡", name:"Grande gueule", text:"réveille les assommés, pièges sans effet pendant 2 min", fx:"shield", run(){ S.workers.forEach(w=>{ if(w.malus>0){ w.malus=0; w.state="idle"; } }); }},
+  {icon:"🛡", name:"Grande gueule", text:"pièges sans effet pendant 2 min", fx:"shield"},
   {icon:"💎", name:"Œil de lynx", text:"minerai ×2 pendant 90 s", fx:"lynx"},
   {icon:"😤", name:"Coup de sang", text:"minage ×2 pendant 45 s", fx:"rage"},
   {icon:"🪙", name:"Marchandage", text:"pièces ×2 pendant 90 s", fx:"deal"}];
@@ -1783,8 +1782,8 @@ function useSkill(k,auto){
   if(!auto){ sfx("amelioration"); toast(`${K.icon} ${esc(w.name)} : ${K.name} !<br><small>${K.text}.</small>`,2500); }
   return true;
 }
-/** Toucher un mineur assommé : 5 s de moins à chaque fois. */
-function wake(k){ const w=S.workers[k]; w.malus=Math.max(0,w.malus-5); sfx("mineur_assomme"); if(!w.malus) toast(`⛑ ${esc(w.name)} est debout !`,1500); }
+/** Toucher un mineur assommé : 5 s de moins à chaque fois, 10 avec le Brancard. */
+function wake(k){ const w=S.workers[k]; w.malus=Math.max(0,w.malus-(S.medic?10:5)); sfx("mineur_assomme"); if(!w.malus) toast(`⛑ ${esc(w.name)} est debout !`,1500); }
 
 /** Toucher un mineur qui dort : un quinzième de sieste en moins. Réveillé à la main, il n'est pas « bien reposé ». */
 function rouse(k){
@@ -1922,12 +1921,12 @@ function collapse(){
     w.zone=w.zone.map(at); if(w.man!==null) w.man=at(w.man); w.goal=null;
     if(!hit.has(w.pos) || w.sleep>0 || w.away>0 || w.malus>0) return;
     if(fxOn("shield")) return evacuate(w);
-    stun(w,trapMalus("r")); count("hurt"); count("rock"); hurt.push(esc(w.name));
+    stun(w,trapMalus()); count("hurt"); count("rock"); hurt.push(esc(w.name));
   });
   drops=moves.map(([from,i])=>[i,rowOf(i)-rowOf(from)]);
   if(layerEls[MINE]) layerEls[MINE]._level=-1; // les tuiles ont changé de place : à redessiner
   sfx("rocher_tombe");
-  toast(`🪨 Les tuiles sont tombées !${hurt.length?`<br><small>${hurt.join(", ")} : assommé pendant ${dur(trapMalus("r"))}.</small>`:""}`,3500);
+  toast(`🪨 Les tuiles sont tombées !${hurt.length?`<br><small>${hurt.join(", ")} : assommé pendant ${dur(trapMalus())}.</small>`:""}`,3500);
 }
 function playEvent(){
   if(ev.k==="vein") cellEls[[...ev.ores.keys()][0]]?.scrollIntoView({behavior:"smooth",block:"center"}); // on ramasse en touchant chaque minerai
@@ -2337,7 +2336,7 @@ function wikiHTML(tab){
     h+=`<h3>ÉNERGIE</h3><p>Seuls les fours qui travaillent demandent des MW (de 1,2 à 8,2 selon le minerai). La Centrale les fournit avec du charbon (5 MW) ou du bois (1 MW). S'il en manque, les fours ralentissent, jamais sous 15 %.</p>`;
     h+=`<h3>PIÈCES ET NIVEAUX</h3><p>Chaque case creusée rapporte des pièces, selon le minerai. Chaque niveau coûte 15 % de plus ; la force monte un peu à chaque niveau. Tous les 10 niveaux, un bâtiment demande aussi des briques, des lingots et des alliages.</p>`;
     h+=`<h3>PROFONDEUR</h3><p>Une couche fait 144 cases, plus dures que la précédente. Quand un mineur est très fort, il casse aussi les cases voisines. Sans Générateur d'O2 on ne descend pas sous C400 ; au-delà, 100 couches par niveau de Générateur.</p>`;
-    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Ils assomment le mineur : 🕳 trou 20 s, 💥 rocher 45 s, 💧 eau 1 min, 🌋 lave 1 min 15. Touchez un mineur assommé pour le réveiller plus vite. Chaque niveau d'Infirmerie retire 15 % de ce temps, et le Brancard le divise par 2.</p>`;
+    h+=`<h3>PIÈGES</h3><p>Ils sont cachés dans la roche dès C6. Trou, rocher, eau et lave assomment le mineur 5 min (7 min 30 au Cœur de lave), quelle que soit la vitesse. Seuls vos appuis sur lui raccourcissent ce temps : 5 s par appui, 10 s avec le Brancard.</p>`;
   } else if(tab==="team"){
     h+=`<h3>LES MINEURS</h3><p>5 au plus : la Cantine donne 1 place par niveau. Chaque recrue coûte bien plus, puis monte au même prix que les autres. La force monte à chaque niveau, sans saut.</p>`+CREW.slice(0,5).map(([n],k)=>{
       const key=look(k), [tag,story]=STORIES[key];
@@ -2458,7 +2457,7 @@ function tick(dt){
     if(w.away>0){ w.state="away"; if((w.away-=dt)<=0) comeBack(w); return; }
     if(w.rest>0) w.rest=Math.max(0,w.rest-dt);
     if(w.sleep>0){ w.state="sleep"; w.pos=restSpot(S.workers.indexOf(w)); w.sleep-=dt; if(w.sleep<=0){ w.sleep=0; w.up=0; w.state="idle"; if(built("dorm")) w.rest=GAPS.rested; } return; }
-    if(w.malus>0){ w.malus=Math.max(0,w.malus-dt); w.state="stun"; w.pos=restSpot(S.workers.indexOf(w)); return; }
+    if(w.malus>0){ w.malus=Math.max(0,w.malus-(quiet?dt:dt/gameSpeed()/PACE)); w.state="stun"; w.pos=restSpot(S.workers.indexOf(w)); return; }
     if(w.up>=awake(w)){ count("nap"); w.sleep=sleepTime(); w.state="sleep"; w.pos=restSpot(S.workers.indexOf(w)); w.goal=null; return; }
     // au bois : il remonte à l'entrée et ne creuse pas tant qu'il reste un arbre debout
     if(w.job==="wood" && standing()>chopping){
@@ -2502,7 +2501,8 @@ function tick(dt){
     let left=dig(w,w.goal,work);
     for(let k=0;k<12 && left>0 && !(w.malus>0);k++){ // pioche forte : le reste du tour sert aux cases suivantes
       const next=retarget(w); if(!next) break;
-      const far=Math.max(0,next.length-2); left-=far/walk(); w.pos=next[far]||w.pos;
+      if(next.length>2) break; // la prochaine case est plus loin : il y marche d'abord, il ne la creuse pas à distance
+      w.pos=next[0];
       if(left>0) left=dig(w,w.goal,left);
     }
   });
@@ -2647,7 +2647,7 @@ function restore(d){
     const x=(d.workers||[])[k]||{};
     if(typeof x.name==="string" && x.name.trim()) w.name=x.name.trim().slice(0,12);
     w.lvl=Math.max(1,int(x.lvl,99999));
-    w.up=Math.min(AWAKE+7200,n(x.up)); w.sleep=Math.min(3600,n(x.sleep)); w.malus=Math.min(TRAP_MALUS.l,n(x.malus)); w.away=Math.min(14400,n(x.away)); w.trip=Math.min(14400,n(x.trip,3600)); w.rest=Math.min(GAPS.rested,n(x.rest)); w.chop=Math.min(CHOP_TIME,n(x.chop)); w.cd=Math.min(SKILL_CD,n(x.cd));
+    w.up=Math.min(AWAKE+7200,n(x.up)); w.sleep=Math.min(3600,n(x.sleep)); w.malus=Math.min(MALUS*1.5,n(x.malus)); w.away=Math.min(14400,n(x.away)); w.trip=Math.min(14400,n(x.trip,3600)); w.rest=Math.min(GAPS.rested,n(x.rest)); w.chop=Math.min(CHOP_TIME,n(x.chop)); w.cd=Math.min(SKILL_CD,n(x.cd));
     w.job=x.job==="wood"?"wood":"dig";
     STUFF.PIECES.forEach(p=>{ let v=int(x.stuff&&x.stuff[p],9999); if(v&&old) v=2*Math.min(9,v)+1; if(v) w.stuff[p]=Math.min(GEAR_MAX,v); }); // ancien rang k → palier de l'alliage k
     w.zone=[...new Set((Array.isArray(x.zone)?x.zone:[]).filter(i=>cell(i)!==null&&layerOf(i)===MINE&&!o.g[i]))];
@@ -2927,7 +2927,6 @@ function render(){
 }
 
 /* ---------- marche à l'écran : le jeu place le mineur d'un coup, le dessin y va case par case ---------- */
-const STEP=2.5; // cases par seconde en x1 : 0,4 s par case, quelle que soit la longueur du trajet
 function stopWalk(m){ m._q=m._to=null; m.style.transform=""; }
 /** Parmi les plus courts chemins, celui qui colle à la ligne droite : au camp, il coupe au lieu de longer la paroi. */
 function walkRoute(a,to){
@@ -2976,7 +2975,7 @@ function walkFrame(t){
   const dt=Math.min(.1,(t-walkPrev)/1000); walkPrev=t;
   minerEls.forEach(m=>{
     if(!m._q || !m.parentNode) return;
-    m._f+=dt*STEP*gameSpeed();
+    m._f+=dt*walk()*gameSpeed();
     while(m._f>=1 && m._q.length>1){ m._q.shift(); m._f-=1; }
     if(m._q.length<2){ m._q=null; m.style.transform=""; lodge(m,m._to); render(); } else placeWalker(m);
   });
@@ -3154,7 +3153,7 @@ function levelOpt(key){
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next,t)).map(([c,q])=>`${short(q)} ${unit(c,q)}`).join(", ")}`:"";
   const does=EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:"";
   let h=upRow("upb",key,`${one?bName(key):B.name} niveau ${L}`,does+palier,buildBase(t),L);
-  if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : mineurs assommés 2 fois moins longtemps.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Assommage 2 fois plus court · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
+  if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : chaque appui sur un mineur assommé retire 10 s.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Chaque appui sur un mineur assommé retire 10 s au lieu de 5 · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
 const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
@@ -3305,10 +3304,10 @@ saveOpts();
 
 /* ============ ASTUCES : une toutes les 20 min de jeu ouvert, au hasard, sans répétition avant d'avoir tout vu ============ */
 const TIPS=[
-  "Touchez au camp un mineur assommé : 5 s de moins à chaque fois.",
+  "Touchez au camp un mineur assommé : 5 s de moins à chaque fois (10 avec le Brancard).",
   "Touchez un mineur endormi pour le réveiller plus vite (sans le bonus « bien reposé »).",
   "Le Dortoir raccourcit les siestes et donne « bien reposé » (+20 %).",
-  "L'Infirmerie réduit le temps passé assommé.",
+  "Un assommage dure au moins 5 minutes : seuls vos appuis le raccourcissent.",
   "La Station de pompage assèche l'eau et la lave.",
   "La Ventilation chasse le gaz.",
   "La Climatisation annule le froid et la chaleur.",
@@ -3481,6 +3480,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.22","31/12/2026",["Un mineur assommé le reste au moins 5 minutes, quelles que soient les améliorations et la vitesse : seuls vos appuis raccourcissent (10 s par appui avec le Brancard)","Les mineurs ne creusent que la case à côté d’eux : ils marchent d’abord jusqu’à elle","Avec de l’eau ou de la lave, plus de coups qui cassent les cases voisines","Le gaz ralentit toujours d’au moins 40 % (40 à 50 %)"]],
   ["14.21","31/12/2026",["Tri de l'Atelier : un bouton par critère (appuyez encore pour inverser), et tri par qualité ou par quantité de lingots et d'alliages"]],
   ["14.20","31/12/2026",["Quand il manque des pièces d'or, le prix le dit entre parenthèses : « (vous : …) »"]],
  ["14.19","31/12/2026",["Atelier : on peut trier les améliorations par niveau, ou par coût en pièces, en lingots ou en alliages"]],
