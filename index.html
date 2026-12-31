@@ -341,6 +341,13 @@ img.emo{width:1.35em!important;height:1.35em!important;object-fit:contain;vertic
 .cell.gold::after{content:"";position:absolute;inset:8%;background:url(assets/ico_goldvein.png) center/contain no-repeat;z-index:4;pointer-events:none}
 @keyframes orfilon{from{box-shadow:inset 0 0 4px #ffd54a}to{box-shadow:inset 0 0 18px #ffd54a}}
 #sheet .uprow>div.opt{background:#1f1d38;border:1px solid #37345f;border-radius:10px;padding:8px 10px}#sheet .uprow>.buys{display:flex;gap:6px;margin-top:6px}#sheet .buys>.opt{flex:1 1 0;width:auto;min-width:0;min-height:44px;margin:0;text-align:center}#sheet .buys>.opt small{display:inline;margin-left:5px}
+/* veine géante : minerais à ramasser */
+.cell .vore{position:absolute;inset:-4%;border-radius:50%;background:radial-gradient(circle,#fffbe0 0 30%,#ffd23f 50%,#ff9d0080 62%,#ff9d0000 72%);pointer-events:none;z-index:5;animation:vore .5s ease-in-out infinite alternate}
+.vore::before{content:"";position:absolute;inset:17%;background:var(--ore) center/contain no-repeat;filter:drop-shadow(0 1px 1px #000a)}
+.vore::after{content:"✦";position:absolute;right:4%;top:-6%;color:#fff;font:bold 12px/1 sans-serif;text-shadow:0 0 4px #ffb400}
+@keyframes vore{from{transform:translateY(2%) scale(.9)}to{transform:translateY(-12%) scale(1.06)}}
+.vpop{position:fixed;transform:translateX(-50%);color:#ffe27a;font:bold 14px sans-serif;text-shadow:0 1px 3px #000;pointer-events:none;z-index:11;animation:vpop .9s ease-out forwards}
+@keyframes vpop{to{translate:0 -28px;opacity:0}}
 /* gardien, éboulement, compétences, événements, régions */
 .cell.boss{outline:2px solid #ff5d73;outline-offset:-2px;z-index:2}
 .cell.boss .deco{display:block;inset:-20% -18% -10%!important;background-image:url(assets/boss_anim.png)!important;background-repeat:no-repeat!important;background-size:400% 100%!important;background-position:0 0;filter:drop-shadow(0 0 4px #ff5d73)!important;animation:gardien 2.4s step-end infinite}
@@ -1757,7 +1764,7 @@ const ACH_TIERS=[[10,"prime des filons dorés +50 %"],[20,"compétences prêtes 
 const achTier = n=>Object.keys(S.ach).length>=n;
 
 /** Une compétence par mineur, prête toutes les 5 minutes (temps réel). */
-const SKILL_CD=300, FX_TIME={shield:120, lynx:90, rage:45, deal:90, vein:60};
+const SKILL_CD=300, FX_TIME={shield:120, lynx:90, rage:45, deal:90};
 const SKILLS=[
   {icon:"💥", name:"Coup d'éclat", text:"casse 8 cases d'un coup", run(){ const level=S.level, w=S.workers[0], d=i=>Math.abs(rowOf(i)-rowOf(w.pos))+Math.abs(i%COLS-w.pos%COLS);
     cellsOf(MINE).filter(i=>!S.g[i]&&!S.water[i]&&i!==S.boss&&trapAt(i)<0).sort((a,b)=>d(a)-d(b)).slice(0,8).forEach(i=>{ if(S.level===level && !S.g[i]) complete(i,null); }); }},
@@ -1787,16 +1794,58 @@ function rouse(k){
 const fxOn = k=>S.fx[k]>0;
 const digBonus = ()=>region().dig*(fxOn("rage")?2:1)*(S.perk==="force"?1.4:S.perk==="abri"?1.15:1)*(S.path==="mineur"?1.5:1)*(1+.1*upLvl("vigueur"))*(ev.k==="fall"?.75:1);
 const coinBonus = ()=>region().coin*(fxOn("deal")?2:1)*(S.perk==="or"?1.4:1)*(S.path==="marchand"?1.4:1)*(1+.1*upLvl("negoce"));
-const oreBonus = ()=>region().ore*(fxOn("lynx")?2:1)*(fxOn("vein")?3:1)*(S.perk==="filon"?1.6:1);
+const oreBonus = ()=>region().ore*(fxOn("lynx")?2:1)*(S.perk==="filon"?1.6:1);
 
 /** Événements, jeu ouvert seulement : un toutes les 4 à 6 minutes. */
-const EVENTS={ fall:5, vein:30, shop:60 }; // secondes pour y répondre
+const EVENTS={ fall:5, vein:60, shop:60 }; // secondes pour y répondre (veine : pour ramasser)
 let ev={k:null, t:0, wait:200, cells:new Set()};
 const eventWait = ()=>(240+Math.random()*120)*(achTier(40)?.7:1);
 function startEvent(k){
   const cells=k==="fall"?fallPlan().moves.map(m=>m[0]):[];
   if(k==="fall" && cells.length<6) k="vein"; // pas assez de vide sous les tuiles
   ev={k, t:EVENTS[k], wait:0, cells:new Set(k==="fall"?cells:[])}; sfx(k==="fall"?"rocher_tremble":"contrat");
+  if(k==="vein") Object.assign(ev,{ores:veinOres(), got:{}, part:{}, asc:S.asc});
+}
+/* ---------- veine géante : des minerais à ramasser sur la couche ---------- */
+const VEIN_PIECES=30;
+/** Le même gain que l'ancien bonus : minerai ×3 pendant 1 min, soit 2 minutes de minage en plus, réparties sur la couche. */
+function veinOres(){
+  const tiles=S.workers.reduce((a,w)=>a+60/digTime(w),0), loot={};
+  for(const m of LAYER.cells) if(m!=="Caillou") loot[m]=(loot[m]||0)+2*tiles*tileYield(m)/LAYER.cells.length;
+  const all=Object.values(loot).reduce((a,q)=>a+q,0), pieces=[];
+  for(const [m,q] of Object.entries(loot)){
+    const total=Math.max(1,Math.round(q)), n=Math.max(1,Math.round(VEIN_PIECES*q/all));
+    for(let k=0;k<n;k++) pieces.push({m, q:total/n}); // souvent moins d'un minerai par morceau : les parts s'additionnent au ramassage
+  }
+  // cases tirées au hasard, sans le gardien ni le filon doré
+  const free=cellsOf(MINE).filter(i=>i!==S.boss && i!==gold.i).map(i=>[Math.random(),i]).sort((a,b)=>a[0]-b[0]);
+  return new Map(pieces.slice(0,free.length).map((o,k)=>[free[k][1],o]));
+}
+function pickOre(i){
+  const o=ev.ores.get(i); ev.ores.delete(i);
+  const had=ev.part[o.m]||0, have=had+o.q, q=Math.floor(have+1e-6)-Math.floor(had+1e-6);
+  ev.part[o.m]=have;
+  if(q){ logLoot(o.m,addRes(o.m,q)); ev.got[o.m]=(ev.got[o.m]||0)+q; } // stock plein : le surplus est vendu
+  sfx("ressource",.5);
+  const el=cellEls[i], r=el.getBoundingClientRect(), pop=document.createElement("span");
+  pop.className="vpop"; pop.textContent=q?"+"+short(q):"✨"; pop.style.left=r.left+r.width/2+"px"; pop.style.top=r.top+"px";
+  document.body.appendChild(pop); setTimeout(()=>pop.remove(),900);
+  if(!ev.ores.size) endVein();
+}
+function endVein(){
+  const got=Object.entries(ev.got).map(([m,q])=>`${short(q)} ${unit(m,q)}`);
+  endEvent(Object.keys(ev.part).length>0);
+  if(got.length) toast(`💎 Ramassé dans la veine :<br><small>${got.join(" · ")}</small>`,5000);
+}
+const veinEls=new Map();
+function renderVein(){
+  const ores=ev.k==="vein"?ev.ores:new Map();
+  for(const [i,el] of veinEls) if(!ores.has(i)){ el.remove(); veinEls.delete(i); }
+  for(const [i,o] of ores){
+    let el=veinEls.get(i);
+    if(!el){ el=document.createElement("span"); el.className="vore"; el.style.setProperty("--ore",`url("${resImg(o.m)}")`); el.style.animationDelay=-Math.random()+"s"; veinEls.set(i,el); }
+    if(el.parentNode!==cellEls[i]) cellEls[i].insertBefore(el,cellEls[i].lastChild); // la barre de minage reste en dernier
+  }
 }
 function endEvent(won){ if(won) count("event"); ev={k:null, t:0, wait:eventWait(), cells:new Set()}; }
 /** Range la couche : la case k (0 à 143) reçoit le contenu de la case q[k]. */
@@ -1850,7 +1899,7 @@ function collapse(){
   toast(`🪨 Les tuiles sont tombées !${hurt.length?`<br><small>${hurt.join(", ")} : assommé pendant ${dur(trapMalus("r"))}.</small>`:""}`,3500);
 }
 function playEvent(){
-  if(ev.k==="vein"){ S.fx.vein=FX_TIME.vein; endEvent(true); sfx("ressource"); return true; }
+  if(ev.k==="vein") cellEls[[...ev.ores.keys()][0]]?.scrollIntoView({behavior:"smooth",block:"center"}); // on ramasse en touchant chaque minerai
   if(ev.k==="shop") traderEl.scrollIntoView({behavior:"smooth",block:"center"}); // la vente se fait en le touchant
   if(ev.k==="fall") cellEls[[...ev.cells][0]]?.scrollIntoView({behavior:"smooth",block:"center"});
   return false;
@@ -1890,7 +1939,9 @@ function playTick(dt){
   if(ev.k===null){ if((ev.wait-=dt)<=0) startEvent(["fall","vein",...(GOODS.some(g=>S.goods[g]>=5)?["shop"]:[])][Math.floor(Math.random()*3)]||"vein"); return; }
   if(ev.k==="fall") ev.cells=new Set(fallPlan().moves.map(m=>m[0]));
   if(ev.k==="fall" && !ev.cells.size) return endEvent(false);
+  if(ev.k==="vein" && ev.asc!==S.asc) return endEvent(false);
   if((ev.t-=dt)>0) return;
+  if(ev.k==="vein") return endVein();
   const falls=ev.k==="fall"; if(falls) collapse();
   endEvent(falls);
 }
@@ -1934,6 +1985,7 @@ function pactsHTML(){
 }
 /** La rangée de compétences et l'annonce d'un événement. */
 function renderPlay(){
+  renderVein();
   const row=$("#skills").children;
   SKILLS.forEach((K,k)=>{
     const w=S.workers[k], b=row[k]; b.hidden=!w; if(!w) return;
@@ -1945,7 +1997,7 @@ function renderPlay(){
   if(!p.hidden){ const c=pacts(), all=[...c.list,c.week], ready=all.filter(x=>!x.done&&pactDone(x)>=x.goal).length;
     p.classList.toggle("live",ready>0); setHTML(p,`📋<small>${ready?"À prendre":all.filter(x=>x.done).length+"/4"}</small>`); }
   const e=$("#event"), left=ev.k?fmt(ev.t):""; e.hidden=!ev.k;
-  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Les tuiles qui tremblent vont tomber · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez ici : minerai ×3 pendant 1 min · ${left}`:`🧳 <b>Marchand de passage</b> à l’Entrée : touchez-le pour vendre votre surplus à ×1,5 · ${left}`);
+  if(ev.k) setHTML(e,ev.k==="fall"?`🪨 <b>Éboulement !</b> Les tuiles qui tremblent vont tomber · ${left}`:ev.k==="vein"?`💎 <b>Veine géante !</b> Touchez les minerais sur la carte pour les ramasser (${ev.ores.size} restants) · ${left}`:`🧳 <b>Marchand de passage</b> à l’Entrée : touchez-le pour vendre votre surplus à ×1,5 · ${left}`);
 }
 
 /* ---------- température de la couche, dès C6 ---------- */
@@ -3380,6 +3432,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.16","31/12/2026",["Veine géante : des minerais apparaissent sur la couche, touchez-les pour les ramasser"]],
   ["14.15","31/12/2026",["Les barres de fabrication bougent pendant que le bâtiment produit"]],
   ["14.14","31/12/2026",["Les barres de fabrication ont leurs images : métal en fusion, alliage, briques, planches et charbon"]],
   ["14.13","31/12/2026",["La fiche de la Fonderie, de la Raffinerie, de la Taillerie, de la Scierie et de la Charbonnière montre ce qu'elle fabrique, avec une barre de chargement"]],
@@ -3880,6 +3933,7 @@ document.addEventListener("click",e=>{
   }
   if(b.dataset.i!==undefined && moving!==null) return moveBuilding(+b.dataset.i);
   if(b.dataset.i!==undefined && picking) return pickCell(+b.dataset.i);
+  if(ev.k==="vein" && ev.ores.has(+b.dataset.i)){ pickOre(+b.dataset.i); save(); return render(); }
   if(gold.i!==null && +b.dataset.i===gold.i){ takeGold(); save(); return render(); }
   if(e.target.closest(".mole")){ if(moleStrike()){ save(); return render(); } return openPanel({type:"mole"}); }
   if(b.dataset.i!==undefined){
