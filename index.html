@@ -1808,12 +1808,41 @@ function startEvent(k){
 }
 /* ---------- veine géante : des minerais à ramasser sur la couche ---------- */
 const VEIN_PIECES=30;
-/** Le même gain que l'ancien bonus : minerai ×3 pendant 1 min, soit 2 minutes de minage en plus, réparties sur la couche. */
+const VEIN_AIM=.75; // part de la veine tournée vers ce qui manque
+/** Ce qui manque en minerai pour les prochains paliers, le stuff, la vitesse et le Monument (lingots comptés en minerai). */
+function oreNeeds(){
+  const d={...levelDemand()}; for(const [r,q] of Object.entries(stuffDemand())) addMat(d,r,q);
+  const u=SPEC.speed[S.speedMax+1]; if(u && S.level>=20) addMat(d,u.alloy,u.qty);
+  if(S.level>=ASC_MIN_LAYER-30) for(const [r,q] of Object.entries(floorCost())) addMat(d,r,q);
+  withIngots(d);
+  const miss={};
+  METALS.forEach((m,k)=>{
+    if(SPEC.unlock[k]>Math.max(1,S.level)) return; // pas encore découvert
+    const l=LINGOTS[k], ingots=Math.max(0,(d[l]||0)-(S.goods[l]||0)-making(l));
+    const q=Math.min((d[m]||0)+ingots*GAPS.oresPerIngot, capOf(m))-(S.res[m]||0); // jamais plus que la place au stock
+    if(q>0) miss[m]=q;
+  });
+  return miss;
+}
+/** Les trois quarts de la veine passent dans les minerais qui manquent, à valeur égale et sans dépasser le besoin. */
+function aimVein(loot){
+  const value=m=>SPEC.value[METALS.indexOf(m)], miss=oreNeeds();
+  const total=Object.entries(loot).reduce((a,[m,q])=>a+q*value(m),0), aimed={}; let spent=0;
+  // parts égales en valeur, les petits besoins d'abord : ils sont comblés en entier et leur reste passe aux suivants
+  Object.entries(miss).sort(([m,a],[n,b])=>a*value(m)-b*value(n)).forEach(([m,need],k,list)=>{
+    const q=Math.min(need,(VEIN_AIM*total-spent)/(list.length-k)/value(m));
+    if(q>=.5){ aimed[m]=q; spent+=q*value(m); } // sous un demi, l'arrondi offrirait un minerai entier
+  });
+  const rest=total?1-spent/total:1; // le reste suit la couche
+  for(const [m,q] of Object.entries(loot)) aimed[m]=(aimed[m]||0)+q*rest;
+  return aimed;
+}
+/** Le même gain que l'ancien bonus : minerai ×3 pendant 1 min, soit 2 minutes de minage en plus. */
 function veinOres(){
   const tiles=S.workers.reduce((a,w)=>a+60/digTime(w),0), loot={};
   for(const m of LAYER.cells) if(m!=="Caillou") loot[m]=(loot[m]||0)+2*tiles*tileYield(m)/LAYER.cells.length;
-  const all=Object.values(loot).reduce((a,q)=>a+q,0), pieces=[];
-  for(const [m,q] of Object.entries(loot)){
+  const aimed=aimVein(loot), all=Object.values(aimed).reduce((a,q)=>a+q,0), pieces=[];
+  for(const [m,q] of Object.entries(aimed)){
     const total=Math.max(1,Math.round(q)), n=Math.max(1,Math.round(VEIN_PIECES*q/all));
     for(let k=0;k<n;k++) pieces.push({m, q:total/n}); // souvent moins d'un minerai par morceau : les parts s'additionnent au ramassage
   }
@@ -3432,6 +3461,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.17","31/12/2026",["La veine géante donne surtout les minerais qui manquent à vos prochaines améliorations et fabrications"]],
   ["14.16","31/12/2026",["Veine géante : des minerais apparaissent sur la couche, touchez-les pour les ramasser"]],
   ["14.15","31/12/2026",["Les barres de fabrication bougent pendant que le bâtiment produit"]],
   ["14.14","31/12/2026",["Les barres de fabrication ont leurs images : métal en fusion, alliage, briques, planches et charbon"]],
