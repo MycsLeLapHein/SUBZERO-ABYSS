@@ -258,7 +258,7 @@ section:not(#surface) #campfond .row{background:none}
 .cell.camp .deco.art{inset:-6% 0 2%} /* un bâtiment tient dans sa case */
 .versions ul{margin:2px 0 6px 18px;font-size:12px;opacity:.85}
 .versions summary{cursor:pointer;margin-top:6px;color:#7fe7ff}
-.wtabs{display:flex;gap:6px;margin-top:8px}.wtabs button{flex:1;padding:7px 2px;font-size:12px}
+.wtabs{display:flex;gap:6px;margin-top:8px}.wtabs button{flex:1;padding:7px 2px;font-size:12px}.wtabs.sorts{display:grid;grid-template-columns:repeat(3,1fr)}.wtabs.sorts button{min-height:40px}
 .entry{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;margin-top:8px;padding:8px 10px;border-radius:10px;background:#23213f;border:0}
 .entry>img,.entry>i{width:56px;height:56px;flex:none;object-fit:contain;font-style:normal;font-size:28px;text-align:center;line-height:56px}
 .entry>span{flex:1;min-width:0}
@@ -3157,11 +3157,25 @@ function levelOpt(key){
 }
 const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
   return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${coins(u.coins)} · ${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
+/** Tri de l'Atelier (Mycs) : par niveau, ou par coût du prochain niveau, du moins cher au plus cher. */
+const SORTS=[["def","Par défaut"],["up","Niveau ↑"],["down","Niveau ↓"],["coins","Coût pièces"],["ingot","Coût lingots"],["alloy","Coût alliages"]];
+function sortValue(key,miner,sort){
+  const L=miner?pickLvl(S.workers[key]):lvOf(key), t=miner?null:typeOf(key);
+  if(sort==="up") return L;
+  if(sort==="down") return -L;
+  if(sort==="coins") return nextPrice(miner?minerBase(key):buildBase(t),L,t);
+  const mats=miner?minerMats(L+1):levelMats(L+1,t), names=sort==="ingot"?LINGOTS:ALLOYS;
+  return names.reduce((sum,n)=>sum+(mats[n]||0),0)||Infinity; // sans lingot ni alliage à payer : à la fin
+}
 const levelsHTML = ()=>{
+  const sort=SORTS.some(([k])=>k===OPTS.sort)?OPTS.sort:"def";
   const list=[...new Set(Object.values(S.b).map(b=>b.t))].sort((a,b)=>(a==="forge"?-1:b==="forge"?1:buildBase(a)-buildBase(b)))
     .flatMap(t=>BUILD[t].multi?copies(t):[t]);
-  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p><button class="opt" data-nav="bonus">📊 Mes bonus<small>Total des mineurs et des fours, avec le détail</small></button>`+speedHTML()+recruitHTML()+S.workers.map(minerRow).join("")+
-    list.map(levelOpt).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>");
+  const rows=[...S.workers.map((w,k)=>({key:k,miner:true,html:minerRow(w,k)})),...list.map(key=>({key,miner:false,html:levelOpt(key)}))].filter(r=>r.html);
+  if(sort!=="def"){ rows.forEach(r=>r.v=sortValue(r.key,r.miner,sort)); rows.sort((a,b)=>a.v===b.v?0:a.v<b.v?-1:1); }
+  return `<h3>AMÉLIORATIONS</h3><p><b>${coins(S.coins)}</b> · force du camp x${short(campPower())}</p><button class="opt" data-nav="bonus">📊 Mes bonus<small>Total des mineurs et des fours, avec le détail</small></button>`+speedHTML()+recruitHTML()+
+    `<h3>TRIER</h3><div class="wtabs sorts">${SORTS.map(([k,t])=>`<button data-act="usort" data-s="${k}" class="${sort===k?"on":""}">${t}</button>`).join("")}</div>`+
+    rows.map(r=>r.html).join("")+(list.length?"":"<p><small>Chaque bâtiment posé au camp pourra aussi monter de niveau.</small></p>");
 };
 function treeHTML(){
   const grow=S.cut.length?` Prochain dans ${dur(Math.min(...S.cut))}.`:"";
@@ -3462,6 +3476,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+ ["14.19","31/12/2026",["Atelier : on peut trier les améliorations par niveau, ou par coût en pièces, en lingots ou en alliages"]],
   ["14.18","31/12/2026",["L'Ascension et ses bonus ne sont plus dans l'Atelier : ils sont dans la fiche du Monument","Après une Ascension, le Monument ne peut plus être démoli"]],
   ["14.17","31/12/2026",["La veine géante donne surtout les minerais qui manquent à vos prochaines améliorations et fabrications"]],
   ["14.16","31/12/2026",["Veine géante : des minerais apparaissent sur la couche, touchez-les pour les ramasser"]],
@@ -3880,6 +3895,7 @@ function act(btn){
   if(a==="later"){ const bar=$("#updbar"); dismissed=bar.dataset.v; bar.hidden=true; return; }
   if(a==="move"){ const from=panel.i; closePanel(); moving=from; return render(); }
   if(a==="stopmove"){ moving=null; return render(); }
+  if(a==="usort"){ OPTS.sort=btn.dataset.s; saveOpts(); return renderSheet(); }
   if(a==="achfilter"){ panel.filter=btn.dataset.f; $("#sheet").scrollTop=0; return renderSheet(); }
   if(a==="achseen"){
     if(btn.dataset.id) delete S.unread[btn.dataset.id]; else S.unread={};
