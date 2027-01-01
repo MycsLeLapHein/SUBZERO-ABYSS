@@ -957,7 +957,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, pace:13, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, autoSwap:true, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, perm:null, daily:null, pieces:[], floors:0, mm:null,
+    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, autoSwap:true, keep:{}, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, perm:null, daily:null, pieces:[], floors:0, mm:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -1121,7 +1121,7 @@ function ascend(){
   try{ localStorage.setItem(SAVE_KEY+"-avant-ascension",JSON.stringify(old)); }catch(e){}
   const n=newState(1+5*upLvl("boussole"),old.seed); // setLevel prépare la couche de départ
   // ce qui est gardé à vie
-  for(const k of ["speed","speedMax","fossils","pieces","daily","ach","unread","stats","up","mm","autoSwap"]) n[k]=old[k];
+  for(const k of ["speed","speedMax","fossils","pieces","daily","ach","unread","stats","up","mm","autoSwap","keep"]) n[k]=old[k];
   n.shards=old.shards+gain; n.lifetime=old.lifetime+gain; n.asc=old.asc+1; n.record=Math.max(old.record,old.level); n.autoMole=autoMole;
   // les bâtiments restent posés, mais repartent au niveau 1
   for(const [i,b] of Object.entries(old.b)) n.b[i]={t:b.t, ...(BUILD[b.t].multi?{lvl:startLvl(b.t)}:{}), ...(b.al?{al:b.al}:{}), ...(b.paused?{paused:true}:{})};
@@ -1374,6 +1374,28 @@ const artLevel = ()=>1;
 /* ---------- ressources ---------- */
 const have = c=>RES[c]?(S.res[c]||0):(S.goods[c]||0);
 function take(c,q){ if(RES[c]) S.res[c]-=q; else S.goods[c]-=q; }
+/* ---------- garder de côté (Mycs) : ateliers, Marché, marchand, vente et expéditions n'y touchent pas ; les améliorations, si ---------- */
+const kept = c=>S.keep[c]||0; // 0 : par défaut, rien de plus qu'avant
+const spare = c=>Math.max(0,have(c)-kept(c));
+const cutKeep = ()=>Math.max(CUT_KEEP,kept("Caillou"));
+/** Les ressources dont le montant gardé arrête cet atelier. */
+function heldBack(b){
+  if(b.paused) return [];
+  if(b.t==="cutter") return S.res.Caillou>CUT_KEEP && S.res.Caillou<=kept("Caillou") ? ["Caillou"] : [];
+  if(b.t==="charbo") return S.res.Bois>WOOD_KEEP && S.res.Bois<=kept("Bois") ? ["Bois"] : [];
+  if(b.job || (b.t!=="smelter"&&b.t!=="ref")) return [];
+  const low=x=>b.al ? x===b.al : S.goods[x]<reserveStock(b.t,b.lvl||1);
+  const parts=b.t==="smelter" ? LINGOTS.slice(0,maxTier()+1).filter(low).map(x=>[oreOfLingot(x),GAPS.oresPerIngot]) : ALLOYS.slice(0,maxTier()).filter(low).flatMap(alloyParts);
+  return [...new Set(parts.filter(([m,q])=>kept(m) && have(m)>=q && spare(m)<q).map(([m])=>m))];
+}
+/** Palier suivant ou précédent d'un montant : 100, 200 … 900, 1 k, 2 k … */
+function keepStep(v,up){
+  if(!v) return up?100:0;
+  let u=Math.pow(10,Math.floor(Math.log10(v)));
+  if(!up && v<=u) u/=10;
+  const n=up?(Math.floor(v/u)+1)*u:(Math.ceil(v/u)-1)*u;
+  return n<100?0:Math.round(n);
+}
 const affordable = cost=>Object.entries(cost).every(([c,q])=>have(c)>=q);
 function pay(cost){
   if(!affordable(cost)) return false;
@@ -1428,7 +1450,7 @@ function nextNeeds(){
 }
 let NEEDS={}; // recalculé à chaque passage des fours
 /** Bois que la Charbonnière laisse : celui du prochain niveau le plus gourmand, sauf si le charbon manque. */
-const woodKeep = ()=>S.res.Charbon<(NEEDS.Charbon||0)+50?WOOD_KEEP:Math.max(WOOD_KEEP,NEEDS.Bois||0);
+const woodKeep = ()=>Math.max(kept("Bois"), S.res.Charbon<(NEEDS.Charbon||0)+50?WOOD_KEEP:Math.max(WOOD_KEEP,NEEDS.Bois||0));
 /** Les ateliers branchés sur la Centrale. La Scierie et la Charbonnière marchent toujours sans elle. */
 const ATELIERS=["cutter","smelter","ref"];
 const MW_PER_LEVEL=10;
@@ -1436,7 +1458,7 @@ const climMW = ()=>sq("clim")?Math.max(.5,1-.05*sq("clim")):1;
 /** MW demandés par un atelier : 10 par niveau quand il travaille ; la Climatisation en retire jusqu'à la moitié. */
 function mwOf(b){
   if(b.paused || !ATELIERS.includes(b.t)) return 0;
-  const works=b.t==="cutter" ? built("power") && S.res.Caillou>CUT_KEEP && S.res.Brique<storage() : !!b.job;
+  const works=b.t==="cutter" ? built("power") && S.res.Caillou>cutKeep() && S.res.Brique<storage() : !!b.job;
   return works?MW_PER_LEVEL*(b.lvl||1)*climMW():0;
 }
 const requiredMW = ()=>Object.values(S.b).reduce((a,b)=>a+mwOf(b),0);
@@ -1452,9 +1474,9 @@ function powerStep(dt){
   const keepWood=Math.max(NEEDS.Bois||0,copies("charbo").some(i=>!S.b[i].paused)&&!full("Charbon")?WOOD_KEEP:0);
   const n=sq("power"), cap=copies("power").reduce((a,i)=>a+powerCap(lvOf(i)),0), geo=1+.12*sq("pump");
   let want=Math.min(need/geo,cap)*dt, got=0; // en MW·s
-  const perCoal=SPEC.coalEnergyMW*(1+.08*n), coal=Math.min(want/perCoal,Math.max(0,S.res.Charbon-(NEEDS.Charbon||0)));
+  const perCoal=SPEC.coalEnergyMW*(1+.08*n), coal=Math.min(want/perCoal,Math.max(0,S.res.Charbon-Math.max(NEEDS.Charbon||0,kept("Charbon"))));
   S.res.Charbon-=coal; got+=coal*perCoal;
-  const wood=Math.min((want-got)/SPEC.woodEnergyMW,Math.max(0,S.res.Bois-keepWood)); if(wood>0){ S.res.Bois-=wood; got+=wood*SPEC.woodEnergyMW; }
+  const wood=Math.min((want-got)/SPEC.woodEnergyMW,Math.max(0,S.res.Bois-Math.max(keepWood,kept("Bois")))); if(wood>0){ S.res.Bois-=wood; got+=wood*SPEC.woodEnergyMW; }
   const eta=clamp(dt>0?got*geo/dt/need:0,SPEC.efficiencyFloor,1);
   return S.eta=eta>.9999?1:eta; // 0,99999… vaut 100 % (arrondi des flottants)
 }
@@ -1512,9 +1534,9 @@ function ovenNeeds(){
   const next=SPEC.speed[S.speedMax+1]; if(next) need[next.alloy]=(need[next.alloy]||0)+next.qty;
   return {keep:reserve(), need};
 }
-/** Ce que le four doit lancer : le choix du joueur, sinon ce qui manque, puis une réserve. */
+/** Ce que le four doit lancer : le choix du joueur, sinon le montant gardé, puis ce qui manque, puis une réserve. */
 function pickJob(b,needs){
-  const {keep}=needs(), free=r=>have(r)-Math.max(keep[r]||0,NEEDS[r]||0);
+  const {keep}=needs(), free=r=>have(r)-Math.max(keep[r]||0,NEEDS[r]||0,kept(r));
   // spare : les lingots qu'on garde de côté (paliers, stuff) quand on coule seulement pour le stock
   const cap=storage(); // le même pour tous les lingots et alliages
   const ok=(x,spare={})=>have(x)<cap && (b.t==="ref" ? alloyParts(x).every(([m,q])=>free(m)-(spare[m]||0)>=q) : free(oreOfLingot(x))>=GAPS.oresPerIngot);
@@ -1523,7 +1545,13 @@ function pickJob(b,needs){
   const list=b.t==="ref"?ALLOYS:LINGOTS, stock=reserveStock(b.t,b.lvl||1);
   const busy={}; for(const i in S.b){ const j=S.b[i].job; if(j) busy[j]=(busy[j]||0)+1; }
   const gap=x=>(need[x]||0)-S.goods[x]-(busy[x]||0);
-  return mostMissing(list.map(x=>[x,gap(x)])).find(x=>ok(x)) || mostMissing(list.map(x=>[x,stock-S.goods[x]])).find(x=>ok(x,need)) || null;
+  // d'abord ce qu'il manque au montant gardé de côté (choisi par le joueur), avec les lingots qu'il faut pour ces alliages
+  const wish={}; for(const x of list) if(kept(x)>S.goods[x]) wish[x]=Math.max(need[x]||0,kept(x));
+  for(const a of ALLOYS) if(kept(a)) wish[a]=Math.max(need[a]||0,kept(a));
+  for(const x of LINGOTS) if(kept(x)) wish[x]=Math.max(need[x]||0,kept(x));
+  withIngots(wish);
+  const fill=x=>(wish[x]||0)-S.goods[x]-(busy[x]||0);
+  return mostMissing(list.map(x=>[x,fill(x)])).find(x=>ok(x)) || mostMissing(list.map(x=>[x,gap(x)])).find(x=>ok(x)) || mostMissing(list.map(x=>[x,stock-S.goods[x]])).find(x=>ok(x,need)) || null;
 }
 function furnaces(dt){
   NEEDS=nextNeeds();
@@ -1540,7 +1568,7 @@ function furnaces(dt){
       continue;
     }
     if(b.t==="cutter"){
-      const each=Math.max(1,3-.1*(b.lvl||1)), free=Math.max(0,S.res.Caillou-CUT_KEEP);
+      const each=Math.max(1,3-.1*(b.lvl||1)), free=Math.max(0,S.res.Caillou-cutKeep());
       const q=Math.min(.5*Math.pow(b.lvl||1,1.05)*global*cutterEta()*dt, free/each, Math.max(0,storage()-S.res.Brique));
       S.res.Caillou-=q*each; S.res.Brique+=q;
       continue;
@@ -1566,7 +1594,7 @@ function furnaces(dt){
 /** Valeur d'un lingot (1,5 fois le minerai) ou d'un alliage. */
 const sellValue = g=>(LINGOTS.includes(g)?1.5*SPEC.value[LINGOTS.indexOf(g)]:SPEC.alloyValue[ALLOYS.indexOf(g)])*coinMult()*(S.path==="fondeur"?1.25:1)*(ev.k==="shop"?1.5:1);
 function sell(g,q){
-  const n=Math.max(0,Math.min(Math.floor(q),Math.floor(S.goods[g]||0)));
+  const n=Math.max(0,Math.min(Math.floor(q),Math.floor(spare(g))));
   if(n){ S.goods[g]-=n; earn(n*sellValue(g)); }
   return n;
 }
@@ -1798,7 +1826,7 @@ const wellCoal = time=>Math.min(storage(), WELL_COAL[time]*Math.max(1,S.level));
 const canLeave = w=>w.sleep<=0 && !(w.malus>0) && !(w.away>0);
 function expedition(k,time=3600){
   const w=S.workers[k];
-  if(!built("well") || !w || !canLeave(w) || !WELL_TIMES.includes(time) || S.res.Charbon<wellCoal(time)) return false;
+  if(!built("well") || !w || !canLeave(w) || !WELL_TIMES.includes(time) || spare("Charbon")<wellCoal(time)) return false;
   S.res.Charbon-=wellCoal(time); w.away=time; w.trip=time; w.state="away"; w.pos=START; w.goal=null; w.man=null; w.dry=null; w.chop=0;
   return true;
 }
@@ -1833,7 +1861,7 @@ const swapRate = (give,get)=>swapDown(give,get) ? 1 : METALS.includes(give)&&MET
 const swapGain = (give,get)=>swapDown(give,get)?DOWN:1;
 const swapList = ()=>[...BASICS, ...METALS.filter((m,k)=>SPEC.unlock[k]<=Math.max(1,S.level))];
 /** Nombre de lots possibles : ce qu'on a à donner et la place qui reste. */
-const swapMax = (give,get)=>{ const rate=swapRate(give,get); return rate ? Math.max(0,Math.min(Math.floor((S.res[give]||0)/rate), Math.floor((capOf(get)-(S.res[get]||0))/swapGain(give,get)))) : 0; };
+const swapMax = (give,get)=>{ const rate=swapRate(give,get); return rate ? Math.max(0,Math.min(Math.floor(spare(give)/rate), Math.floor((capOf(get)-(S.res[get]||0))/swapGain(give,get)))) : 0; };
 function swap(give,get,times){
   if(!built("market") || !swapRate(give,get) || !swapList().includes(get)) return 0;
   const n=Math.max(0,Math.min(times,swapMax(give,get)));
@@ -1844,6 +1872,8 @@ function swap(give,get,times){
     sur le palier du dessus, seulement sur ce que celui-ci a en trop, à 1 contre 3. */
 function restock(){
   const need=levelDemand(); for(const [r,q] of Object.entries(stuffDemand())) need[r]=(need[r]||0)+q;
+  // les montants gardés de côté sont aussi à remplir
+  for(const [r,q] of Object.entries(S.keep)) need[r]=Math.max(need[r]||0,q);
   withIngots(need);
   const target=METALS.map((m,k)=>Math.min(capOf(m), Math.max(NEEDS[m]||0, need[m]||0, GAPS.oresPerIngot*Math.max(0,(need[LINGOTS[k]]||0)-S.goods[LINGOTS[k]]))));
   // ce que chaque palier doit avoir, y compris pour servir ceux d'en dessous
@@ -1851,7 +1881,7 @@ function restock(){
   for(let k=1;k<METALS.length;k++) want[k]+=Math.ceil(Math.max(0,want[k-1]-S.res[METALS[k-1]])/DOWN);
   for(let k=maxTier()-1;k>=0;k--){
     const m=METALS[k], up=METALS[k+1];
-    const n=Math.floor(Math.min(Math.ceil((want[k]-S.res[m])/DOWN), S.res[up]-target[k+1], (capOf(m)-S.res[m])/DOWN));
+    const n=Math.floor(Math.min(Math.ceil((want[k]-S.res[m])/DOWN), S.res[up]-Math.max(target[k+1],kept(up)), (capOf(m)-S.res[m])/DOWN));
     if(n>0){ S.res[up]-=n; addRes(m,n*DOWN); }
   }
 }
@@ -2231,6 +2261,7 @@ function nextLevel(){
 function making1(b){
   const speed=PACE*gameSpeed(), global=globalMult();
   if(b.paused) return {why:"En pause"};
+  const held=heldBack(b); if(held.length) return {why:`Arrêté par ce que vous gardez de côté : ${held.map(m=>unit(m,2)).join(", ")}`};
   if(b.t==="smelter"||b.t==="ref"){
     if(!b.job){
       if(b.al) return {why:full(b.al)?`Stock de ${b.al} plein`:`Il manque de quoi faire : ${b.al}`};
@@ -2242,7 +2273,7 @@ function making1(b){
   if(b.t==="sawmill") return full("Bois")?{why:"Stock de bois plein"}:{item:"Bois", rate:prod(b.lvl||1)*global*speed};
   if(b.t==="charbo") return full("Charbon")?{why:"Stock de charbon plein"}:S.res.Bois<=woodKeep()?{why:`Attend du bois (elle en laisse ${short(woodKeep())})`}
     : {item:"Charbon", rate:prod(b.lvl||1)*global*speed/woodRatio(b.lvl||1)};
-  return full("Brique")?{why:"Stock de briques plein"}:S.res.Caillou<=CUT_KEEP?{why:`Attend des cailloux (elle en laisse ${CUT_KEEP})`}
+  return full("Brique")?{why:"Stock de briques plein"}:S.res.Caillou<=cutKeep()?{why:`Attend des cailloux (elle en laisse ${short(cutKeep())})`}
     : {item:"Brique", rate:brickRate(b.lvl||1)*speed};
 }
 const MAKERS=["smelter","ref","charbo","cutter","sawmill"];
@@ -2311,11 +2342,14 @@ function resUses(n){
 }
 function resHTML(n,from){
   const back=from==="wiki"?`<button class="opt" data-nav="wiki">← Retour à l'encyclopédie</button>`:`<button class="opt" data-nav="stock">← Retour aux stocks</button>`;
-  const q=Math.floor(have(n));
+  const q=Math.floor(spare(n)), k=kept(n);
+  const box=`<h3>GARDER DE CÔTÉ</h3><p>${k?`Gardé : <b>${short(k)}</b>.${have(n)<=k?' <span class="warn">Tout votre stock est gardé : rien ne s’en sert.</span>':""}`:"Par défaut : comme avant."}</p>`+
+    `<div class="three">`+[["def","Par défaut"],["down","−"],["up","+"],[1e3,"1 k"],[1e4,"10 k"],[1e5,"100 k"],[1e6,"1 M"],["all","Tout le stock"]].map(([v,l])=>`<button data-act="keep" data-n="${n}" data-v="${v}" class="${(v==="def"&&!k)||v===k?"on":""}">${l}</button>`).join("")+`</div>`+
+    `<p><small>Les ateliers, le Marché, le marchand, la vente et les expéditions n’y touchent pas, vos améliorations si. ${GOODS.includes(n)?"S’il en manque, les ateliers en coulent jusqu’à ce montant.":METALS.includes(n)?"S’il en manque, le Marché (réassort automatique) en reprend sur le palier du dessus.":""}</small></p>`;
   const market=GOODS.includes(n)?`<h3>VENDRE</h3><p>${coins(sellValue(n))} pièce par pièce.</p>`+
     opt("sell","Vendre tout",`${short(q)} → ${coins(q*sellValue(n))}`,!q,`data-n="${n}" data-q="${q}"`)+
     opt("sell","Vendre la moitié",`${short(Math.floor(q/2))} → ${coins(Math.floor(q/2)*sellValue(n))}`,q<2,`data-n="${n}" data-q="${Math.floor(q/2)}"`):"";
-  return head(goodsImg(n)+n)+`<p>En stock : <b>${short(q)}</b>. ${whereFrom(n)}</p><h3>À QUOI ÇA SERT</h3>`+
+  return head(goodsImg(n)+n)+`<p>En stock : <b>${short(have(n))}</b>. ${whereFrom(n)}</p>`+box+`<h3>À QUOI ÇA SERT</h3>`+
     resUses(n).map(t=>`<p>${t}</p>`).join("")+market+back;
 }
 
@@ -2713,7 +2747,7 @@ function restore(d){
   o.boost=Math.min(TAVERN_BOOST,n(d.boost)); o.floors=int(d.floors,99999); o.prest=int(d.prest,300);
   const old=d.eco!==2; // partie d'avant la 12.0
   o.speedMax=old?1:clamp(int(d.speedMax,3),1,3);
-  o.shards=int(d.shards,1e12); o.lifetime=Math.max(o.shards,int(d.lifetime,1e12)); o.asc=int(d.asc,1e6); o.record=Math.max(o.level,int(d.record,9999)); o.autoMole=!!d.autoMole; o.autoSwap=d.autoSwap!==false;
+  o.shards=int(d.shards,1e12); o.lifetime=Math.max(o.shards,int(d.lifetime,1e12)); o.asc=int(d.asc,1e6); o.record=Math.max(o.level,int(d.record,9999)); o.autoMole=!!d.autoMole; o.autoSwap=d.autoSwap!==false; o.keep=Object.fromEntries(Object.entries(d.keep||{}).filter(([c,v])=>(c in RES||GOODS.includes(c))&&Number.isFinite(v)&&v>0));
   ASC_UPS.forEach(([id,,,,max])=>{ const v=int(d.up&&d.up[id],max); if(v) o.up[id]=v; });
   o.medic=!!d.medic || Object.values(d.b||{}).some(b=>b&&b.t==="stretcher");
   if(METALS.includes(d.mm)) o.mm=d.mm;
@@ -3256,7 +3290,7 @@ function wellHTML(){
   const w0=S.workers[0];
   return `<p>Un mineur part et rapporte 1,8 fois ce qu'il aurait miné (+${12*sq("well")} % avec le niveau), contre du charbon. Chance de fossile : 4 % par heure. Charbon : ${short(S.res.Charbon)}.</p>`+
     S.workers.map((w,k)=>w.away>0?`<p>🧭 ${esc(w.name)} revient dans ${dur(w.away)}</p>`:`<p><b>${esc(w.name)}</b></p><div class="three">`+
-      WELL_TIMES.map(t=>`<button data-act="well" data-k="${k}" data-t="${t}" ${!canLeave(w)||S.res.Charbon<wellCoal(t)?"disabled":""}>${t<3600?"15 min":t/3600+" h"}<br><small>${short(wellCoal(t))} charbon</small></button>`).join("")+`</div>`).join("")+
+      WELL_TIMES.map(t=>`<button data-act="well" data-k="${k}" data-t="${t}" ${!canLeave(w)||spare("Charbon")<wellCoal(t)?"disabled":""}>${t<3600?"15 min":t/3600+" h"}<br><small>${short(wellCoal(t))} charbon</small></button>`).join("")+`</div>`).join("")+
     `<p><small>En 1 h : environ ${coins(wellHaul(w0).coins)}.</small></p>`;
 }
 function tavernHTML(){
@@ -3385,7 +3419,7 @@ function gridHTML(){
   return `<h3>BRANCHÉS SUR LA CENTRALE</h3><table class="grid">`+
     (list.length?list.map(i=>{ const b=S.b[i], mw=mwOf(b); return td(`${bName(i)} <small>niv. ${b.lvl||1}</small>`, mw?`${dec(mw)} MW`:`<small>${b.paused?"en pause":"à l'arrêt"}</small>`); }).join(""):td("<small>Aucun atelier posé.</small>",""))+
     `<tr class="total"><td>Demandé / fourni</td><td>${dec(need)} / ${dec(cap)} MW</td></tr></table>`+
-    `<p${eta<100?' class="warn"':""}>Rendement des ateliers : ${eta} %${eta<100?(lacksFuel()?" (il manque du charbon ou du bois)":" (montez la Centrale)"):""}.</p>`+
+    `<p${eta<100?' class="warn"':""}>Rendement des ateliers : ${eta} %${eta<100?(lacksFuel()?(kept("Charbon")||kept("Bois")?" (il manque du charbon ou du bois : vérifiez ce que vous gardez de côté)":" (il manque du charbon ou du bois)"):" (montez la Centrale)"):""}.</p>`+
     `<p><small>${MW_PER_LEVEL} MW par niveau d'atelier au travail${climMW()<1?`, −${Math.round(100-100*climMW())} % avec la Climatisation`:""}. Charbon : ${short(S.res.Charbon)} · bois : ${short(S.res.Bois)}.</small></p>`;
 }
 function cellHTML(i){
@@ -3457,9 +3491,10 @@ function bonusHTML(){
     `<h3>GAINS</h3>`+rows([["🪙 Pièces par case",coinMult()],["📦 Minerai par case",wagonMult()*oreBonus()]]);
 }
 function stockHTML(){
-  const tile=n=>`<button data-act="res" data-n="${n}">${goodsImg(n)}<b>${short(have(n))}</b><small>${n.replace(/^Lingot d(e |')/,"")}</small></button>`;
+  const tile=n=>`<button data-act="res" data-n="${n}">${goodsImg(n)}<b>${short(have(n))}</b><small>${n.replace(/^Lingot d(e |')/,"")}</small>${kept(n)?`<small class="${have(n)<=kept(n)?"warn":""}">🔒 ${short(kept(n))}</small>`:""}</button>`;
   const group=(t,list)=>list.length?`<h3>${t}</h3><div class="tiles">${list.map(tile).join("")}</div>`:"";
-  return head("Stocks")+group("Matériaux",["Bois","Charbon","Caillou","Brique"])+group("Minerais",METALS.filter((m,k)=>k===0||S.res[m]>0))+
+  const stuck=[...new Set(Object.values(S.b).filter(b=>heldBack(b).length).flatMap(b=>heldBack(b).map(m=>`${BUILD[b.t].name} (${unit(m,2)})`)))];
+  return head("Stocks")+(stuck.length?`<p class="warn">⚠ Arrêté par ce que vous gardez de côté : ${stuck.join(", ")}.</p>`:"")+group("Matériaux",["Bois","Charbon","Caillou","Brique"])+group("Minerais",METALS.filter((m,k)=>k===0||S.res[m]>0))+
     group("Lingots",LINGOTS.filter(g=>S.goods[g]>0))+group("Alliages",ALLOYS.filter(g=>S.goods[g]>0))+
     `<p><small>Touchez une ressource pour voir à quoi elle sert. Place : ${short(storage()*ORE_STORE)} de chaque minerai, ${short(storage())} des autres (Entrepôt : ×1,25 par niveau). Minerai ou cailloux en trop : vendus au quart du prix.</small></p>`+
     `<p><small>⚡ Les ateliers demandent ${dec(requiredMW())} MW, rendement ${Math.round((S.eta??1)*100)} %.</small></p>`;
@@ -3670,6 +3705,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.33","01/01/2027",["Stocks : gardez un montant de côté pour chaque ressource (touchez-la). Ateliers, Marché, marchand, vente et expéditions n’y touchent pas, vos améliorations si. Les Fonderies, Raffineries et le réassort du Marché le remplissent s’il manque","La fiche d’un atelier et les Stocks disent quand ce montant l’arrête"]],
   ["14.32","01/01/2027",["Fin des gros ralentissements aux couches profondes, surtout en x3 avec beaucoup de fours : le jeu ne refait plus les mêmes calculs à chaque lingot"]],
   ["14.31","01/01/2027",["Sur grand écran, une notification ne s’étire plus sur tout l’écran quand un succès s’affiche en même temps"]],
   ["14.30","01/01/2027",["Marché : échange aussi vers le bas, 1 minerai du palier suivant contre 3 du précédent","Réassort automatique : un ancien minerai qui manque (platine et autres) est repris sur le palier du dessus en trop. Se coupe dans la fiche du Marché","La réserve des Fonderies et Raffineries grandit avec leur niveau : 20 lingots et 10 alliages par niveau"]],
@@ -4061,6 +4097,7 @@ function act(btn){
     S.speed=gameSpeed()>=S.speedMax?1:gameSpeed()+1; save(); return render();
   }
   if(a==="buyspeed"){ if(buySpeed(+btn.dataset.v)){ sfx("amelioration"); save(); } return render(); }
+  if(a==="keep"){ const n=btn.dataset.n, v=btn.dataset.v, k=kept(n); const x=v==="def"?0:v==="up"?keepStep(k,true):v==="down"?keepStep(k,false):v==="all"?Math.floor(have(n)):+v; if(x>0) S.keep[n]=x; else delete S.keep[n]; save(); return render(); }
   if(a==="sell"){ if(sell(btn.dataset.n,+btn.dataset.q)){ sfx("coffre",.2); save(); } return render(); }
   if(a==="ascend"){
     if(armed!=="ascend"){ armed="ascend"; return render(); }
