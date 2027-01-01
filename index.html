@@ -799,7 +799,7 @@ const BUILD = {
   tavern: { name:"Taverne", icon:"🍺", color:"#e0b04a", util:20, cost:{Cuivre:10,Brique:8}, desc:"Quête du jour : minage multiplié pendant 30 min et des alliages" },
   lab: { name:"Laboratoire", icon:"🧪", color:"#7dffd9", util:65, cost:{Cuivre:6,"Étain":4,Fer:3,Argent:2,Brique:8}, desc:"Pièces ×1,08 par niveau ; vente automatique au niveau 5" },
   counter: { name:"Comptoir", icon:"🤝", color:"#d9d28a", util:30, cost:{Cuivre:12,Brique:10}, desc:"1 commande par jour : une pièce de collection (+5 % global chacune)" },
-  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:50, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant, ou 1 contre 3 du précédent (automatique quand il en manque)" },
+  market: { name:"Marché", icon:"⚖", color:"#a8d672", util:50, cost:{Cuivre:10,Brique:8}, desc:"11 minerais contre 1 du palier suivant, ou 1 contre 3 du précédent (automatique quand il en manque). Après C400, vend des minerais contre des pièces" },
   museum: { name:"Musée", icon:"🏛", color:"#e8d9a0", util:55, cost:{Cuivre:20,Brique:12}, desc:"+5 % global par fossile, ×2 par collection complète" },
   monument: { name:"Monument", icon:"🗿", color:"#c9c9d9", util:70, cost:{Cuivre:30,Brique:30}, desc:"Chaque étage double toute la production" }
 };
@@ -957,7 +957,7 @@ function newState(lvl=0,seed=1+Math.floor(Math.random()*1e9)){
     v:8, pace:13, level:lvl, seed, last:Date.now(),
     res:Object.fromEntries(Object.keys(RES).map(r=>[r,r==="Bois"?WOOD_START:0])),
     goods:Object.fromEntries(GOODS.map(g=>[g,0])),
-    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, autoSwap:true, keep:{}, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, perm:null, daily:null, pieces:[], floors:0, mm:null,
+    blevel:{}, coins:0, speed:1, speedMax:1, eco:2, shards:0, lifetime:0, asc:0, up:{}, record:lvl, autoMole:false, autoSwap:true, autoBuy:false, keep:{}, medic:false, prest:0, coalPart:0, cartPart:0, cutPart:0, cut:[], burn:0, mole:null, boost:0, boss:null, perk:null, choice:null, path:null, fx:{}, contracts:null, perm:null, daily:null, pieces:[], floors:0, mm:null,
     g:Array.from({length:N},(_,i)=>i<firstCell(MINE)?1:0), prog:{}, b:{},
     // anciennes coulées et rochers : plus rien ne s'en sert, l'affichage les lit encore
     deck:{}, obs:{}, haz:{}, src:{}, rocks:{}, fall:{},
@@ -1121,7 +1121,7 @@ function ascend(){
   try{ localStorage.setItem(SAVE_KEY+"-avant-ascension",JSON.stringify(old)); }catch(e){}
   const n=newState(1+5*upLvl("boussole"),old.seed); // setLevel prépare la couche de départ
   // ce qui est gardé à vie
-  for(const k of ["speed","speedMax","fossils","pieces","daily","ach","unread","stats","up","mm","autoSwap","keep"]) n[k]=old[k];
+  for(const k of ["speed","speedMax","fossils","pieces","daily","ach","unread","stats","up","mm","autoSwap","autoBuy","keep"]) n[k]=old[k];
   n.shards=old.shards+gain; n.lifetime=old.lifetime+gain; n.asc=old.asc+1; n.record=Math.max(old.record,old.level); n.autoMole=autoMole;
   // les bâtiments restent posés, mais repartent au niveau 1
   for(const [i,b] of Object.entries(old.b)) n.b[i]={t:b.t, ...(BUILD[b.t].multi?{lvl:startLvl(b.t)}:{}), ...(b.al?{al:b.al}:{}), ...(b.paused?{paused:true}:{})};
@@ -1555,7 +1555,7 @@ function pickJob(b,needs){
 }
 function furnaces(dt){
   NEEDS=nextNeeds();
-  if(S.autoSwap && built("market") && (restockT-=dt)<=0){ restockT=5; restock(); }
+  if(built("market") && (restockT-=dt)<=0){ restockT=5; if(S.autoSwap) restock(); if(S.autoBuy && canBuyOre()) autoBuy(); }
   const eta=powerStep(dt), global=globalMult();
   let memo=null; const needs=()=>memo||(memo=ovenNeeds());
   // Scierie : bois en continu
@@ -1884,6 +1884,31 @@ function restock(){
     const n=Math.floor(Math.min(Math.ceil((want[k]-S.res[m])/DOWN), S.res[up]-Math.max(target[k+1],kept(up)), (capOf(m)-S.res[m])/DOWN));
     if(n>0){ S.res[up]-=n; addRes(m,n*DOWN); }
   }
+}
+/* ---------- acheter du minerai avec des pièces, après C400 : les pièces ne servaient plus à rien (Mycs, 01/01) ---------- */
+const BUY_LEVEL=400, ORE_PRICE=.002; // prix d’un minerai : 0,2 % des pièces d'une tuile de ce minerai (hors bonus passagers)
+const canBuyOre = ()=>built("market") && Math.max(S.level,S.record||0)>=BUY_LEVEL;
+const orePrice = m=>ORE_PRICE*SPEC.value[METALS.indexOf(m)]*Math.pow(1.08,sq("lab"))*(1+.01*Object.keys(S.ach).length)*prestigeMult();
+function buyOre(m,q){
+  if(!canBuyOre() || !swapList().includes(m)) return 0;
+  const n=Math.max(0,Math.floor(Math.min(q,capOf(m)-(S.res[m]||0),S.coins/orePrice(m))));
+  if(n){ S.coins-=n*orePrice(m); S.res[m]+=n; }
+  return n;
+}
+/** Achat automatique : ce qui manque au prochain niveau de chaque mineur, au plus gros des bâtiments,
+    aux lingots à couler et au montant gardé. Il laisse toujours de quoi payer ces niveaux. */
+function autoBuy(){
+  const want={}, most={};
+  for(const w of S.workers){ for(const [r,q] of Object.entries(minerMats(pickLvl(w)+1))) if(METALS.includes(r)) addMat(want,r,q); }
+  for(const b of Object.values(S.b)){ if(b.t==="monument") continue; for(const [r,q] of Object.entries(levelMats((BUILD[b.t].multi?b.lvl||1:bLevel(b.t))+1,b.t))) if(METALS.includes(r)) most[r]=Math.max(most[r]||0,q); }
+  const need=levelDemand(); for(const [r,q] of Object.entries(stuffDemand())) need[r]=(need[r]||0)+q;
+  withIngots(need);
+  const reserve=10*(S.workers.reduce((a,w)=>a+nextPrice(minerBase(0),pickLvl(w)),0)+(built("monument")?floorPrice():0));
+  METALS.forEach((m,k)=>{
+    const target=(want[m]||0)+(most[m]||0)+Math.max(kept(m), GAPS.oresPerIngot*Math.max(0,(need[LINGOTS[k]]||0)-S.goods[LINGOTS[k]]));
+    const miss=Math.ceil(target-(S.res[m]||0));
+    if(miss>0) buyOre(m,Math.min(miss,Math.floor(Math.max(0,S.coins-reserve)/orePrice(m))));
+  });
 }
 let restockT=0;
 /** Monument : coût C0 × 3^e, bonus ×2^e (e : étages payés depuis la 12.0). */
@@ -2747,7 +2772,7 @@ function restore(d){
   o.boost=Math.min(TAVERN_BOOST,n(d.boost)); o.floors=int(d.floors,99999); o.prest=int(d.prest,300);
   const old=d.eco!==2; // partie d'avant la 12.0
   o.speedMax=old?1:clamp(int(d.speedMax,3),1,3);
-  o.shards=int(d.shards,1e12); o.lifetime=Math.max(o.shards,int(d.lifetime,1e12)); o.asc=int(d.asc,1e6); o.record=Math.max(o.level,int(d.record,9999)); o.autoMole=!!d.autoMole; o.autoSwap=d.autoSwap!==false; o.keep=Object.fromEntries(Object.entries(d.keep||{}).filter(([c,v])=>(c in RES||GOODS.includes(c))&&Number.isFinite(v)&&v>0));
+  o.shards=int(d.shards,1e12); o.lifetime=Math.max(o.shards,int(d.lifetime,1e12)); o.asc=int(d.asc,1e6); o.record=Math.max(o.level,int(d.record,9999)); o.autoMole=!!d.autoMole; o.autoSwap=d.autoSwap!==false; o.autoBuy=!!d.autoBuy; o.keep=Object.fromEntries(Object.entries(d.keep||{}).filter(([c,v])=>(c in RES||GOODS.includes(c))&&Number.isFinite(v)&&v>0));
   ASC_UPS.forEach(([id,,,,max])=>{ const v=int(d.up&&d.up[id],max); if(v) o.up[id]=v; });
   o.medic=!!d.medic || Object.values(d.b||{}).some(b=>b&&b.t==="stretcher");
   if(METALS.includes(d.mm)) o.mm=d.mm;
@@ -3311,9 +3336,17 @@ function marketHTML(){
   panel.give=give; panel.get=get;
   const rate=swapRate(give,get), pick=(act,cur,l)=>`<div class="three">`+l.map(m=>`<button data-act="${act}" data-m="${m}" class="${m===cur?"on":""}">${m} (${short(S.res[m]||0)})</button>`).join("")+`</div>`;
   const max=swapMax(give,get), g=swapGain(give,get);
-  return opt("autoswap",`🔁 Réassort automatique : ${S.autoSwap?"activé":"arrêté"}`,`Quand un ancien minerai manque, je le reprends sur le palier du dessus en trop (1 contre ${DOWN}).`)+`<p>Je donne :</p>`+pick("mgive",give,gives)+`<p>Je reçois :</p>`+pick("mget",get,gets)+
+  return buyHTML()+opt("autoswap",`🔁 Réassort automatique : ${S.autoSwap?"activé":"arrêté"}`,`Quand un ancien minerai manque, je le reprends sur le palier du dessus en trop (1 contre ${DOWN}).`)+`<p>Je donne :</p>`+pick("mgive",give,gives)+`<p>Je reçois :</p>`+pick("mget",get,gets)+
     opt("swap",`⚖ ${rate} ${give} → ${g} ${get}`,max?"Une fois":"Pas assez, ou stock plein",!max,`data-n="1"`)+
     (max>1?opt("swap",`⏫ Au maximum : ${short(max*rate)} → ${short(max*g)}`,`${give} contre ${get}`,false,`data-n="${max}"`):"");
+}
+function buyHTML(){
+  if(!canBuyOre()) return `<p><small>Après la couche C${BUY_LEVEL}, le Marché vend aussi des minerais contre des pièces.</small></p>`;
+  const list=METALS.filter(m=>swapList().includes(m)), m=list.includes(panel.buy)?panel.buy:list[list.length-1]; panel.buy=m;
+  const room=Math.max(0,Math.floor(capOf(m)-(S.res[m]||0))), one=orePrice(m);
+  return `<h3>ACHETER AVEC DES PIÈCES</h3>`+opt("autobuy",`🛒 Achat automatique : ${S.autoBuy?"activé":"arrêté"}`,"J’achète le minerai qui manque aux prochains niveaux, aux lingots et au montant gardé.")+
+    `<div class="three">`+list.map(x=>`<button data-act="mbuyore" data-m="${x}" class="${x===m?"on":""}">${x} (${short(S.res[x]||0)})</button>`).join("")+`</div>`+
+    [1e3,1e4,1e5].map(q=>opt("buyore",`Acheter ${short(q)} ${m.toLowerCase()}`,coins(q*one),q>room||S.coins<q*one,`data-n="${q}"`)).join("")+`<h3>ÉCHANGER</h3>`;
 }
 function monumentHTML(){
   const c=floorCost(), n=S.floors+S.prest+1;
@@ -3705,6 +3738,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.34","01/01/2027",["Marché, après la couche 400 : achetez le minerai qui manque avec vos pièces, à la main, ou automatiquement (à activer dans la fiche du Marché)"]],
   ["14.33","01/01/2027",["Stocks : gardez un montant de côté pour chaque ressource (touchez-la). Ateliers, Marché, marchand, vente et expéditions n’y touchent pas, vos améliorations si. Les Fonderies, Raffineries et le réassort du Marché le remplissent s’il manque","La fiche d’un atelier et les Stocks disent quand ce montant l’arrête"]],
   ["14.32","01/01/2027",["Fin des gros ralentissements aux couches profondes, surtout en x3 avec beaucoup de fours : le jeu ne refait plus les mêmes calculs à chaque lingot"]],
   ["14.31","01/01/2027",["Sur grand écran, une notification ne s’étire plus sur tout l’écran quand un succès s’affiche en même temps"]],
@@ -4127,6 +4161,9 @@ function act(btn){
   if(a==="order"){ if(deliver()) save(); return render(); }
   if(a==="mgive"){ panel.give=btn.dataset.m; return render(); }
   if(a==="mget"){ panel.get=btn.dataset.m; return render(); }
+  if(a==="autobuy"){ S.autoBuy=!S.autoBuy; save(); return render(); }
+  if(a==="mbuyore"){ panel.buy=btn.dataset.m; return renderSheet(); }
+  if(a==="buyore"){ if(buyOre(panel.buy,+btn.dataset.n)){ sfx("coffre",.2); save(); } return render(); }
   if(a==="autoswap"){ S.autoSwap=!S.autoSwap; save(); return render(); }
   if(a==="swap"){ if(swap(panel.give,panel.get,+btn.dataset.n)){ sfx("ressource"); save(); } return render(); }
   if(a==="mm"){ S.mm=btn.dataset.m; save(); return render(); }
