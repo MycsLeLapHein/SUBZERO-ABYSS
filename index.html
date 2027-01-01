@@ -1150,7 +1150,7 @@ function ascHTML(){
   else h+=`<p><small>Il faut au moins un étage du Monument (${S.prest}) et la couche C${ASC_MIN_LAYER} (vous : C${S.level}).</small></p>`;
   h+=`<p><small>Gardé : vitesses, Musée et collections, taupe automatique, Éclats, améliorations. Les bâtiments restent posés au niveau 1.</small></p>`;
   if(S.asc) h+=pathsHTML()+ASC_UPS.map(([id,name,,,max,effect,emo])=>{ const k=upLvl(id);
-    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} · niveau ${k}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
+    return opt("ascup",`${emo||`<img class="emo" src="assets/up_${id}.png" alt="">`} ${name} · niveau ${Math.min(k+1,max)}/${max}`,k>=max?effect(k):`${effect(k+1)} · ${upCost(id)} Éclats`,k>=max||S.shards<upCost(id),`data-u="${id}"`); }).join("");
   return h;
 }
 /** Recrutement (Mycs) : le mineur 1 est gratuit, puis 15 × 38^((m−1)/2). */
@@ -3401,7 +3401,7 @@ function gearHTML(k,tab="mains"){
 }
 const buyN = ()=>[1,10,"max"].includes(OPTS.buyN)?OPTS.buyN:1;
 const buySeg = ()=>`<div class="seg3" role="group" aria-label="Combien de niveaux">${[[1,"+1"],[10,"+10"],["max","Max"]].map(([v,t])=>`<button data-act="buyn" data-v="${v}" class="${buyN()===v?"on":""}">${t}</button>`).join("")}</div>`;
-/** Une ligne d'amélioration : image, niveau, effet, ressources, et le prix des niveaux choisis (+1, +10 ou max). */
+/** Une ligne d'amélioration : image, niveau acheté, effet, ressources, et le prix des niveaux choisis (+1, +10 ou max). */
 function upRow(act,key,title,sub,base,L,img){
   const miner=act!=="upb", data=miner?`data-k="${key}"`:`data-r="${key}"`;
   const n=buyN(), priceAt=l=>nextPrice(base,l,miner?null:typeOf(key)), matsAt=l=>miner?minerMats(l):levelMats(l,typeOf(key));
@@ -3414,7 +3414,7 @@ function upRow(act,key,title,sub,base,L,img){
     ok=S.coins>=cost && affordable(mats);
     if(n==="max" && ok){ const p=miner?planMiner(key,"max"):plan(key,"max"); cost=p.cost; mats=p.mats; levels=p.n; }
   }
-  return `<div class="row2 uprow">${img?`<img src="${img}" alt="">`:""}<div class="txt"><span class="titre">${title}</span><small>${sub}</small><small>${costTxt(mats)}</small></div>`+
+  return `<div class="row2 uprow">${img?`<img src="${img}" alt="">`:""}<div class="txt"><span class="titre">${title(L+levels)}</span><small>${sub(L+levels)}</small><small>${costTxt(mats)}</small></div>`+
     `<button class="price" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${levels>1?`<small>+${levels}</small> `:""}${lack(coins(cost),S.coins<cost)}</button></div>`;
 }
 const recruitHTML = ()=>{
@@ -3422,15 +3422,15 @@ const recruitHTML = ()=>{
   if(m>CREW.length) return "";
   return opt("recruit",`👷 Recruter ${CREW[m-1][0]} (mineur ${m}/${CREW.length})`,m>places()?`Il faut une place à la Cantine (niveau ${m}) · puis ${priceTxt(recruitPrice(m))} · ${costTxt(recruitMats(m))}`:`${priceTxt(recruitPrice(m))} · ${costTxt(recruitMats(m))}`,m>places()||!canRecruit(m));
 };
-const minerRow = (w,k)=>upRow("upminer",k,`${esc(w.name)}, niveau ${pickLvl(w)}`,`force ${short(pickPower(w))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w),`assets/portrait_${look(k)}.png`);
+const minerRow = (w,k)=>upRow("upminer",k,to=>`${esc(w.name)}, niveau ${to}`,to=>`force ${short(pickPower(w))} → ${short(pickPower({...w,lvl:to}))} · ${splashOf(w)>0?`${dec(1+splashOf(w))} cases`:"une case"} en ${tileFmt(digTime(w)/(PACE*gameSpeed()))}`,minerBase(k),pickLvl(w),`assets/portrait_${look(k)}.png`);
 const tileFmt = s=>s<.1?"&lt; 0,1 s":s<60?`${s.toFixed(s<10?1:0).replace(".",",")} s`:fmt(s);
 function levelOpt(key){
   const t=typeOf(key), one=typeof key==="number";
   if(!built(t) || t==="monument") return "";
   const L=lvOf(key), B=BUILD[t], next=10*(Math.floor(L/10)+1);
   const palier=next-L>1 && next-L<=5?` · palier au niveau ${next} : ${Object.entries(levelMats(next,t)).map(([c,q])=>`${short(q)} ${unit(c,q)}`).join(", ")}`:"";
-  const does=EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](L+1,key)}`:"";
-  let h=upRow("upb",key,`${one?bName(key):B.name}, niveau ${L}`,does+palier,buildBase(t),L,artOf(t,artLevel(t)));
+  const does=to=>EFFECT[t]?`${EFFECT[t](L,key)} → ${EFFECT[t](to,key)}`:"";
+  let h=upRow("upb",key,to=>`${one?bName(key):B.name}, niveau ${to}`,to=>does(to)+palier,buildBase(t),L,artOf(t,artLevel(t)));
   if(t==="infirm") h+=S.medic?`<p><small>✅ Brancard : chaque appui sur un mineur assommé retire 10 s.</small></p>`:opt("medic","🩹 Ajouter le Brancard",`Chaque appui sur un mineur assommé retire 10 s au lieu de 5 · ${costTxt(GAPS.medicCost)}`,!affordable(GAPS.medicCost));
   return h;
 }
@@ -3769,6 +3769,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.37","01/01/2027",["Les lignes d'amélioration annoncent le niveau que vous achetez : au niveau 10, la ligne dit « niveau 11 »"]],
   ["14.36","01/01/2027",["Dans les prix, ce qui vous manque est écrit en rouge"]],
   ["14.35","01/01/2027",["Marché plus simple : des listes déroulantes pour la ressource et la quantité, à l’achat comme à l’échange","Toutes les ressources : bois, charbon, cailloux, briques, minerais, lingots et alliages"]],
   ["14.34","01/01/2027",["Marché, après la couche 400 : achetez le minerai qui manque avec vos pièces, à la main, ou automatiquement (à activer dans la fiche du Marché)"]],
