@@ -975,7 +975,7 @@ const MINE_CELLS=DEPTH*COLS;
 const totalDug = ()=>S.level*MINE_CELLS+mineDug();
 const buildings = type=>Object.entries(S.b).filter(([,b])=>b.t===type).map(([i,b])=>({i:+i,L:layerOf(+i),b}));
 const count_ = type=>{ let n=0; for(const i in S.b) if(S.b[i].t===type) n++; return n; };
-const built = type=>count_(type)>0;
+const built = type=>{ for(const i in S.b) if(S.b[i].t===type) return true; return false; };
 
 /* ---------- bâtiments posés ---------- */
 const powered = type=>built(type); // l'énergie (MW) ne concerne plus que les fours : voir powerStep
@@ -1506,23 +1506,30 @@ function withIngots(d){
 }
 /** La réserve coulée quand rien ne manque : elle grandit avec le niveau de l'atelier (Mycs, 01/01). */
 const reserveStock = (t,n)=>(t==="ref"?10:20)*n;
-/** Ce que le four doit lancer : le choix du joueur, sinon ce qui manque, puis une réserve. */
-function pickJob(b){
-  const keep=reserve(), free=r=>have(r)-Math.max(keep[r]||0,NEEDS[r]||0);
-  // spare : les lingots qu'on garde de côté (paliers, stuff) quand on coule seulement pour le stock
-  const ok=(x,spare={})=>!full(x) && (b.t==="ref" ? alloyParts(x).every(([m,q])=>free(m)-(spare[m]||0)>=q) : free(oreOfLingot(x))>=GAPS.oresPerIngot);
-  if(b.al) return ok(b.al)?b.al:null;
+/** La demande du camp ne bouge pas pendant que les fours tournent : la recalculer à chaque lot faisait laguer le jeu. */
+function ovenNeeds(){
   const need=levelDemand(); for(const [r,q] of Object.entries(stuffDemand())) need[r]=(need[r]||0)+q;
   const next=SPEC.speed[S.speedMax+1]; if(next) need[next.alloy]=(need[next.alloy]||0)+next.qty;
-  withIngots(need);
+  return {keep:reserve(), need};
+}
+/** Ce que le four doit lancer : le choix du joueur, sinon ce qui manque, puis une réserve. */
+function pickJob(b,needs){
+  const {keep}=needs(), free=r=>have(r)-Math.max(keep[r]||0,NEEDS[r]||0);
+  // spare : les lingots qu'on garde de côté (paliers, stuff) quand on coule seulement pour le stock
+  const cap=storage(); // le même pour tous les lingots et alliages
+  const ok=(x,spare={})=>have(x)<cap && (b.t==="ref" ? alloyParts(x).every(([m,q])=>free(m)-(spare[m]||0)>=q) : free(oreOfLingot(x))>=GAPS.oresPerIngot);
+  if(b.al) return ok(b.al)?b.al:null;
+  const need=withIngots({...needs().need});
   const list=b.t==="ref"?ALLOYS:LINGOTS, stock=reserveStock(b.t,b.lvl||1);
-  const gap=x=>(need[x]||0)-S.goods[x]-making(x);
+  const busy={}; for(const i in S.b){ const j=S.b[i].job; if(j) busy[j]=(busy[j]||0)+1; }
+  const gap=x=>(need[x]||0)-S.goods[x]-(busy[x]||0);
   return mostMissing(list.map(x=>[x,gap(x)])).find(x=>ok(x)) || mostMissing(list.map(x=>[x,stock-S.goods[x]])).find(x=>ok(x,need)) || null;
 }
 function furnaces(dt){
   NEEDS=nextNeeds();
   if(S.autoSwap && built("market") && (restockT-=dt)<=0){ restockT=5; restock(); }
   const eta=powerStep(dt), global=globalMult();
+  let memo=null; const needs=()=>memo||(memo=ovenNeeds());
   // Scierie : bois en continu
   if(built("sawmill")){ const q=copies("sawmill").reduce((a,i)=>a+prod(lvOf(i)),0)*global*dt, got=addRes("Bois",q); logLoot("Bois",got); }
   for(const b of Object.values(S.b)){
@@ -1542,7 +1549,7 @@ function furnaces(dt){
     let left=dt*eta*ovenBoost();
     for(let n=0;n<50 && left>0;n++){
       if(!b.job){
-        const out=pickJob(b); if(!out) break;
+        const out=pickJob(b,needs); if(!out) break;
         if(b.t==="smelter") S.res[oreOfLingot(out)]-=GAPS.oresPerIngot; else alloyParts(out).forEach(([m,q])=>take(m,q));
         b.job=out; b.p=0;
       }
@@ -3663,6 +3670,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.32","01/01/2027",["Fin des gros ralentissements aux couches profondes, surtout en x3 avec beaucoup de fours : le jeu ne refait plus les mêmes calculs à chaque lingot"]],
   ["14.31","01/01/2027",["Sur grand écran, une notification ne s’étire plus sur tout l’écran quand un succès s’affiche en même temps"]],
   ["14.30","01/01/2027",["Marché : échange aussi vers le bas, 1 minerai du palier suivant contre 3 du précédent","Réassort automatique : un ancien minerai qui manque (platine et autres) est repris sur le palier du dessus en trop. Se coupe dans la fiche du Marché","La réserve des Fonderies et Raffineries grandit avec leur niveau : 20 lingots et 10 alliages par niveau"]],
   ["14.29","31/12/2026",["Nouvelle interface aux couleurs de la mine : moins de cadres, la mine prend plus de place","En bas : Camp, Atelier, Stocks, Succès et Plus (Mes bonus, Contrats, Musée, Encyclopédie, Options)","La compétence de chaque mineur est à côté de son portrait ; la vitesse se change d’un appui en haut à droite","Camp : choisissez un bâtiment puis touchez sa case","Atelier : un seul choix +1, +10 ou Max pour toutes les améliorations","Sur grand écran, l’Atelier reste ouvert à droite"]],
