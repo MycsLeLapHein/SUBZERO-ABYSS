@@ -148,7 +148,7 @@ nav button{white-space:nowrap;padding:8px 2px}
 #sheet{width:100%;max-width:560px;max-height:78dvh;overflow-y:auto;background:#2a1d14;border-radius:18px 18px 0 0;border-top:2px solid #ffb53d;padding:12px 14px calc(16px + env(safe-area-inset-bottom))}
 #sheet h2{font-size:16px;margin-bottom:4px;display:flex;justify-content:space-between;align-items:center;gap:8px}
 #sheet p{margin:5px 0;opacity:.85}
-#sheet .warn{color:#ff9aa8;opacity:1}
+#sheet .warn{color:#ff9aa8;opacity:1}.lack{color:#ff6b6b}#sheet button:disabled:has(.lack){opacity:1;color:#8f8172}
 #sheet table.grid{width:100%;border-collapse:collapse;font-size:13px;margin:6px 0}
 #sheet table.grid td{padding:4px 0;border-bottom:1px solid rgba(127,231,255,.15)}
 #sheet table.grid td:last-child{text-align:right;white-space:nowrap}
@@ -1075,7 +1075,8 @@ const short = n=>{
 };
 const coins = n=>`🪙 ${short(n)}`;
 /** Un prix en pièces : s'il en manque, on dit entre parenthèses ce qu'on a, comme pour les ressources. */
-const priceTxt = n=>coins(n)+(S.coins<n?` (vous : ${short(S.coins)})`:"");
+const lack = (t,missing)=>missing?`<span class="lack">${t}</span>`:t; // en rouge : ce qui manque (Mycs)
+const priceTxt = n=>lack(coins(n)+(S.coins<n?` (vous : ${short(S.coins)})`:""),S.coins<n);
 /** Paliers de prix (Mycs, 28/12) : C0(T) = 15 × 38^(T−1). */
 const PRICE_TIER={cutter:1,sawmill:1,warehouse:1,food:1, charbo:2,smelter:2,cart:2, infirm:2.2,power:2.4,forge:2.6,pump:2.7,dorm:2.8,
   ref:3,wardrobe:3.2,fan:3.4,niche:3.5,clim:3.6,geo:3.7,tavern:3.8,counter:4,lift:4.2,well:4.25,market:4.3,museum:4.4,lab:4.7,o2:5.5,monument:5.2};
@@ -1403,7 +1404,7 @@ function pay(cost){
 }
 /** « 2 lingots de cuivre », « 12 cailloux » */
 const unit = (c,q)=>c==="Charbon"?"charbon":c==="Caillou"?(q>1?"cailloux":"caillou"):c==="Brique"?(q>1?"briques":"brique"):LINGOTS.includes(c)?(q>1?c.replace("Lingot","lingots"):c.toLowerCase()):METALS.includes(c)?c.toLowerCase():c;
-const costTxt = cost=>Object.entries(cost).map(([c,q])=>`${short(q)} ${unit(c,q)}${have(c)<q?` (vous : ${short(have(c))}${q>capOf(c)?", Entrepôt trop petit":""})`:""}`).join(" · ");
+const costTxt = cost=>Object.entries(cost).map(([c,q])=>lack(`${short(q)} ${unit(c,q)}${have(c)<q?` (vous : ${short(have(c))}${q>capOf(c)?", Entrepôt trop petit":""})`:""}`,have(c)<q)).join(" · ");
 /* ---------- stockage : 500 × 1,25^n ---------- */
 /** Heures jeu fermé : nombre d'Entrepôts − 1 + le meilleur niveau. */
 const warehouseN = ()=>built("warehouse")?copies("warehouse").length-1+bLevel("warehouse"):0;
@@ -3272,7 +3273,7 @@ function buildRow(key,act){
   const B=BUILD[key], c=buildCost(key), lock=buildLock(key), n=count_(key), price=buildPrice(key), art=artOf(key,4)||artOf(key,1);
   return `<div class="row2 build${lock?" lock":""}">${art?`<img src="${art}" alt="">`:""}<div class="txt"><span class="titre">${B.name}${n?` x${n}`:""}</span>`+
     `<small class="desc">${lock?ui("lock")+lock:B.desc+(B.util>S.level?` · utile dès C${B.util}`:"")}</small>${lock?"":`<small>${costTxt(c)}</small>`}</div>`+
-    `<button class="price" data-act="${act}" data-b="${key}" ${!!lock||!affordable(c)||S.coins<price?"disabled":""}>${price?coins(price):"Gratuit"}</button></div>`;
+    `<button class="price" data-act="${act}" data-b="${key}" ${!!lock||!affordable(c)||S.coins<price?"disabled":""}>${price?lack(coins(price),S.coins<price):"Gratuit"}</button></div>`;
 }
 /** Ce qu'on peut encore bâtir : un bâtiment unique déjà construit n'est plus proposé. */
 const buildList = ()=>{ const rank=k=>(buildLock(k)?2:0)+(BUILD[k].util>S.level?1:0); return Object.keys(BUILD).filter(k=>BUILD[k].multi||!built(k)).sort((a,b)=>rank(a)-rank(b)); };
@@ -3384,7 +3385,7 @@ function upRow(act,key,title,sub,base,L,img){
     if(n==="max" && ok){ const p=miner?planMiner(key,"max"):plan(key,"max"); cost=p.cost; mats=p.mats; levels=p.n; }
   }
   return `<div class="row2 uprow">${img?`<img src="${img}" alt="">`:""}<div class="txt"><span class="titre">${title}</span><small>${sub}</small><small>${costTxt(mats)}</small></div>`+
-    `<button class="price" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${levels>1?`<small>+${levels}</small> `:""}${coins(cost)}</button></div>`;
+    `<button class="price" data-act="${act}" ${data} data-n="${n}" ${ok?"":"disabled"}>${levels>1?`<small>+${levels}</small> `:""}${lack(coins(cost),S.coins<cost)}</button></div>`;
 }
 const recruitHTML = ()=>{
   const m=S.workers.length+1;
@@ -3404,7 +3405,7 @@ function levelOpt(key){
   return h;
 }
 const speedHTML = ()=>[2,3].map(v=>{ const u=SPEC.speed[v];
-  return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${priceTxt(u.coins)} · ${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
+  return S.speedMax>=v?"":opt("buyspeed",`⏩ Débloquer la vitesse x${v}`,`${priceTxt(u.coins)} · ${lack(`${u.qty} ${u.alloy} (vous : ${short(have(u.alloy))})`,have(u.alloy)<u.qty)}`,v!==S.speedMax+1||S.coins<u.coins||have(u.alloy)<u.qty,`data-v="${v}"`); }).join("");
 /** Tri de l'Atelier (Mycs) : un bouton par critère, 1er appui du plus petit au plus grand, 2e appui l'inverse. */
 const SORTS=[["def","Par défaut"],["lvl","Niveau"],["ingotQ","Qualité lingot"],["alloyQ","Qualité alliage"],["coins","Coût pièces"],["ingot","Quantité lingots"],["alloy","Quantité alliages"]];
 /** null : pas de lingot ni d'alliage à payer, donc à la fin dans les deux sens. */
@@ -3738,6 +3739,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.35","01/01/2027",["Dans les prix, ce qui vous manque est écrit en rouge"]],
   ["14.34","01/01/2027",["Marché, après la couche 400 : achetez le minerai qui manque avec vos pièces, à la main, ou automatiquement (à activer dans la fiche du Marché)"]],
   ["14.33","01/01/2027",["Stocks : gardez un montant de côté pour chaque ressource (touchez-la). Ateliers, Marché, marchand, vente et expéditions n’y touchent pas, vos améliorations si. Les Fonderies, Raffineries et le réassort du Marché le remplissent s’il manque","La fiche d’un atelier et les Stocks disent quand ce montant l’arrête"]],
   ["14.32","01/01/2027",["Fin des gros ralentissements aux couches profondes, surtout en x3 avec beaucoup de fours : le jeu ne refait plus les mêmes calculs à chaque lingot"]],
