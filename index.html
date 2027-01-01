@@ -213,7 +213,7 @@ body.wide:has(#banner.show) #toast{bottom:126px}
 #banner small{font-size:11px;margin-top:2px}
 body.wide #banner{zoom:var(--ui);bottom:12px}
 /* fiche ouverte : elle occupe le bas, les messages repassent au-dessus d'elle */
-body:has(#veil.show) #toast{top:calc(6px + env(safe-area-inset-top));bottom:auto}
+body:not(.xl):has(#veil.show) #toast{top:calc(6px + env(safe-area-inset-top));bottom:auto}
 body:not(.xl):has(#veil.show) #banner{top:calc(8px + env(safe-area-inset-top));bottom:auto}
 body:not(.xl):has(#veil.show):has(#banner.show) #toast{top:calc(96px + env(safe-area-inset-top));bottom:auto}
 .ach{position:relative;max-width:400px;margin:8px auto 0;aspect-ratio:932/365;background:url(assets/ui_succes_lock.webp) center/100% 100% no-repeat;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
@@ -3663,6 +3663,7 @@ function installHTML(){
 /* ============ VERSIONS ET MISES À JOUR ============
    Chaque mise en ligne ajoute une ligne EN TÊTE de cette liste (numéro, date, nouveautés). */
 const VERSIONS=[
+  ["14.31","01/01/2027",["Sur grand écran, une notification ne s’étire plus sur tout l’écran quand un succès s’affiche en même temps"]],
   ["14.30","01/01/2027",["Marché : échange aussi vers le bas, 1 minerai du palier suivant contre 3 du précédent","Réassort automatique : un ancien minerai qui manque (platine et autres) est repris sur le palier du dessus en trop. Se coupe dans la fiche du Marché","La réserve des Fonderies et Raffineries grandit avec leur niveau : 20 lingots et 10 alliages par niveau"]],
   ["14.29","31/12/2026",["Nouvelle interface aux couleurs de la mine : moins de cadres, la mine prend plus de place","En bas : Camp, Atelier, Stocks, Succès et Plus (Mes bonus, Contrats, Musée, Encyclopédie, Options)","La compétence de chaque mineur est à côté de son portrait ; la vitesse se change d’un appui en haut à droite","Camp : choisissez un bâtiment puis touchez sa case","Atelier : un seul choix +1, +10 ou Max pour toutes les améliorations","Sur grand écran, l’Atelier reste ouvert à droite"]],
   ["14.28","31/12/2026",["Sur la fiche d’un mineur assommé, un bouton « Réveiller » (comme pour un mineur endormi)","Vos appuis en trop, quand il repart, n’ouvrent plus la construction au camp"]],
